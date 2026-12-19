@@ -8,7 +8,7 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
   - a **name**
   - a **tag name**: the album its MP3 files are tagged with (the channel's name unless changed)
   - a **relevance**: how long an episode stays worth hearing, a number of days (e.g. 2 for news) or Always (e.g. health)
-  - a **length** filter: at least and at most a number of minutes, for episodes from any of its sources
+  - a **length** filter: at least and at most a number of minutes, for episodes from any of its sources. An episode whose source states no length is not held back by it: it shows, marked "length unknown"
   - one or more **sources**, in an order the user sets
   - **automatic download** (off unless switched on): its new episodes are downloaded without being asked, e.g. for news
   - **date before the title** (off unless switched on): the tagged title starts with the date ("19.12 Morning briefing"), so the player's list shows which day an episode is from
