@@ -1,0 +1,15 @@
+{
+  // Solution file: type-checking is split into tsconfig.node.json (main, preload) and tsconfig.web.json (renderer).
+  // The paths below are only for tools that read this file directly (e.g. the shadcn/ui CLI).
+  "files": [],
+  "references": [{ "path": "./tsconfig.node.json" }, { "path": "./tsconfig.web.json" }],
+  "compilerOptions": {
+    // The shadcn/ui CLI needs baseUrl to resolve the paths (it is deprecated in TypeScript 6, hence ignoreDeprecations).
+    "baseUrl": ".",
+    "ignoreDeprecations": "6.0",
+    "paths": {
+      "@/*": ["./src/renderer/*"],
+      "@shared/*": ["./src/shared/*"]
+    }
+  }
+}

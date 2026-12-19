@@ -1,0 +1,7 @@
+out
+dist
+node_modules
+.dev-data
+package-lock.json
+.claude
+*.md

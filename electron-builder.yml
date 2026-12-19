@@ -1,0 +1,24 @@
+# Packaging configuration for electron-builder (run with `npm run package`).
+appId: com.eliaaron.podtrackpack
+productName: PodTrackPack
+copyright: Copyright © Eliahu Aaron
+directories:
+  buildResources: build
+  output: dist
+# All code is bundled into out/ by electron-vite, so nothing else ships beside it.
+files:
+  - out/**
+  - package.json
+win:
+  target:
+    - target: nsis
+      arch: x64
+nsis:
+  # Per-user install without an administrator prompt; a wizard lets the owner see what happens.
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+  artifactName: PodTrackPack-Setup-${version}.${ext}
+portable:
+  artifactName: PodTrackPack-Portable-${version}.${ext}

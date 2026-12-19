@@ -1,0 +1,12 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "src/main/index.ts",
+    "src/preload/index.ts",
+    "src/renderer/*-entry.tsx",
+    "src/**/*.d.ts"
+  ],
+  "project": ["src/**/*.{ts,tsx}"],
+  "include": ["files", "exports", "types"],
+  "ignore": ["src/renderer/components/ui/**"]
+}

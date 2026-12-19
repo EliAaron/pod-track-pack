@@ -1,0 +1,136 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+/* Variants and animations that shadcn/ui components rely on (e.g. `data-horizontal:`) */
+@import "shadcn/tailwind.css";
+
+/* The word "container" in comments made Tailwind add its `.container` class with screen-width rules,
+   which nothing uses. */
+@source not inline("container");
+
+/* `dark:` classes apply inside an element with the "dark" class (set on <html>; dark is the default theme). */
+@custom-variant dark (&:is(.dark *));
+
+/* Theme colors, radii, and font as Tailwind classes (e.g. bg-background, text-muted-foreground, rounded-lg). */
+@theme inline {
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  /* Transitions without a duration or curve of their own take the motion set's quick one and its curve */
+  --default-transition-duration: var(--motion-quick);
+  --default-transition-timing-function: var(--motion-easing);
+}
+
+/* The motion set (`MOTION_MILLISECONDS` in src/shared/motion/, set when the page starts) as classes for
+   transitions and animations, e.g. `duration-standard`; `--tw-duration` is what `animate-in` reads. */
+@utility duration-quick {
+  --tw-duration: var(--motion-quick);
+  transition-duration: var(--motion-quick);
+}
+@utility duration-standard {
+  --tw-duration: var(--motion-standard);
+  transition-duration: var(--motion-standard);
+}
+@utility duration-slow {
+  --tw-duration: var(--motion-slow);
+  transition-duration: var(--motion-slow);
+}
+@utility duration-automatic {
+  --tw-duration: var(--motion-automatic);
+  transition-duration: var(--motion-automatic);
+}
+
+/* Light theme (shadcn/ui neutral). */
+:root {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+}
+
+/* Dark theme (shadcn/ui neutral). The background is the app's dark (`APP_DARK_COLOR`, set when the page
+   starts), the main window's background color. */
+.dark {
+  --background: var(--app-dark);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    /* Animations (`animate-in`, `animate-out`) without a curve of their own take the motion set's */
+    --tw-ease: var(--motion-easing);
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+}
+
+/* Thin, quiet scrollbars: a rounded, half-transparent bar without arrow buttons, brighter under the
+   mouse. The transparent border keeps the visible bar narrower than the strip that takes clicks. */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 9999px;
+  background: oklch(1 0 0 / 14%) padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: oklch(1 0 0 / 28%);
+}

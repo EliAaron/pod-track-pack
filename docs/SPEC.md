@@ -1,0 +1,85 @@
+# PodTrackPack - Specification
+
+## 1. Purpose
+One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple Podcasts as tagged MP3 files for a simple MP3 player, replacing a mix of browser extensions and tagging by hand. One click on **What's new** shows what has come out on the user's channels; a second click downloads what was picked. For personal listening, on one Windows computer.
+
+## 2. Channels and sources
+- A **channel** is the user's own named group, e.g. "News" or "Health". It has:
+  - a **name**
+  - a **tag name**: the album its MP3 files are tagged with (the channel's name unless changed)
+  - a **relevance**: how long an episode stays worth hearing, a number of days (e.g. 2 for news) or Always (e.g. health)
+  - a **length** filter: at least and at most a number of minutes, for episodes from any of its sources
+  - one or more **sources**, in an order the user sets
+  - **automatic download** (off unless switched on): its new episodes are downloaded without being asked, e.g. for news
+  - **date before the title** (off unless switched on): the tagged title starts with the date ("19.12 Morning briefing"), so the player's list shows which day an episode is from
+- A **source** is one place that episodes come from. It is added by pasting its link, and the app recognizes its kind:
+  - a YouTube channel or playlist
+  - a Podcast Addict show
+  - an Apple Podcasts show
+  - a podcast feed address (RSS)
+- The link of a single episode or video works too: it adds the show or YouTube channel it belongs to.
+- Before a source is added, the app shows its name, picture, and latest episodes, so the user can see it is the right one.
+- Each source has its own **filters**:
+  - **Title**: contains any of the given words, and none of the words to leave out (to pick one show out of a source that carries several). Upper and lower case don't matter; any language.
+  - YouTube only: Shorts (left out unless switched on) and finished live broadcasts (included unless switched off). A broadcast still running or only scheduled is listed once it has ended.
+- While filters are being edited, the source's list shows at once which episodes pass and which don't.
+- **An episode found on several sources of a channel shows once.** Two entries are the same episode when their titles are nearly the same, they came out within a few days of each other, and their lengths are close (where both are known). The episode's row names every source that has it, and it is downloaded from the first of them in the channel's order.
+- **Hebrew** is fully supported, as is any other language: Hebrew names and titles show right to left in the app, the title filters take Hebrew words, and tags and file names keep the Hebrew as it is.
+- A channel may also group different shows under one album (e.g. three health shows in "Health"); their episodes don't match each other, so all of them show.
+
+## 3. What counts as new
+- An episode is **new** while all of these hold: it passes its source's title filter and the channel's length filter; it came out within the channel's relevance days; it has not been downloaded; the user has not hidden it.
+- For a channel set to Always, only episodes that came out after the channel was added are new. Its earlier episodes are on the channel's page (5), where any of them can be downloaded.
+- **Downloaded** and **hidden** are remembered for good, also after the MP3 file is deleted, and whichever source the episode later shows up on. Such an episode never comes back as new. It can still be downloaded again, or un-hidden, from the channel's page.
+
+## 4. What's new
+- The first screen: every new episode, grouped by channel, with its title, date, length, estimated size, and source.
+- **Check now** asks all sources again; the app also checks when it starts. Until the answers arrive, the last check's list shows, with its time. A source that can't be reached is named with the reason; the others still show.
+- Episodes are ticked one by one, by channel, or all at once, then **Download** or **Hide**. The total size of what is ticked shows beside the buttons.
+
+## 5. A channel's page
+- The Channels screen lists the channels, each with its picture and its number of new episodes. Choosing one shows everything on it that passes the filters, newest first, each marked new, downloaded, hidden, or older; earlier episodes load as the list is scrolled.
+- Any episode can be downloaded from here, whatever its mark.
+- The list can be narrowed to one mark, e.g. only what was downloaded.
+- The channel is edited here: name, tag name, relevance, length filter, its two options, sources, their order, and their title filters. A channel or a source can be removed; what was downloaded from it stays remembered.
+
+## 6. Downloading
+- Downloads run in the background, a few at a time, while the app stays usable. Each shows its progress, and so do all together; any can be cancelled. A failed one shows a plain reason and a Retry button, and the others go on.
+- Every file ends up an MP3. A podcast's own MP3 is kept as it is (no loss of quality); YouTube sound and other formats are converted, at a quality chosen in Settings (the default suits speech and keeps files small).
+- The tags are written fresh, the same way whatever the source, replacing any the file came with:
+  - Album and Artist: the channel's tag name
+  - Title: the episode's title
+  - Date: when it came out
+  - Genre: Podcast
+  - Picture: a small copy of the channel's picture
+- **Even loudness** (a setting, off unless switched on): episodes are brought to the same loudness, so the volume needs no changing between shows. Every file is then re-encoded, so downloads take longer.
+- Files are named by date and title, in a folder named after the tag name.
+- On the player, an album's episodes are in the order they came out.
+
+## 7. Single link
+- For downloading one item without adding a source: the user pastes the link of one YouTube video, or of one episode on Apple Podcasts or Podcast Addict.
+- The app shows its title, length, and estimated size, and the user chooses the album it is tagged with: one of the channels' tag names, or a name typed in.
+- It is then downloaded, converted, tagged, and sent to the player as any other episode (6, 8), and remembered as downloaded.
+- **A YouTube video can be saved as a video file instead.** The user chooses Sound (an MP3 for the player, as above) or Video, and for a video its quality, from the ones YouTube offers for it (e.g. 360p, 720p, 1080p), each with its estimated size. The video is saved as an MP4 file named by its title, in a videos folder on the computer chosen in Settings; it is not sent to the player.
+
+## 8. The player
+- The user picks the player's folder once (e.g. its Podcasts folder). From then on the app knows the player when it is plugged in, whatever drive letter Windows gives it.
+- Finished downloads wait in a folder on the computer. **Send to player** copies what is waiting into the player's folder, then removes the computer's copies (a setting). With the player plugged in, finished downloads are sent by themselves (a setting).
+- A strip along the bottom of the window shows the downloads in progress and the player: plugged in or not, its free space, and how many files wait. The app warns before sending more than fits.
+- The **Player screen** lists what is in the player's folder, by album, with sizes; ticked files are deleted from the player.
+- The app doesn't track what was heard on the player.
+
+## 9. Limits
+- Only what is public is fetched; the app never signs in anywhere. Videos that need an account (members only, age-restricted) and shows that exist only inside Apple's app can't be downloaded.
+- Everything is fetched through this computer's network filter, as a browser does. What the filter blocks fails with a plain message.
+- YouTube's lists give an older video's date only roughly ("3 weeks ago"); the exact date is known for a channel's latest videos and for anything downloaded.
+- YouTube changes its site often. The app keeps the helper program it downloads with up to date by itself, and says so plainly when YouTube downloads are broken until the next update.
+- The player must show in Windows as a drive with a letter (the owner's does).
+- Whether Hebrew shows correctly on the player's own screen depends on the player, not on the app.
+
+## 10. Platform and look
+- A Windows desktop app on the same platform as Breather (Electron, React, TypeScript), with Breather's look: dark, simple, the same tables, lists, and settings pages.
+- Screens, as tabs in one window: What's new, Channels, Single link, Downloads, Player, Settings.
+- Settings: the folder downloads wait in, the videos folder, the player's folder, the quality of converted sound, even loudness, how many downloads run at a time, checking at start, and the two sending choices (8).
+- **Backup** (in Settings): the channels and the list of what was downloaded can be saved to a file and brought back.
+- The app includes everything it needs; nothing else has to be installed.
