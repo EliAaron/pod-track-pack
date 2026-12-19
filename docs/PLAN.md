@@ -21,7 +21,7 @@ A step is done when its items are ticked, the checks pass (see Testing in `CLAUD
 | 8 | Sending to the player, and the Player screen |
 | 9 | Single link, as sound or as video |
 | 10 | The remaining options: automatic download, date before the title, even loudness, backup |
-| 11 | Icon, installer, and a last pass against the spec |
+| 11 | Icon, installer, self-update, and a last pass against the spec |
 
 From step 2 on the app is usable for what is built so far, with files copied to the player by hand until step 8.
 
@@ -171,9 +171,9 @@ From step 2 on the app is usable for what is built so far, with files copied to 
 ## Step 11 - Icon, installer, and finish
 - [ ] An icon for the app.
 - [ ] The installer is built and installed on this computer; the installed app keeps its data apart from development's.
-- [ ] With the owner: whether the app updates itself as Breather does (it needs a place to publish its versions) or is reinstalled by hand.
+- [ ] **The installed app updates itself:** Breather's update parts copied (its update controller, the update card in Settings, and the release tool that publishes a version). With the owner: where the versions are published; Breather uses the releases of a private GitHub repository, read with an access token kept on the computer.
 - [ ] A pass through the spec, section by section, against the running app; each difference is fixed or the spec corrected.
 - [ ] Guides for the owner, if asked.
 
 ## Open points for the owner
-- Whether the installed app updates itself or is reinstalled by hand (step 11).
+- Where the app's versions are published for its self-update (step 11). The project has only a local repository so far.

@@ -49,3 +49,5 @@ Newest at the bottom. Each entry: the decision and why. If a decision is reverse
 23. **An episode without a stated length is shown, marked "length unknown".** The owner's choice. Some feeds leave the length out; holding such an episode back by a channel's length filter would hide it for good without a trace.
 
 24. **The player's model is not asked for.** The owner sees nothing it would change. The tag format is settled by trying test files on the player itself (the plan's step 3), and the player's folder is chosen in the app.
+
+25. **The installed app updates itself, as Breather does.** The owner's choice. Breather's update parts are copied instead of written again. It needs a place to publish versions, which is settled with the owner in the plan's step 11; the project has only a local repository so far.

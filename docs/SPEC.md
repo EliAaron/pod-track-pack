@@ -83,3 +83,4 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - Settings: the folder downloads wait in, the videos folder, the player's folder, the quality of converted sound, even loudness, how many downloads run at a time, checking at start, and the two sending choices (8).
 - **Backup** (in Settings): the channels and the list of what was downloaded can be saved to a file and brought back.
 - The app includes everything it needs; nothing else has to be installed.
+- **The installed app updates itself,** as Breather does: it looks for a newer version, downloads it in the background, and installs it when the app is closed, or at once on "Restart now". Settings shows the version in use and when a newer one is ready.
