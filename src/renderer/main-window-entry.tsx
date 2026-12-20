@@ -3,4 +3,4 @@ import { startPage } from "./start-page";
 import "./styles/globals.css";
 
 // Entry point of the main window's page (index.html).
-startPage(<MainWindowApp />);
+void startPage(<MainWindowApp />);

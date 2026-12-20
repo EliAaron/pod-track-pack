@@ -1,0 +1,47 @@
+import { open } from "node:fs/promises";
+import { join } from "node:path";
+import { PlainFailure } from "../../failures/plain-failure";
+import { downloadWebFile } from "../../network/web-requests";
+import type { FetchedSound, SoundFetchRequest } from "../source-kind";
+import { removeAddressQuery } from "./feed-episode-id";
+import { isMp3FileStart, MP3_FILE_START_BYTES } from "./sound-file-format";
+
+/** The fetched file's name before its extension. */
+const SOUND_FILE_STEM = "sound";
+
+/** The extension given to a sound file whose address shows none. */
+const UNKNOWN_SOUND_EXTENSION = "audio";
+
+/** Downloads a feed episode's sound file into the request's folder, and says whether it is an MP3. */
+export async function fetchFeedEpisodeSound(request: SoundFetchRequest): Promise<FetchedSound> {
+  const { mediaUrl } = request.episode;
+  if (mediaUrl === null) {
+    throw new PlainFailure("This episode has no sound file.");
+  }
+  const filePath = join(
+    request.targetFolderPath,
+    `${SOUND_FILE_STEM}.${readAddressExtension(mediaUrl)}`,
+  );
+  await downloadWebFile(mediaUrl, filePath, {
+    signal: request.signal,
+    onProgress: request.onProgress,
+  });
+  return { filePath, isMp3: await isMp3File(filePath), publishedAt: null };
+}
+
+/** Returns the extension an address's file name ends with (e.g. "mp3"); a stand-in when it shows none. */
+function readAddressExtension(address: string): string {
+  const extension = /\.([a-z0-9]{2,5})$/i.exec(removeAddressQuery(address))?.[1];
+  return extension?.toLowerCase() ?? UNKNOWN_SOUND_EXTENSION;
+}
+
+async function isMp3File(filePath: string): Promise<boolean> {
+  const file = await open(filePath, "r");
+  try {
+    const firstBytes = new Uint8Array(MP3_FILE_START_BYTES);
+    const { bytesRead } = await file.read(firstBytes, 0, MP3_FILE_START_BYTES, 0);
+    return isMp3FileStart(firstBytes.subarray(0, bytesRead));
+  } finally {
+    await file.close();
+  }
+}

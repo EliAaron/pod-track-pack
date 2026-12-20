@@ -1,12 +1,30 @@
 import { contextBridge } from "electron";
 import { PRELOAD_API_GLOBAL_NAME, type PreloadApi } from "@shared/preload-api";
 import { appInfoApi } from "./app-info-api";
+import { backupApi } from "./backup-api";
+import { channelsApi } from "./channels-api";
+import { downloadsApi } from "./downloads-api";
+import { episodesApi } from "./episodes-api";
+import { foldersApi } from "./folders-api";
+import { helperProgramsApi } from "./helper-programs-api";
+import { playerApi } from "./player-api";
+import { settingsApi } from "./settings-api";
+import { singleLinkApi } from "./single-link-api";
 
 // Preload script: runs before the renderer page loads and is the only bridge between the page and Electron.
 // It exposes a small, typed API as `window.api`; the page itself has no access to Node or Electron.
 
 const preloadApi: PreloadApi = {
   appInfo: appInfoApi,
+  backup: backupApi,
+  channels: channelsApi,
+  downloads: downloadsApi,
+  episodes: episodesApi,
+  folders: foldersApi,
+  helperPrograms: helperProgramsApi,
+  player: playerApi,
+  settings: settingsApi,
+  singleLink: singleLinkApi,
 };
 
 contextBridge.exposeInMainWorld(PRELOAD_API_GLOBAL_NAME, preloadApi);

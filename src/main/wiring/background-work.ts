@@ -1,0 +1,40 @@
+import { setTimeout as wait } from "node:timers/promises";
+import { checkingSettingsSection } from "@shared/checking/checking-settings";
+import { removeLeftoverUnfinishedFiles } from "../downloads/sound-file-placement";
+import { downloadNewEpisodesAutomatically } from "../episodes/automatic-downloads";
+import type { AppServices } from "./app-services";
+
+/** The longest the app's quit waits for the running downloads to stop and clear their unfinished files. */
+const LONGEST_QUIT_WAIT_MILLISECONDS = 3000;
+
+/**
+ * Starts what the app does without being asked: clearing what an earlier run left unfinished, looking
+ * for the player, checking the sources at start (a setting), downloading the new episodes of the
+ * channels set to it after every check, and keeping the helper programs current.
+ */
+export function startBackgroundWork(services: AppServices): void {
+  const { settingsStore, sourceChecker, downloadQueue } = services;
+  void removeLeftoverUnfinishedFiles(services.appFolders.getWaitingFolderPath());
+  services.player.start();
+  sourceChecker.subscribeToFinishedChecks(() =>
+    downloadNewEpisodesAutomatically({
+      ...services,
+      getDownloads: () => downloadQueue.getStatus().downloads,
+    }),
+  );
+  if (settingsStore.loadSection(checkingSettingsSection).isCheckedAtStart) {
+    void sourceChecker.checkAll();
+  }
+  void services.helperPrograms.updateOutdatedPrograms();
+}
+
+/**
+ * Stops what is under way, for the app's quit: the requests to the sources are given up, and the running
+ * downloads cancelled. Ends once the downloads have stopped, or after a few seconds at the latest.
+ */
+export async function stopBackgroundWork(services: AppServices): Promise<void> {
+  services.sourceChecker.stop();
+  services.sourcePreviews.stop();
+  services.singleLink.stop();
+  await Promise.race([services.downloadQueue.cancelAll(), wait(LONGEST_QUIT_WAIT_MILLISECONDS)]);
+}

@@ -1,0 +1,60 @@
+import { useState } from "react";
+import { Video } from "lucide-react";
+import type { LinkedItem, VideoQuality } from "@shared/single-link/linked-item";
+import { SettingSelect } from "@/components/setting-select";
+import { Button } from "@/components/ui/button";
+import { useAppFolders } from "@/folders/app-folders";
+import { formatSize } from "@/format/formats";
+import { downloadLinkedVideo } from "@/platform/single-link";
+import { QueueRequestNote } from "./queue-request-note";
+import { useQueueRequest } from "./use-queue-request";
+
+/** Props of `VideoDownloadPanel`. */
+interface VideoDownloadPanelProps {
+  /** An item that can be saved as a video (it has video qualities). */
+  item: LinkedItem;
+}
+
+/**
+ * Saves a linked video as a video file on the computer: its quality, chosen from the ones the item is
+ * offered in (each with its estimated size), where it is saved, and the Save button.
+ */
+export function VideoDownloadPanel({ item }: VideoDownloadPanelProps) {
+  const [qualityId, setQualityId] = useState(item.videoQualities[0]?.id ?? "");
+  const { state, ask } = useQueueRequest();
+  const videosFolderPath = useAppFolders()?.videosFolderPath;
+
+  return (
+    <div className="flex animate-in flex-col gap-3 duration-standard fade-in">
+      <SettingSelect
+        label="Quality"
+        value={qualityId}
+        options={item.videoQualities.map(toQualityOption)}
+        onChange={setQualityId}
+      />
+      <p className="text-xs text-muted-foreground">
+        Saved as an MP4 file in {videosFolderPath ?? "the videos folder"}. It is not sent to the
+        player.
+      </p>
+      <div>
+        <Button
+          disabled={qualityId === "" || state.step === "asking"}
+          onClick={() => ask(() => downloadLinkedVideo(item.link, qualityId))}
+        >
+          <Video />
+          Save the video
+        </Button>
+      </div>
+      <QueueRequestNote state={state} />
+    </div>
+  );
+}
+
+/** A quality as the list shows it, e.g. "720p (about 120 MB)". */
+function toQualityOption({ id, label, estimatedSizeBytes }: VideoQuality) {
+  return {
+    value: id,
+    label:
+      estimatedSizeBytes === null ? label : `${label} (about ${formatSize(estimatedSizeBytes)})`,
+  };
+}

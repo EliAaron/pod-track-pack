@@ -1,0 +1,30 @@
+import { registerAppInfoIpcHandlers } from "../app-info/app-info-ipc-handlers";
+import { registerBackupIpcHandlers } from "../backup/backup-ipc-handlers";
+import { registerChannelsIpcHandlers } from "../channels/channels-ipc-handlers";
+import { registerDownloadsIpcHandlers } from "../downloads/downloads-ipc-handlers";
+import { registerEpisodesIpcHandlers } from "../episodes/episodes-ipc-handlers";
+import { registerFoldersIpcHandlers } from "../folders/folders-ipc-handlers";
+import { registerHelperProgramsIpcHandlers } from "../helper-programs/helper-programs-ipc-handlers";
+import { handlePictureRequests } from "../pictures/picture-protocol";
+import { registerPlayerIpcHandlers } from "../player/player-ipc-handlers";
+import { registerSettingsIpcHandlers } from "../settings/settings-ipc-handlers";
+import { registerSingleLinkIpcHandlers } from "../single-link/single-link-ipc-handlers";
+import type { AppServices } from "./app-services";
+
+/**
+ * Registers the answers to every request the pages can make, one feature after the other, and to the
+ * addresses their pictures come from.
+ */
+export function registerIpcHandlers(services: AppServices): void {
+  registerAppInfoIpcHandlers();
+  registerSettingsIpcHandlers(services.settingsStore);
+  registerFoldersIpcHandlers(services.appFolders);
+  registerHelperProgramsIpcHandlers(services.helperPrograms);
+  registerChannelsIpcHandlers(services);
+  registerEpisodesIpcHandlers(services);
+  registerDownloadsIpcHandlers(services.downloadQueue);
+  registerPlayerIpcHandlers(services.player);
+  registerSingleLinkIpcHandlers(services.singleLink);
+  registerBackupIpcHandlers(services.backup);
+  handlePictureRequests(services.pictureCache);
+}

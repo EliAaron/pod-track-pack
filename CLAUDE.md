@@ -23,7 +23,7 @@ Read the relevant parts of these before starting a task.
 - Vitest for unit tests (see Testing)
 - ESLint + Prettier for linting and formatting; knip for unused code
 - Local data stored as JSON in Electron's `userData` folder
-- Helper programs run by the main process (not added yet): yt-dlp lists and downloads from YouTube; ffmpeg converts to MP3 and writes the tags
+- Helper programs run by the main process, fetched by the app into its data folder (`src/main/helper-programs`): yt-dlp lists and downloads from YouTube; ffmpeg converts to MP3 and writes the tags
 
 ## Architecture rules
 - **Folder layout:** `src/main` (Electron main process), `src/preload` (preload script), `src/renderer` (React UI), `src/shared` (types and IPC contracts used by more than one process).
@@ -58,15 +58,16 @@ The owner is strict about clean, modular code.
 - **Long functions** are broken into sub-functions with a clear, sensible responsibility. The top-level function calls them in turn, so it reads almost entirely through function names, step by step.
 - **Extracted functions** are made generic and self-contained when there is no reason to tie them to their caller: named and designed for what they do, not for where they came from. Don't over-generalize.
 - **React components** stay small. Split large components into child components and move logic into custom hooks (`use...` functions).
-- **Modularity:** self-contained functions, classes, and modules; configurable and easy to replace. Depend on interfaces, not concrete implementations. Each kind of source (YouTube, Podcast Addict, Apple Podcasts, a podcast feed) is a module behind one common interface, so a new kind is a new module.
+- **Modularity:** self-contained functions, classes, and modules; configurable and easy to replace. Depend on interfaces, not concrete implementations. Each kind of source (YouTube, Podcast Addict, Apple Podcasts, a podcast feed) is a module behind one common interface (`src/main/sources/source-kind.ts`, a folder per kind beside it), so a new kind is a new module. The main process's parts are made and connected in one place, `src/main/wiring`.
 - **Documentation:** every exported function, class, type, and component has a short `/** ... */` doc comment, to the point. No design-decision history in docs (that goes in `docs/DECISIONS.md`).
 - **Exports** only where another file uses them (a component's `Props` type too); a module's deliberate surface that nothing uses yet is marked `@public` in its doc comment. The unused-code check (Testing) finds the rest.
 - **Comments** only where they help readability: short titles (e.g. the purpose of a loop or block). Longer comments only for genuinely complex or confusing code.
 - Strict TypeScript; no `any` without a comment explaining why. Prefer clear code over clever code.
 - ESLint and Prettier enforce what can be automated; the rest is on the author.
+- **Hebrew inside an English line** is kept apart (`<bdi>`, or `isolateDirection` for plain text), so it doesn't pull the words around it out of order.
 - **UI:** every visual change is smooth: fades and easing, no abrupt jumps. Durations and the easing curve come from the motion set (`src/shared/motion/`: quick, standard, slow, automatic; `duration-quick` and the others in classes, the curve by default), never written again.
 - **The app's dark** is `APP_DARK_COLOR` (`src/shared/styles/app-colors.ts`), never written again; the CSS reads it as `--app-dark` (set by `startPage`).
-- **Tooltips** go through Breather's `WithTooltip`, copied with its lint rule when the first tooltip is needed, never the `title` attribute, which Windows draws in its own style.
+- **Tooltips** go through `WithTooltip` (`src/renderer/components/with-tooltip.tsx`, with its lint rule), never the `title` attribute, which Windows draws in its own style.
 
 ## Testing
 - Unit tests only for the pure logic where bugs are subtle and hard to see (see Architecture rules). No tests elsewhere unless the owner asks.

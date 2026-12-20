@@ -58,6 +58,21 @@ export default defineConfig(
     rules: { "max-lines-per-function": "off" },
   },
 
+  // The pages draw their own tooltips; Windows draws `title` tooltips in its own style, not the app's
+  {
+    files: ["src/renderer/**/*.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXOpeningElement[name.name=/^[a-z]/] > JSXAttribute[name.name='title']",
+          message:
+            "Use WithTooltip (components/with-tooltip.tsx) instead of the title attribute, which Windows draws in its own style.",
+        },
+      ],
+    },
+  },
+
   // Main process and preload script run in Node
   {
     files: ["src/main/**/*.ts", "src/preload/**/*.ts", "*.config.{ts,mjs}", "tools/**/*.mjs"],

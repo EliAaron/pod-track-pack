@@ -1,7 +1,11 @@
 import { app, type BrowserWindow } from "electron";
 import { APP_NAME } from "@shared/app-info/app-name";
-import { registerAppInfoIpcHandlers } from "./app-info/app-info-ipc-handlers";
 import { isolateDevelopmentData } from "./development/development-data";
+import { useBrowserUserAgent } from "./network/web-requests";
+import { registerPictureScheme } from "./pictures/picture-protocol";
+import { createAppServices, type AppServices } from "./wiring/app-services";
+import { startBackgroundWork, stopBackgroundWork } from "./wiring/background-work";
+import { registerIpcHandlers } from "./wiring/ipc-handlers";
 import { removeApplicationMenu } from "./windows/application-menu";
 import { createMainWindow } from "./windows/main-window";
 import { applyDarkNativeTheme } from "./windows/native-theme";
@@ -18,17 +22,35 @@ if (app.requestSingleInstanceLock()) {
 
 /** Sets what must be set before Electron is ready, then starts the app once it is. */
 function prepareApp(): void {
+  registerPictureScheme();
   app.on("window-all-closed", () => app.quit());
   app.whenReady().then(startApp).catch(quitWithError);
 }
 
-/** Registers the answers to the pages' requests and opens the main window. */
+/**
+ * Creates the app's parts, registers the answers to the pages' requests, opens the main window, and
+ * starts what the app does without being asked.
+ */
 function startApp(): void {
   removeApplicationMenu();
   applyDarkNativeTheme();
-  registerAppInfoIpcHandlers();
-  const mainWindow = createMainWindow();
+  useBrowserUserAgent();
+  const services = createAppServices();
+  registerIpcHandlers(services);
+  const mainWindow = createMainWindow(services.settingsStore);
   app.on("second-instance", () => bringToFront(mainWindow));
+  startBackgroundWork(services);
+  stopBackgroundWorkBeforeQuit(services);
+}
+
+/** Holds the app's quit until what is under way has stopped (see `stopBackgroundWork`). */
+function stopBackgroundWorkBeforeQuit(services: AppServices): void {
+  app.once("before-quit", (event) => {
+    event.preventDefault();
+    void stopBackgroundWork(services)
+      .catch((error: unknown) => console.error("Stopping the app's work failed.", error))
+      .finally(() => app.quit());
+  });
 }
 
 /** Shows a window in front of the other programs' windows, restoring it if it was minimized. */

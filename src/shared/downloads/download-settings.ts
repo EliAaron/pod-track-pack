@@ -1,0 +1,95 @@
+import { z } from "zod";
+import {
+  completeObject,
+  numberInRangeSetting,
+  oneOfSetting,
+} from "@shared/settings/setting-schemas";
+import { defineSettingsSection } from "@shared/settings/settings-section";
+
+/** A quality that sound which is not MP3 already (e.g. YouTube's) is converted at. */
+export interface SoundQuality {
+  id: string;
+  label: string;
+  /** What it suits, in a few words. */
+  description: string;
+  bitrateKilobitsPerSecond: number;
+  /** 1 for mono, 2 for stereo. */
+  soundChannelCount: 1 | 2;
+}
+
+/** The qualities to choose from, smallest files first. */
+export const SOUND_QUALITIES = [
+  {
+    id: "speechSmall",
+    label: "Speech, smallest files (48 kbps mono)",
+    description: "About 22 MB an hour.",
+    bitrateKilobitsPerSecond: 48,
+    soundChannelCount: 1,
+  },
+  {
+    id: "speech",
+    label: "Speech (64 kbps mono)",
+    description: "About 29 MB an hour. Clear for talk.",
+    bitrateKilobitsPerSecond: 64,
+    soundChannelCount: 1,
+  },
+  {
+    id: "speechStereo",
+    label: "Talk with some music (96 kbps stereo)",
+    description: "About 43 MB an hour.",
+    bitrateKilobitsPerSecond: 96,
+    soundChannelCount: 2,
+  },
+  {
+    id: "music",
+    label: "Music (128 kbps stereo)",
+    description: "About 58 MB an hour.",
+    bitrateKilobitsPerSecond: 128,
+    soundChannelCount: 2,
+  },
+  {
+    id: "musicHigh",
+    label: "Music, high (192 kbps stereo)",
+    description: "About 86 MB an hour.",
+    bitrateKilobitsPerSecond: 192,
+    soundChannelCount: 2,
+  },
+] as const satisfies readonly SoundQuality[];
+
+/** The id of one of the sound qualities. */
+export type SoundQualityId = (typeof SOUND_QUALITIES)[number]["id"];
+
+const DEFAULT_SOUND_QUALITY_ID: SoundQualityId = "speech";
+
+/** How many downloads may run at a time. */
+export const CONCURRENT_DOWNLOADS_RANGE = { minimum: 1, maximum: 6 } as const;
+
+/** Returns a sound quality by its id. */
+export function getSoundQuality(soundQualityId: SoundQualityId): SoundQuality {
+  // Cast: every id has its quality
+  return SOUND_QUALITIES.find((quality) => quality.id === soundQualityId) as SoundQuality;
+}
+
+/**
+ * The download settings: where finished files wait, where videos go, and how sound is converted. An
+ * empty folder path stands for the app's default folder (see the folders feature).
+ */
+export const downloadSettingsSection = defineSettingsSection(
+  "downloads",
+  completeObject({
+    /** The folder finished MP3 files wait in for the player; empty for the default. */
+    waitingFolderPath: z.string().catch(""),
+    /** The folder video files are saved in; empty for the default. */
+    videosFolderPath: z.string().catch(""),
+    soundQualityId: oneOfSetting(
+      SOUND_QUALITIES.map((quality) => quality.id),
+      DEFAULT_SOUND_QUALITY_ID,
+    ),
+    concurrentDownloadCount: numberInRangeSetting(CONCURRENT_DOWNLOADS_RANGE, 3),
+    /** Every file is brought to the same loudness (and so re-encoded). */
+    isLoudnessEvened: z.boolean().catch(false),
+  }),
+);
+
+/** The download settings' values. */
+export type DownloadSettings = typeof downloadSettingsSection.defaults;

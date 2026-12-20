@@ -18,9 +18,9 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
   - an Apple Podcasts show
   - a podcast feed address (RSS)
 - The link of a single episode or video works too: it adds the show or YouTube channel it belongs to.
-- Before a source is added, the app shows its name, picture, and latest episodes, so the user can see it is the right one.
+- Before a source is added, the app shows its name, picture, and latest episodes, so the user can see it is the right one. A new channel left without a name takes its first source's name.
 - Each source has its own **filters**:
-  - **Title**: contains any of the given words, and none of the words to leave out (to pick one show out of a source that carries several). Upper and lower case don't matter; any language.
+  - **Title**: contains any of the given words, and none of the words to leave out (to pick one show out of a source that carries several). Each of the two lists is looked for anywhere in the title or only at its start (e.g. "Ep." at the start takes a show's numbered episodes and leaves another show's "... Ep. 8" out). Upper and lower case don't matter; any language.
   - YouTube only: Shorts (left out unless switched on) and finished live broadcasts (included unless switched off). A broadcast still running or only scheduled is listed once it has ended.
 - While filters are being edited, the source's list shows at once which episodes pass and which don't.
 - **An episode found on several sources of a channel shows once.** Two entries are the same episode when their titles are nearly the same, they came out within a few days of each other, and their lengths are close (where both are known). The episode's row names every source that has it, and it is downloaded from the first of them in the channel's order.
@@ -44,7 +44,7 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - The channel is edited here: name, tag name, relevance, length filter, its two options, sources, their order, and their title filters. A channel or a source can be removed; what was downloaded from it stays remembered.
 
 ## 6. Downloading
-- Downloads run in the background, a few at a time, while the app stays usable. Each shows its progress, and so do all together; any can be cancelled. A failed one shows a plain reason and a Retry button, and the others go on.
+- Downloads run in the background, a few at a time, while the app stays usable. Each shows its progress, in fetching and in converting, and so do all together; any can be cancelled. A failed one shows a plain reason and a Try again button, and the others go on.
 - Every file ends up an MP3. A podcast's own MP3 is kept as it is (no loss of quality); YouTube sound and other formats are converted, at a quality chosen in Settings (the default suits speech and keeps files small).
 - The tags are written fresh, the same way whatever the source, replacing any the file came with:
   - Album and Artist: the channel's tag name
@@ -52,26 +52,27 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
   - Date: when it came out
   - Genre: Podcast
   - Picture: a small copy of the channel's picture
-- **Even loudness** (a setting, off unless switched on): episodes are brought to the same loudness, so the volume needs no changing between shows. Every file is then re-encoded, so downloads take longer.
+- **Even loudness** (a setting, off unless switched on): episodes are brought to the same loudness, so the volume needs no changing between shows. Every file is then re-encoded, so downloads take much longer (minutes for an episode of an hour).
 - Files are named by date and title, in a folder named after the tag name.
 - On the player, an album's episodes are in the order they came out.
 
 ## 7. Single link
 - For downloading one item without adding a source: the user pastes the link of one YouTube video, or of one episode on Apple Podcasts or Podcast Addict.
-- The app shows its title, length, and estimated size, and the user chooses the album it is tagged with: one of the channels' tag names, or a name typed in.
+- The app shows its title, length, and estimated size, and the user chooses the album it is tagged with: the show's name as found, one of the channels' tag names, or a name typed in.
 - It is then downloaded, converted, tagged, and sent to the player as any other episode (6, 8), and remembered as downloaded.
-- **A YouTube video can be saved as a video file instead.** The user chooses Sound (an MP3 for the player, as above) or Video, and for a video its quality, from the ones YouTube offers for it (e.g. 360p, 720p, 1080p), each with its estimated size. The video is saved as an MP4 file named by its title, in a videos folder on the computer chosen in Settings; it is not sent to the player.
+- **A YouTube video can be saved as a video file instead.** The user chooses Sound (an MP3 for the player, as above) or Video, and for a video its quality, from the ones YouTube offers for it (e.g. 360p, 720p, 1080p), each with its estimated size. The video is saved as an MP4 file named by its title, in a videos folder on the computer chosen in Settings; it is not sent to the player, and it never replaces a file that is there already.
 
 ## 8. The player
 - The user picks the player's folder once (e.g. its Podcasts folder). From then on the app knows the player when it is plugged in, whatever drive letter Windows gives it.
-- Finished downloads wait in a folder on the computer. **Send to player** copies what is waiting into the player's folder, then removes the computer's copies (a setting). With the player plugged in, finished downloads are sent by themselves (a setting).
+- Finished downloads wait in a folder on the computer. **Send to player** copies what is waiting into the player's folder, then removes the computer's copies (a setting). A copy is removed from the computer only after its copy on the player was checked. With the player plugged in, finished downloads are sent by themselves (a setting), as long as everything waiting fits.
 - A strip along the bottom of the window shows the downloads in progress and the player: plugged in or not, its free space, and how many files wait. The app warns before sending more than fits.
-- The **Player screen** lists what is in the player's folder, by album, with sizes; ticked files are deleted from the player.
+- The **Player screen** lists what is in the player's folder, by album, with sizes; ticked files are deleted from the player after a confirmation.
 - The app doesn't track what was heard on the player.
 
 ## 9. Limits
 - Only what is public is fetched; the app never signs in anywhere. Videos that need an account (members only, age-restricted) and shows that exist only inside Apple's app can't be downloaded.
 - Everything is fetched through this computer's network filter, as a browser does. What the filter blocks fails with a plain message.
+- **As found on 2026-12-20, the filter blocks nearly every YouTube video as the app asks for it.** YouTube channels are listed, and their videos are matched to the same episodes in a podcast feed, but a video itself, as sound or as a video file, can rarely be downloaded. A show is downloaded from its podcast feed where it has one.
 - YouTube's lists give an older video's date only roughly ("3 weeks ago"); the exact date is known for a channel's latest videos and for anything downloaded.
 - YouTube changes its site often. The app keeps the helper program it downloads with up to date by itself, and says so plainly when YouTube downloads are broken until the next update.
 - The player must show in Windows as a drive with a letter (the owner's does).
@@ -81,6 +82,6 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - A Windows desktop app on the same platform as Breather (Electron, React, TypeScript), with Breather's look: dark, simple, the same tables, lists, and settings pages.
 - Screens, as tabs in one window: What's new, Channels, Single link, Downloads, Player, Settings.
 - Settings: the folder downloads wait in, the videos folder, the player's folder, the quality of converted sound, even loudness, how many downloads run at a time, checking at start, and the two sending choices (8).
-- **Backup** (in Settings): the channels and the list of what was downloaded can be saved to a file and brought back.
+- **Backup** (in Settings): the channels and the list of what was downloaded or hidden can be saved to a file and brought back. Bringing it back replaces the channels and adds to what is remembered. The settings are not part of it.
 - The app includes everything it needs; nothing else has to be installed.
 - **The installed app updates itself,** as Breather does: it looks for a newer version, downloads it in the background, and installs it when the app is closed, or at once on "Restart now". Settings shows the version in use and when a newer one is ready.
