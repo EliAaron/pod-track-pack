@@ -1,4 +1,9 @@
-import { isDownloadActive, type Download, type DownloadsStatus } from "@shared/downloads/download";
+import {
+  isDownloadActive,
+  type Download,
+  type DownloadForm,
+  type DownloadsStatus,
+} from "@shared/downloads/download";
 import type { EpisodeRef } from "@shared/episodes/channel-episode";
 import { subscribeToDownloadsStatus } from "@/platform/downloads";
 import { createFollowedStatus } from "@/state/followed-status";
@@ -12,22 +17,39 @@ export function useDownloads(): Download[] {
   return downloadsStatus.useStatus((status) => status.downloads);
 }
 
+/** Which downloads are meant: what they make, of which episode, asked from which channel. */
+interface DownloadSubject {
+  form: DownloadForm;
+  episodeKey: string;
+  /** Null for downloads asked for by a single link. */
+  channelId: string | null;
+}
+
 /**
- * Returns the latest sound download of an episode of a channel, which a list of episodes shows beside
- * the episode; undefined when it was not asked for in this run of the app.
+ * Returns the latest download of an episode, of what it makes and where it was asked from; undefined
+ * when none was asked for in this run of the app.
  */
-export function useEpisodeSoundDownload({
-  channelId,
+export function useLatestDownload({
+  form,
   episodeKey,
-}: EpisodeRef): Download | undefined {
+  channelId,
+}: DownloadSubject): Download | undefined {
   return downloadsStatus.useStatus((status) =>
     status.downloads.findLast(
       (download) =>
-        download.form === "sound" &&
+        download.form === form &&
         download.episodeKey === episodeKey &&
         download.channelId === channelId,
     ),
   );
+}
+
+/**
+ * Returns the latest sound download of an episode of a channel, which a list of episodes shows beside
+ * the episode; undefined when it was not asked for in this run of the app.
+ */
+export function useEpisodeSoundDownload(episodeRef: EpisodeRef): Download | undefined {
+  return useLatestDownload({ form: "sound", ...episodeRef });
 }
 
 /** How the downloads stand as a whole. */

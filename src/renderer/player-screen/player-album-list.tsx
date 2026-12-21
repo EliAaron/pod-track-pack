@@ -3,6 +3,8 @@ import type { PlayerAlbum } from "@shared/player/player";
 import { useGlideIntoPlace } from "@/components/glide-into-place";
 import { PlayerAlbumRows } from "./player-album-rows";
 import { listAlbumEntries, type PlayerListEntry } from "./player-list-entries";
+import { useAlbumChannels } from "./use-album-channels";
+import { useCollapsedAlbums } from "./use-collapsed-albums";
 
 /** Props of `PlayerAlbumList`. */
 interface PlayerAlbumListProps {
@@ -16,9 +18,9 @@ interface PlayerAlbumListProps {
 }
 
 /**
- * What is on the player, in a list that scrolls: each album's heading with its files under it, every row
- * with a tick box. Files about to be deleted fade out; once they have left, the rows after them glide
- * into their new places.
+ * What is on the player, in a list that scrolls: each album's heading with its files under it (an album
+ * can be collapsed to its heading), every row with a tick box. Files about to be deleted fade out; once
+ * they have left, the rows after them glide into their new places.
  */
 export function PlayerAlbumList({
   albums,
@@ -27,7 +29,11 @@ export function PlayerAlbumList({
   onFilesTicked,
 }: PlayerAlbumListProps) {
   const contentRef = useRef<HTMLDivElement>(null);
-  const entries = albums.flatMap((album) => listAlbumEntries(album, leavingPaths));
+  const { collapsedNames, toggleAlbum } = useCollapsedAlbums();
+  const findAlbumChannel = useAlbumChannels();
+  const entries = albums.flatMap((album) =>
+    listAlbumEntries(album, leavingPaths, collapsedNames.has(album.name)),
+  );
   useGlideIntoPlace(contentRef, entries, getEntryId, isEntryLeaving);
 
   return (
@@ -41,6 +47,9 @@ export function PlayerAlbumList({
             tickedPaths={tickedPaths}
             leavingPaths={leavingPaths}
             onFilesTicked={onFilesTicked}
+            channel={findAlbumChannel(album.name)}
+            isCollapsed={collapsedNames.has(album.name)}
+            onCollapsedToggle={() => toggleAlbum(album.name)}
           />
         ))}
       </div>

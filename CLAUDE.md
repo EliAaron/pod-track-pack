@@ -11,7 +11,7 @@ A personal Windows desktop app that gathers new podcast episodes from YouTube, P
 Read the relevant parts of these before starting a task.
 
 ## Relation to Breather
-- Breather (`C:\EEA\My Dev\Apps\BreaterApp\breather`) is the owner's other app, on the same stack. This project's setup, rules, and look were carried over from it; its `CLAUDE.md` explains the patterns in more depth.
+- Breather (`C:\EEA\My Dev\Apps\BreatherApp\breather`) is the owner's other app, on the same stack. This project's setup, rules, and look were carried over from it; its `CLAUDE.md` explains the patterns in more depth.
 - Generic building blocks are copied from Breather when first needed and trimmed to what this app uses, not written again: tables and tiles (`src/renderer/components/data-table`, `tile-grid`), settings rows, cards, and pages, tooltips (`with-tooltip.tsx`, with its lint rule), pickers and drop-down lists, JSON file storage (`src/main/storage`), settings sections described by Zod schemas (`src/shared/settings`, `src/main/settings`), the tray, updates, and the release tool.
 - Breather is read-only from here: never change its files.
 
@@ -59,6 +59,7 @@ The owner is strict about clean, modular code.
 - **Extracted functions** are made generic and self-contained when there is no reason to tie them to their caller: named and designed for what they do, not for where they came from. Don't over-generalize.
 - **React components** stay small. Split large components into child components and move logic into custom hooks (`use...` functions).
 - **Modularity:** self-contained functions, classes, and modules; configurable and easy to replace. Depend on interfaces, not concrete implementations. Each kind of source (YouTube, Podcast Addict, Apple Podcasts, a podcast feed) is a module behind one common interface (`src/main/sources/source-kind.ts`, a folder per kind beside it), so a new kind is a new module. The main process's parts are made and connected in one place, `src/main/wiring`.
+- **Not tied to one use** (the owner's rule): build a feature for the general case wherever that costs little and doesn't make the owner's own use harder, rather than for exactly how the owner uses it today. E.g. the player is any folder files are sent to (a player, a memory card, a folder on the computer), and a choice that could reasonably differ is a setting, not a fixed value. Don't over-generalize: no options nobody asked for that complicate the screens.
 - **Documentation:** every exported function, class, type, and component has a short `/** ... */` doc comment, to the point. No design-decision history in docs (that goes in `docs/DECISIONS.md`).
 - **Exports** only where another file uses them (a component's `Props` type too); a module's deliberate surface that nothing uses yet is marked `@public` in its doc comment. The unused-code check (Testing) finds the rest.
 - **Comments** only where they help readability: short titles (e.g. the purpose of a loop or block). Longer comments only for genuinely complex or confusing code.
@@ -79,7 +80,7 @@ The owner is strict about clean, modular code.
 - Work on one PLAN item at a time. Run the checks from the Testing section before calling something done.
 - Install packages as `devDependencies`: all code is bundled at build time, so nothing needs to ship separately. Only packages that cannot be bundled (e.g. native modules) go in `dependencies`.
 - In development, app data lives in `.dev-data/` inside the project folder (not in git), so development never touches the installed app's data.
-- Breather's agents measure on this same screen and computer. Before running the app or a long build, check `node "C:\EEA\My Dev\Apps\BreaterApp\app-run-lock.mjs" status`; while it is held, wait.
+- Breather's agents measure on this same screen and computer. Before running the app or a long build, check `node "C:\EEA\My Dev\Apps\BreatherApp\app-run-lock.mjs" status`; while it is held, wait.
 - When a design decision is made or changed, add an entry to `docs/DECISIONS.md` and update `docs/SPEC.md` if behavior changes.
 
 ## Commands

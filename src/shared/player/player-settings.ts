@@ -10,7 +10,7 @@ export const playerSendingSettingsSection = defineSettingsSection(
   "playerSending",
   completeObject({
     /** With the player plugged in, finished downloads are sent without being asked. */
-    isSentAutomatically: z.boolean().catch(true),
+    isSentAutomatically: z.boolean().catch(false),
     /** A file's copy on the computer is removed once its copy on the player was checked. */
     isComputerCopyRemoved: z.boolean().catch(true),
   }),

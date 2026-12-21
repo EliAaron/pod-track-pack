@@ -34,12 +34,15 @@ function hasTerm(comparableTitle: string, comparableTerm: string, place: TitleTe
 }
 
 /**
- * Returns true when an episode passes its source's filters: the title filter, and the kind's own choices
- * (a YouTube source's Shorts and finished live broadcasts).
+ * Returns true when an episode passes its source's filters: the title filter, the source's own length
+ * limits, and the kind's own choices (a YouTube source's Shorts and finished live broadcasts).
  */
 export function passesSourceFilters(
-  episode: Pick<ListedEpisode, "title" | "form">,
-  source: Pick<Source, "kindId" | "titleFilter" | "options">,
+  episode: Pick<ListedEpisode, "title" | "form" | "lengthSeconds">,
+  source: Pick<
+    Source,
+    "kindId" | "titleFilter" | "options" | "minimumLengthMinutes" | "maximumLengthMinutes"
+  >,
 ): boolean {
   if (episode.form === "short" && !isSourceOptionOn(source, YOUTUBE_OPTION_IDS.shorts)) {
     return false;
@@ -50,21 +53,24 @@ export function passesSourceFilters(
   ) {
     return false;
   }
-  return passesTitleFilter(episode.title, source.titleFilter);
+  return (
+    passesTitleFilter(episode.title, source.titleFilter) &&
+    passesLengthFilter(episode.lengthSeconds, source)
+  );
 }
 
 /**
- * Returns true when a length passes a channel's length filter. An episode whose source states no length
- * passes: it is shown, marked "length unknown".
+ * Returns true when a length passes a length filter (a channel's, or one source's). An episode whose
+ * source states no length passes: it is shown, marked "length unknown".
  */
 export function passesLengthFilter(
   lengthSeconds: number | null,
-  channel: Pick<Channel, "minimumLengthMinutes" | "maximumLengthMinutes">,
+  limits: Pick<Channel, "minimumLengthMinutes" | "maximumLengthMinutes">,
 ): boolean {
   if (lengthSeconds === null) {
     return true;
   }
-  const { minimumLengthMinutes, maximumLengthMinutes } = channel;
+  const { minimumLengthMinutes, maximumLengthMinutes } = limits;
   const isLongEnough =
     minimumLengthMinutes === null || lengthSeconds >= minimumLengthMinutes * SECONDS_PER_MINUTE;
   const isShortEnough =

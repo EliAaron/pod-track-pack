@@ -33,3 +33,11 @@ export function listPlayerAlbums(): Promise<PlayerAlbum[]> {
 export function deletePlayerFiles(relativePaths: string[]): Promise<Outcome<void>> {
   return getPreloadApi().player.deleteFiles(relativePaths);
 }
+
+/**
+ * Moves the files that lie outside their album's folder into it. Fails with the reason some couldn't be
+ * moved, in plain words.
+ */
+export function organizePlayerFiles(): Promise<Outcome<void>> {
+  return getPreloadApi().player.organizeFiles();
+}

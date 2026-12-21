@@ -6,7 +6,7 @@ import { CoverPicture } from "@/components/cover-picture";
 import { RowRemoveButton } from "@/components/data-table/row-action-buttons";
 import { IconButton } from "@/components/icon-button";
 import { SourceFilterEditor } from "./source-filter-editor";
-import { describeTitleFilter } from "./title-filter-summary";
+import { describeSourceFilters } from "./title-filter-summary";
 
 /** Props of `SourceEditorCard`. */
 interface SourceEditorCardProps {
@@ -67,7 +67,7 @@ function SourceRow({
           {source.name}
         </span>
         <span className="truncate text-xs text-muted-foreground">
-          {SOURCE_KINDS[source.kindId].label}, {describeTitleFilter(source.titleFilter)}
+          {SOURCE_KINDS[source.kindId].label}, {describeSourceFilters(source)}
         </span>
       </span>
       <IconButton

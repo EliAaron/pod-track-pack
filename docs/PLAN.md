@@ -1,6 +1,6 @@
 # PodTrackPack - Build Plan
 
-The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; steps 11 and 12 are not started.
+The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; step 11 is built and waits for the owner's try; step 12 is not started.
 
 Tick items as they are completed. Add, reorder, or split items freely; record significant changes in `DECISIONS.md`.
 
@@ -93,13 +93,13 @@ From step 2 on the app is usable for what is built so far, with files copied to 
 - [x] **Its JavaScript runtime:** yt-dlp needs one for YouTube: the app's own Electron program run as plain Node. If that doesn't hold in the installed app (step 12), fetch Deno (the runtime yt-dlp uses by default) as a third helper program.
 - [x] **Keeping it current:** the app looks for a newer yt-dlp at start (at most once a day) and replaces it in the background. When YouTube requests fail the way an outdated yt-dlp's do, it updates and tries once more; if that fails too, a plain note says YouTube downloads wait for yt-dlp's next version.
 - [x] **The YouTube kind of source:** recognizes channel links (`/@name`, `/channel/...`), playlist links, and video links (a video's link adds its channel); name and picture; lists regular videos and finished live broadcasts, Shorts only when switched on; lengths; dates (rough from the list, exact for the latest from YouTube's own feed and for anything downloaded); older ones on request.
-- [ ] **Downloading:** the sound alone, converted to MP3 at the chosen quality; yt-dlp's progress shown as any download's; cancel stops yt-dlp.
+- [x] **Downloading:** the sound alone, converted to MP3 at the chosen quality; yt-dlp's progress shown as any download's; cancel stops yt-dlp.
 - [x] **The source's two YouTube options** in its editor: Shorts, and finished live broadcasts.
 - [x] **Hebrew:** tried with `https://www.youtube.com/@Shomersaf`: names and titles right to left in the app, Hebrew kept in tags and file names.
 
 **Try it:** add the Shomersaf channel, download two videos as MP3, play them.
 
-**State (2026-12-20):** listing is built and tried (the owner's four YouTube channels, Hebrew included). Downloading is built and worked for the one video the filter serves, as sound and as video; for the owner's channels it fails with the filter's block, so its item stays open until the owner decides about the filter (see the open points).
+**State (2026-12-21):** built and tried: the owner's four YouTube channels listed (Hebrew included), and two of הפטריוטים's episodes downloaded from the channel's page, tagged in Hebrew. Downloads go through the filter as a browser's requests do (`DECISIONS.md` 44). Open: the owner's try.
 
 ## Step 5 - Apple Podcasts and Podcast Addict links
 **What it adds:** a show is added by pasting its Apple Podcasts or Podcast Addict link, or the link of one of its episodes.
@@ -175,7 +175,7 @@ From step 2 on the app is usable for what is built so far, with files copied to 
 
 **Try it:** one YouTube link as sound and as video in two qualities; one Apple Podcasts episode link.
 
-**State (2026-12-20):** built and tried: an Apple Podcasts episode link, and the one YouTube video the filter serves, as sound and as video. Other YouTube links fail with the filter's block (step 4).
+**State (2026-12-21):** built and tried: an Apple Podcasts episode link, both forms of Podcast Addict's episode links, and a C14 video as sound and as a video file. Open: the owner's try.
 
 ## Step 10 - The remaining options
 **Depends on:** step 6 (automatic download), step 3 (the date's place in the title), step 2 (the rest).
@@ -185,33 +185,33 @@ From step 2 on the app is usable for what is built so far, with files copied to 
 - [x] **Even loudness** (a setting, off unless switched on): every file is brought to the same loudness by ffmpeg, which re-encodes it.
 - [x] **Backup** in Settings: the channels and the remembered episodes are saved to one file, and brought back from it after a confirmation.
 
-**State (2026-12-20):** built. Tried in the running app: automatic download, the date before the title, and even loudness (it works, but slowly: about 11 minutes for a 90-minute episode on this computer). The backup was tried against stand-in folders, not through its save and open windows. Open: the owner's try.
+**State (2026-12-20):** built. Tried in the running app: automatic download, the date before the title, and even loudness (it worked, but slowly: about 11 minutes for a 90-minute episode; made faster in step 11). The backup was tried against stand-in folders, not through its save and open windows. Open: the owner's try.
 
 ## Step 11 - Changes after the owner's first try (2026-12-20)
-- [ ] **YouTube downloads, sound and video:** find exactly which request the network filter refuses, then try ways that still go through it as a browser's requests do: asking as another kind of player, the owner's Firefox sign-in, the app's own browser fetching the sound or video. Never around the filter.
-- [ ] **Ben Shapiro on YouTube:** look for the full episodes in the channel's Live and Podcasts lists. Tell episodes from clips by length (a length filter allowed per source) and by the video's description ("Ep. 2570"); the picture's text only if those fail.
-- [ ] **Faster even loudness:** measure, then change the MP3's volume without rebuilding the sound (as MP3Gain does): seconds per episode instead of minutes.
-- [ ] **Highest quality to keep:** a setting, 128 kb/s by default; a file above it is shrunk to it.
-- [ ] **Download speed:** time a download to see where the time goes; fetch a file in several pieces at once where the server allows it.
-- [ ] **Settings with side tabs**, as Breather's.
-- [ ] **Channels screen:** the list of channels stays on the left (picture, name, count of new episodes), the chosen channel's content on the right.
-- [ ] **Single link:** Podcast Addict's other episode link form (`podcastaddict.com/<show>/episode/<number>`); the download's progress shown under the Download button.
-- [ ] **Sending to the player is manual by default:** sent when the owner presses Send; "send by itself" stays an option, off by default.
-- [ ] **The Player screen groups by album tag**, as the player does; a file without one goes under its folder's name. Each album can be collapsed.
-- [ ] **Channel pictures on the Player screen:** an album whose tag is a channel's album name shows that channel's picture beside it.
-- [ ] **The Player screen lists only sound files**, leaving out hidden and system files (e.g. the player's own `.LIB` files).
-- [ ] **Organize button on the Player screen:** makes each file's folder match its album tag; by default the app keeps folders and tags matched when sending.
-- [ ] **Not tied to one use:** the player becomes a destination (any folder or drive, with its own folder layout and quality limit), the owner's Clip Jam being one; written into `CLAUDE.md` as a rule.
+- [x] **YouTube downloads, sound and video:** find exactly which request the network filter refuses, then try ways that still go through it as a browser's requests do: asking as another kind of player, the owner's Firefox sign-in, the app's own browser fetching the sound or video. Never around the filter.
+- [x] **Ben Shapiro on YouTube:** look for the full episodes in the channel's Live and Podcasts lists. Tell episodes from clips by length (a length filter allowed per source) and by the video's description ("Ep. 2570"); the picture's text only if those fail.
+- [x] **Faster even loudness:** measure, then change the MP3's volume without rebuilding the sound (as MP3Gain does): seconds per episode instead of minutes.
+- [x] **Highest quality to keep:** a setting, 128 kb/s by default; a file above it is shrunk to it.
+- [x] **Download speed:** time a download to see where the time goes; fetch a file in several pieces at once where the server allows it.
+- [x] **Settings with side tabs**, as Breather's.
+- [x] **Channels screen:** the list of channels stays on the left (picture, name, count of new episodes), the chosen channel's content on the right.
+- [x] **Single link:** Podcast Addict's other episode link form (`podcastaddict.com/<show>/episode/<number>`); the download's progress shown under the Download button.
+- [x] **Sending to the player is manual by default:** sent when the owner presses Send; "send by itself" stays an option, off by default.
+- [x] **The Player screen groups by album tag**, as the player does; a file without one goes under its folder's name. Each album can be collapsed.
+- [x] **Channel pictures on the Player screen:** an album whose tag is a channel's album name shows that channel's picture beside it.
+- [x] **The Player screen lists only sound files**, leaving out hidden and system files (e.g. the player's own `.LIB` files).
+- [x] **Organize button on the Player screen:** makes each file's folder match its album tag; by default the app keeps folders and tags matched when sending.
+- [x] **Not tied to one use:** the player is any folder the files are sent to (an MP3 player, a memory card, a folder on the computer), the word "player" kept on the screens (`DECISIONS.md` 51); written into `CLAUDE.md` as a rule.
 - [ ] **The owner's channels' album names match the player's folders** (e.g. "Andy Galpin"), with the owner.
+
+**State (2026-12-21):** built and tried in the running app, each item with the owner's channels or a folder standing in for the player (Organize moved four loose and misplaced files into their albums' folders there). Not tried: Organize on the real player, and the windows for choosing folders. Findings: Ben Shapiro's YouTube show videos are shortened episodes (`DECISIONS.md` 49); fetching is already fast, the time goes into converting (52). Open: the owner's try, and the album names (the last item).
 
 ## Step 12 - Icon, installer, and finish
 - [ ] An icon for the app.
 - [ ] The installer is built and installed on this computer; the installed app keeps its data apart from development's.
-- [ ] **The installed app updates itself:** Breather's update parts copied (its update controller, the update card in Settings, and the release tool that publishes a version). With the owner: where the versions are published; Breather uses the releases of a private GitHub repository, read with an access token kept on the computer.
+- [ ] **The installed app updates itself:** Breather's update parts copied (its update controller, the update card in Settings, and the release tool that publishes a version). The versions are published as releases of the project's GitHub repository (`EliAaron/pod-track-pack`), as Breather does, read with an access token kept on the computer if the repository is private.
 - [ ] A pass through the spec, section by section, against the running app; each difference is fixed or the spec corrected.
 - [ ] Guides for the owner, if asked.
 
 ## Open points for the owner
-- **YouTube downloads and the network filter** (step 4): the filter blocks nearly every video as the download program asks for it, so YouTube episodes can be listed but not downloaded. Until that changes, a show is downloadable only where it also has a podcast feed; "הפטריוטים" (YouTube only) is not.
 - **The tag test on the real player** (step 3): the test files wait in `.dev-data/player-tag-test/`.
-- Where the app's versions are published for its self-update (step 12). The project has only a local repository so far.

@@ -10,9 +10,11 @@ import { describeFailure, PlainFailure } from "../failures/plain-failure";
 import type { SettingsStore } from "../settings/settings-store";
 import { readChosenPlayerFolder, saveChosenPlayerFolder } from "./chosen-player-folder";
 import { readDriveSpace } from "./drive-space";
-import { deletePlayerFiles, listPlayerAlbums } from "./player-files";
+import { AlbumTagReader } from "./album-tag-reader";
+import { deletePlayerFiles, listPlayerAlbums, listPlayerFiles } from "./player-files";
 import { PlayerFinder } from "./player-finder";
 import { markPlayerFolder } from "./player-marker";
+import { moveFilesIntoAlbumFolders } from "./player-organizing";
 import { areFoldersApart, joinDrivePath, splitDrivePath } from "./player-paths";
 import { sendFilesToPlayer } from "./player-sending";
 import { SentFilesRecord } from "./sent-files-record";
@@ -54,6 +56,7 @@ export class Player {
   private readonly statusListeners = new Listeners<PlayerStatus>();
   private readonly finder = new PlayerFinder();
   private readonly sentFiles: SentFilesRecord;
+  private readonly tagReader = new AlbumTagReader();
   /** The reading of the status that runs now, if one does. */
   private runningRefresh: Promise<void> | null = null;
   private isSending = false;
@@ -150,7 +153,7 @@ export class Player {
       return [];
     }
     try {
-      return await listPlayerAlbums(folderPath);
+      return await listPlayerAlbums(folderPath, this.tagReader);
     } catch (error) {
       // Usually the player unplugged just now, which the next reading of the status shows
       console.warn("The player's folder could not be listed.", error);
@@ -181,6 +184,28 @@ export class Player {
         notDeletedCount === 1
           ? "1 file couldn't be deleted from the player."
           : `${notDeletedCount} files couldn't be deleted from the player.`,
+      );
+    }
+  }
+
+  /**
+   * Moves each file that lies outside its album's folder into it, so the folders match the album tags.
+   * Fails with a plain reason when some couldn't be moved, or the player isn't plugged in.
+   */
+  async organizeFiles(): Promise<void> {
+    const { folderPath } = this.status;
+    if (folderPath === null) {
+      throw new PlainFailure(NOT_PLUGGED_IN_REASON);
+    }
+    const files = await listPlayerFiles(folderPath, this.tagReader);
+    const notMovedCount = await moveFilesIntoAlbumFolders(folderPath, files);
+    this.changeStatus({ contentRevision: this.status.contentRevision + 1 });
+    await this.refreshAfterChange();
+    if (notMovedCount > 0) {
+      throw new PlainFailure(
+        notMovedCount === 1
+          ? "1 file couldn't be moved into its album's folder."
+          : `${notMovedCount} files couldn't be moved into their album's folders.`,
       );
     }
   }

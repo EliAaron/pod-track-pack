@@ -1,35 +1,114 @@
 import type { Dirent } from "node:fs";
 import { readdir, rm, rmdir, stat } from "node:fs/promises";
-import { dirname, join, relative } from "node:path";
+import { dirname, extname, join, relative } from "node:path";
 import type { PlayerAlbum, PlayerFile } from "@shared/player/player";
-import { compareNames } from "./name-order";
+import { runLimited } from "../async/run-limited";
+import type { AlbumTagReader } from "./album-tag-reader";
+import { describePlayerFile, groupFilesByAlbum } from "./player-albums";
 import { PLAYER_MARKER_FILE_NAME } from "./player-marker";
 import { isBelowFolder, resolveInsideFolder } from "./player-paths";
 
+/** The kinds of sound file players take, by extension: what the Player screen lists. */
+const SOUND_FILE_EXTENSIONS: ReadonlySet<string> = new Set([
+  ".mp3",
+  ".m4a",
+  ".m4b",
+  ".aac",
+  ".wma",
+  ".wav",
+  ".flac",
+  ".ogg",
+  ".oga",
+  ".opus",
+]);
+
+/** How many files' tags are read at the same time. */
+const CONCURRENT_TAG_READS = 8;
+
 /**
- * Lists what is in the player's folder, by album: each folder directly in it with every file below it,
- * and last, under an empty name, the files that lie directly in it. Albums and files are in the order of
- * their names; an album without files is left out, and so is the app's own marker file.
+ * The folders not looked into: hidden ones (by the usual leading dot, or "$" of Windows' own) and the one
+ * Windows keeps on every drive.
  */
-export async function listPlayerAlbums(playerFolderPath: string): Promise<PlayerAlbum[]> {
-  const entries = await readdir(playerFolderPath, { withFileTypes: true });
-  const albumFolderNames = entries
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .sort(compareNames);
-  const albums = await Promise.all(
-    albumFolderNames.map(async (name) => ({
-      name,
-      files: await listFilesBelow(join(playerFolderPath, name), playerFolderPath),
-    })),
-  );
-  const looseFileEntries = entries.filter(
-    (entry) => entry.isFile() && entry.name !== PLAYER_MARKER_FILE_NAME,
-  );
-  const looseFiles = await readPlayerFiles(looseFileEntries, playerFolderPath, playerFolderPath);
-  return [...albums, { name: "", files: looseFiles }].filter((album) => album.files.length > 0);
+const SKIPPED_FOLDER_PATTERN = /^(?:[.$]|system volume information$)/i;
+
+/**
+ * Lists what is in the player's folder, by album, as the player groups it: each sound file below the
+ * folder by its album tag, or without one by the folder it lies in. Other files (the player's own
+ * libraries, the app's marker file, pictures) and hidden ones are left out.
+ */
+export async function listPlayerAlbums(
+  playerFolderPath: string,
+  tagReader: AlbumTagReader,
+): Promise<PlayerAlbum[]> {
+  return groupFilesByAlbum(await listPlayerFiles(playerFolderPath, tagReader));
 }
 
+/** Lists every sound file below the player's folder, with its album tag. */
+export async function listPlayerFiles(
+  playerFolderPath: string,
+  tagReader: AlbumTagReader,
+): Promise<PlayerFile[]> {
+  const fileEntries = await listSoundFileEntries(playerFolderPath);
+  const files: PlayerFile[] = [];
+  await runLimited(fileEntries, CONCURRENT_TAG_READS, async (entry) => {
+    const file = await readPlayerFile(entry, playerFolderPath, tagReader);
+    if (file !== null) {
+      files.push(file);
+    }
+  });
+  return files;
+}
+
+/** Finds the sound files in a folder and every folder below it, leaving out hidden ones. */
+async function listSoundFileEntries(folderPath: string): Promise<Dirent[]> {
+  let entries: Dirent[];
+  try {
+    entries = await readdir(folderPath, { withFileTypes: true });
+  } catch {
+    // A folder that can't be read (e.g. one of Windows' own) shows no files
+    return [];
+  }
+  const soundFiles = entries.filter(isListedSoundFile);
+  const folders = entries.filter(
+    (entry) => entry.isDirectory() && !SKIPPED_FOLDER_PATTERN.test(entry.name),
+  );
+  const filesBelow = await Promise.all(
+    folders.map((folder) => listSoundFileEntries(join(folderPath, folder.name))),
+  );
+  return [...soundFiles, ...filesBelow.flat()];
+}
+
+function isListedSoundFile(entry: Dirent): boolean {
+  return (
+    entry.isFile() &&
+    !entry.name.startsWith(".") &&
+    entry.name !== PLAYER_MARKER_FILE_NAME &&
+    SOUND_FILE_EXTENSIONS.has(extname(entry.name).toLowerCase())
+  );
+}
+
+/** Reads one file's size and album tag; null when it is gone meanwhile. */
+async function readPlayerFile(
+  entry: Dirent,
+  playerFolderPath: string,
+  tagReader: AlbumTagReader,
+): Promise<PlayerFile | null> {
+  const filePath = join(entry.parentPath, entry.name);
+  const fileStatus = await stat(filePath).catch(() => null);
+  if (fileStatus === null) {
+    return null;
+  }
+  const albumTag = await tagReader.readAlbumTag({
+    path: filePath,
+    sizeBytes: fileStatus.size,
+    modifiedAtMilliseconds: Math.round(fileStatus.mtimeMs),
+  });
+  return describePlayerFile({
+    relativePath: relative(playerFolderPath, filePath),
+    sizeBytes: fileStatus.size,
+    albumTag,
+  });
+}
 /**
  * Deletes files from the player's folder, named by their paths below it; a folder below it that is left
  * empty is removed too. Returns how many of the files couldn't be deleted (a file that is gone already
@@ -57,48 +136,6 @@ export async function deletePlayerFiles(
   return notDeletedCount;
 }
 
-/** Lists every file below an album's folder, named by its path inside the album. */
-async function listFilesBelow(
-  albumFolderPath: string,
-  playerFolderPath: string,
-): Promise<PlayerFile[]> {
-  try {
-    const entries = await readdir(albumFolderPath, { withFileTypes: true, recursive: true });
-    const fileEntries = entries.filter((entry) => entry.isFile());
-    return await readPlayerFiles(fileEntries, albumFolderPath, playerFolderPath);
-  } catch {
-    // A folder that can't be read (e.g. one of Windows' own on a drive's top level) shows no files
-    return [];
-  }
-}
-
-/** Reads the sizes of files and returns them by name; a file gone meanwhile is left out. */
-async function readPlayerFiles(
-  fileEntries: readonly Dirent[],
-  albumFolderPath: string,
-  playerFolderPath: string,
-): Promise<PlayerFile[]> {
-  const files = await Promise.all(
-    fileEntries.map(async (entry): Promise<PlayerFile | null> => {
-      const filePath = join(entry.parentPath, entry.name);
-      const fileSize = await stat(filePath).then(
-        (fileStatus) => fileStatus.size,
-        () => null,
-      );
-      return fileSize === null
-        ? null
-        : {
-            relativePath: relative(playerFolderPath, filePath),
-            name: relative(albumFolderPath, filePath),
-            sizeBytes: fileSize,
-          };
-    }),
-  );
-  return files
-    .filter((file) => file !== null)
-    .sort((first, second) => compareNames(first.name, second.name));
-}
-
 /** Returns the full path a request names for deletion; throws when it must not be deleted. */
 function requireDeletablePath(playerFolderPath: string, relativePath: string): string {
   const filePath = resolveInsideFolder(playerFolderPath, relativePath);
@@ -110,8 +147,14 @@ function requireDeletablePath(playerFolderPath: string, relativePath: string): s
   return filePath;
 }
 
-/** Removes the folders a deleted file was in that are empty now, up to the player's folder (which stays). */
-async function removeEmptyFoldersAbove(filePath: string, playerFolderPath: string): Promise<void> {
+/**
+ * Removes the folders a deleted or moved file was in that are empty now, up to the player's folder (which
+ * stays).
+ */
+export async function removeEmptyFoldersAbove(
+  filePath: string,
+  playerFolderPath: string,
+): Promise<void> {
   let folderPath = dirname(filePath);
   while (isBelowFolder(playerFolderPath, folderPath)) {
     try {

@@ -84,6 +84,16 @@ export function createListDescriptionArguments(
   return [...createFlatListArguments(entryLimit), "--dump-single-json", listAddress];
 }
 
+/**
+ * The arguments for a run about one video whose page the app fetched itself, as a browser does: yt-dlp
+ * doesn't ask for the page again (it would ask in its own way, which this computer's network filter
+ * blocks), and tells YouTube's player the visitor token the page carried, which YouTube wants before it
+ * gives a video.
+ */
+export function createFetchedPageArguments(visitorData: string): string[] {
+  return ["--extractor-args", `youtube:player_skip=webpage;visitor_data=${visitorData}`];
+}
+
 /** Describes one video (its formats too) as one JSON value. */
 export function createVideoDescriptionArguments(videoLink: string): string[] {
   return ["--no-playlist", "--dump-single-json", videoLink];

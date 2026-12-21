@@ -1,3 +1,4 @@
+import { readFile, writeFile } from "node:fs/promises";
 import { getSoundQuality, type DownloadSettings } from "@shared/downloads/download-settings";
 import type { SourceKindId } from "@shared/sources/source-kinds";
 import { PlainFailure } from "../failures/plain-failure";
@@ -8,9 +9,15 @@ import { readConvertedFraction, readSoundLengthSeconds } from "./conversion-prog
 import type { DownloadTask, DownloadTaskContext } from "./download-task";
 import { toLocalDay, type LocalDay } from "./local-day";
 import {
-  chooseSoundEncoding,
+  createLoudnessMeasurementArguments,
+  readMeasuredLoudness,
+  type MeasuredLoudness,
+} from "./loudness-measurement";
+import { changeMp3Gain } from "./mp3-gain";
+import {
   createSoundConversionArguments,
-  type SoundEncoding,
+  planSoundWriting,
+  type SoundWritingPlan,
 } from "./sound-conversion-arguments";
 import type { FinishedSoundDownload, SoundDownloadRequest } from "./sound-download-request";
 import { readSoundFacts, type SoundFacts } from "./sound-facts";
@@ -128,12 +135,18 @@ async function writeTaggedMp3(writing: Mp3Writing): Promise<string> {
   });
   try {
     const fetchedSoundReport = await readFetchedSoundReport(writing);
+    const lengthSeconds = readSoundLengthSeconds(fetchedSoundReport);
+    const facts = readSoundFacts(fetchedSoundReport);
+    const plan = await planWriting(writing, facts, lengthSeconds);
     const conversionArguments = await prepareConversion(writing, {
       outputFilePath: place.unfinishedFilePath,
       publishedDay,
-      facts: readSoundFacts(fetchedSoundReport),
+      encoding: plan.encoding,
     });
-    await convertSound(writing, conversionArguments, readSoundLengthSeconds(fetchedSoundReport));
+    // Where the sound was measured first, the measuring took the first half of the progress
+    const progressStart = writing.dependencies.getSettings().isLoudnessEvened ? 0.5 : 0;
+    await convertSound(writing, conversionArguments, { lengthSeconds, progressStart });
+    await changeGainOfKeptSound(place.unfinishedFilePath, plan.mp3GainSteps);
     await putFileInPlace(place);
   } catch (error) {
     await giveUpSoundFilePlace(place);
@@ -146,8 +159,8 @@ async function writeTaggedMp3(writing: Mp3Writing): Promise<string> {
 interface ConversionTarget {
   outputFilePath: string;
   publishedDay: LocalDay | null;
-  /** What ffmpeg reports of the fetched sound. */
-  facts: SoundFacts;
+  /** How the sound is encoded; null keeps it as it is. */
+  encoding: SoundWritingPlan["encoding"];
 }
 
 /** Gathers what the final file is made of (its cover, encoding, and tags) as ffmpeg's arguments. */
@@ -160,7 +173,7 @@ async function prepareConversion(writing: Mp3Writing, target: ConversionTarget):
         ? null
         : await dependencies.coverPictures.getCoverFilePath(request.pictureUrl, signal),
     outputFilePath: target.outputFilePath,
-    encoding: chooseEncoding(writing, target.facts),
+    encoding: target.encoding,
     tags: createSoundTags({
       albumName: request.albumName,
       title: request.episode.title,
@@ -170,17 +183,68 @@ async function prepareConversion(writing: Mp3Writing, target: ConversionTarget):
   });
 }
 
-/** Chooses how the fetched sound becomes the final MP3, by what it is and by the settings. */
-function chooseEncoding(writing: Mp3Writing, facts: SoundFacts): SoundEncoding | null {
-  const { fetchedSound } = writing;
+/**
+ * Plans how the fetched sound becomes the final MP3, by what it is and by the settings; where loudness is
+ * evened, the sound is measured first (which reports the first half of the progress).
+ */
+async function planWriting(
+  writing: Mp3Writing,
+  facts: SoundFacts,
+  lengthSeconds: number | null,
+): Promise<SoundWritingPlan> {
   const settings = writing.dependencies.getSettings();
-  return chooseSoundEncoding({
+  const loudness = settings.isLoudnessEvened ? await measureLoudness(writing, lengthSeconds) : null;
+  return planSoundWriting({
     // What ffmpeg reads in the file decides; the source's word stands in where ffmpeg can't tell
-    isMp3: facts.codecName === null ? fetchedSound.isMp3 : facts.codecName === "mp3",
+    isMp3: facts.codecName === null ? writing.fetchedSound.isMp3 : facts.codecName === "mp3",
     facts,
     quality: getSoundQuality(settings.soundQualityId),
-    isLoudnessEvened: settings.isLoudnessEvened,
+    highestBitrateKilobitsPerSecond: settings.highestBitrateKilobitsPerSecond,
+    loudness,
   });
+}
+
+/**
+ * Measures how loud the fetched sound is, telling how far the measuring is as the first half of the
+ * progress. Null when it can't be measured: the file then keeps its loudness.
+ */
+async function measureLoudness(
+  writing: Mp3Writing,
+  lengthSeconds: number | null,
+): Promise<MeasuredLoudness | null> {
+  const result = await runFfmpeg(
+    writing.ffmpegPath,
+    createLoudnessMeasurementArguments(writing.fetchedSound.filePath),
+    writing.signal,
+    (progressLine) => {
+      const measuredFraction = readConvertedFraction(progressLine, lengthSeconds);
+      if (measuredFraction !== null) {
+        writing.reportConversionProgress(measuredFraction / 2);
+      }
+    },
+  );
+  const loudness = result.exitCode === 0 ? readMeasuredLoudness(result.errorOutput) : null;
+  if (loudness === null) {
+    console.warn("The loudness of the sound could not be measured.", result.errorOutput);
+  }
+  return loudness;
+}
+
+/**
+ * Changes the loudness of a finished MP3 file whose sound was kept as it is, by steps of 1.5 dB, without
+ * encoding it again. A file of a kind whose gain can't be changed this way keeps its loudness.
+ */
+async function changeGainOfKeptSound(filePath: string, gainSteps: number): Promise<void> {
+  if (gainSteps === 0) {
+    return;
+  }
+  const fileBytes = new Uint8Array(await readFile(filePath));
+  const outcome = changeMp3Gain(fileBytes, gainSteps);
+  if (outcome.isChanged) {
+    await writeFile(filePath, fileBytes);
+  } else {
+    console.warn(`The loudness of "${filePath}" could not be changed (${outcome.reason}).`);
+  }
 }
 
 /**
@@ -196,6 +260,14 @@ async function readFetchedSoundReport(writing: Mp3Writing): Promise<string> {
   return report.errorOutput;
 }
 
+/** How a conversion tells how far it is. */
+interface ConversionProgressSpan {
+  /** The sound's length; null when it isn't known (no progress is told then). */
+  lengthSeconds: number | null;
+  /** The progress the conversion starts at (0 to 1); it runs from there to the end. */
+  progressStart: number;
+}
+
 /**
  * Runs the conversion, telling how far it is where the sound's length is known; a failed one is logged
  * in full and fails with a plain reason.
@@ -203,12 +275,12 @@ async function readFetchedSoundReport(writing: Mp3Writing): Promise<string> {
 async function convertSound(
   writing: Mp3Writing,
   conversionArguments: readonly string[],
-  lengthSeconds: number | null,
+  { lengthSeconds, progressStart }: ConversionProgressSpan,
 ): Promise<void> {
   const reportProgressLine = (progressLine: string) => {
     const convertedFraction = readConvertedFraction(progressLine, lengthSeconds);
     if (convertedFraction !== null) {
-      writing.reportConversionProgress(convertedFraction);
+      writing.reportConversionProgress(progressStart + convertedFraction * (1 - progressStart));
     }
   };
   const result = await runFfmpeg(

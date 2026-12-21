@@ -35,6 +35,10 @@ export interface Source {
   /** Where its kind reads it from (e.g. a feed's address), in the kind's own terms. */
   locator: Record<string, string>;
   titleFilter: TitleFilter;
+  /** This source's episodes shorter than this are left out (besides the channel's limit); null for none. */
+  minimumLengthMinutes: number | null;
+  /** This source's episodes longer than this are left out (besides the channel's limit); null for none. */
+  maximumLengthMinutes: number | null;
   /** The values of its kind's options that differ from their defaults or were set (see `SOURCE_KINDS`). */
   options: Record<string, boolean>;
 }
@@ -96,6 +100,8 @@ const sourceSchema = z.object({
   pictureUrl: z.string().nullable().catch(null),
   locator: recordOfValid(z.string()).catch({}),
   titleFilter: titleFilterSchema,
+  minimumLengthMinutes: z.number().nonnegative().nullable().catch(null),
+  maximumLengthMinutes: z.number().positive().nullable().catch(null),
   options: recordOfValid(z.boolean()).catch({}),
 });
 

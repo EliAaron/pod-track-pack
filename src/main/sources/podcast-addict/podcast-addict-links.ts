@@ -1,5 +1,5 @@
 /** A Podcast Addict link, read. */
-interface PodcastAddictLink {
+export interface PodcastAddictLink {
   /** The show's number on Podcast Addict. */
   showId: string;
   /** The link of the show's page. */
@@ -22,6 +22,29 @@ const SHOW_PATH_PATTERN = /^\/podcast\/(?:([^/]+)\/)?(\d+)\/?$/i;
  * after the address as "&podcastId=" (or "?podcastId=").
  */
 const EPISODE_PATH_PATTERN = /^\/episode\/(.+?)[&?]podcastId=(\d+)/i;
+
+/**
+ * An episode's own page, as Podcast Addict's site opens it: its show's name and the episode's number,
+ * e.g. "/the-matt-walsh-show/episode/258798228". The page names the show and the sound file.
+ */
+const EPISODE_PAGE_PATH_PATTERN = /^\/([^/]+)\/episode\/(\d+)\/?$/i;
+
+/**
+ * Reads the link of an episode's own page on Podcast Addict (see `EPISODE_PAGE_PATH_PATTERN`) and returns
+ * it in its tidy form; null for any other link.
+ */
+export function readPodcastAddictEpisodePageLink(link: string): string | null {
+  if (!URL.canParse(link)) {
+    return null;
+  }
+  const address = new URL(link);
+  const pathParts = EPISODE_PAGE_PATH_PATTERN.exec(address.pathname);
+  if (!PODCAST_ADDICT_HOSTS.has(address.hostname.toLowerCase()) || !pathParts) {
+    return null;
+  }
+  const [, showName = "", episodeNumber = ""] = pathParts;
+  return `${PODCAST_ADDICT_ORIGIN}/${showName}/episode/${episodeNumber}`;
+}
 
 /** Reads a Podcast Addict link of a show or of an episode; null for any other link. */
 export function readPodcastAddictLink(link: string): PodcastAddictLink | null {
@@ -52,6 +75,14 @@ function readEpisodeLink(pathAndQuery: string): PodcastAddictLink | null {
   if (episodeMediaUrl === null || showId === undefined) {
     return null;
   }
+  return createPodcastAddictEpisodeLink(showId, episodeMediaUrl);
+}
+
+/** Makes the Podcast Addict link of an episode, known by its show's number and its sound file. */
+export function createPodcastAddictEpisodeLink(
+  showId: string,
+  episodeMediaUrl: string,
+): PodcastAddictLink {
   return {
     showId,
     showLink: `${PODCAST_ADDICT_ORIGIN}/podcast/${showId}`,

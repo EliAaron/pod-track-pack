@@ -17,4 +17,5 @@ export const playerApi: PlayerApi = {
   listAlbums: () => ipcRenderer.invoke(PLAYER_CHANNELS.listAlbums) as Promise<PlayerAlbum[]>,
   deleteFiles: (relativePaths) =>
     ipcRenderer.invoke(PLAYER_CHANNELS.deleteFiles, relativePaths) as Promise<Outcome<void>>,
+  organizeFiles: () => ipcRenderer.invoke(PLAYER_CHANNELS.organizeFiles) as Promise<Outcome<void>>,
 };

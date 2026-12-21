@@ -34,6 +34,8 @@ export function registerPlayerIpcHandlers(player: Player): void {
   ipcMain.handle(PLAYER_CHANNELS.deleteFiles, (_event, relativePaths: unknown) =>
     toOutcome(() => player.deleteFiles(RELATIVE_PATHS_SCHEMA.parse(relativePaths))),
   );
+
+  ipcMain.handle(PLAYER_CHANNELS.organizeFiles, () => toOutcome(() => player.organizeFiles()));
 }
 
 /**

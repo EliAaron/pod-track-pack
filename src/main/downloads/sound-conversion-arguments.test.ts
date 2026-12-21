@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getSoundQuality } from "@shared/downloads/download-settings";
-import { chooseSoundEncoding, createSoundConversionArguments } from "./sound-conversion-arguments";
+import { createSoundConversionArguments, planSoundWriting } from "./sound-conversion-arguments";
 import { readSoundFacts, type SoundFacts } from "./sound-facts";
 import type { SoundTags } from "./sound-tags";
 
@@ -96,7 +96,7 @@ describe("createSoundConversionArguments", () => {
         inputFilePath: "in.webm",
         coverFilePath: null,
         outputFilePath: "out.part",
-        encoding: { bitrateKilobitsPerSecond: 64, soundChannelCount: 1, isLoudnessEvened: false },
+        encoding: { bitrateKilobitsPerSecond: 64, soundChannelCount: 1, volumeChangeDecibels: 0 },
         tags: TAGS,
       }),
     ).toEqual([
@@ -114,6 +114,8 @@ describe("createSoundConversionArguments", () => {
       "0:a:0",
       "-c:a",
       "libmp3lame",
+      "-compression_level",
+      "7",
       "-b:a",
       "64k",
       "-ac",
@@ -127,48 +129,81 @@ describe("createSoundConversionArguments", () => {
     ]);
   });
 
-  it("evens the loudness to the level for the file's channels", () => {
-    const createArguments = (soundChannelCount: 1 | 2) =>
+  it("makes the sound louder or quieter while encoding, by the planned change", () => {
+    const createArguments = (volumeChangeDecibels: number) =>
       createSoundConversionArguments({
         inputFilePath: "in.mp3",
         coverFilePath: null,
         outputFilePath: "out.part",
-        encoding: { bitrateKilobitsPerSecond: 128, soundChannelCount, isLoudnessEvened: true },
+        encoding: { bitrateKilobitsPerSecond: 128, soundChannelCount: 2, volumeChangeDecibels },
         tags: TAGS,
       });
-    expect(createArguments(2)).toContain("loudnorm=I=-16:TP=-1.5:LRA=11");
-    expect(createArguments(1)).toContain("loudnorm=I=-19:TP=-1.5:LRA=11");
-    expect(createArguments(2)).not.toContain("copy");
+    expect(createArguments(3.25)).toContain("volume=3.3dB");
+    expect(createArguments(-2)).toContain("volume=-2.0dB");
+    expect(createArguments(0).some((argument) => argument.startsWith("volume="))).toBe(false);
   });
 });
 
-describe("chooseSoundEncoding", () => {
+describe("planSoundWriting", () => {
   const speech = getSoundQuality("speech");
   const music = getSoundQuality("music");
+  const OPUS: SoundFacts = {
+    codecName: "opus",
+    bitrateKilobitsPerSecond: 144,
+    soundChannelCount: 2,
+  };
+  const plan = (changes: Partial<Parameters<typeof planSoundWriting>[0]>) =>
+    planSoundWriting({
+      isMp3: true,
+      facts: { ...STEREO_MP3, bitrateKilobitsPerSecond: 128 },
+      quality: speech,
+      highestBitrateKilobitsPerSecond: 128,
+      loudness: null,
+      ...changes,
+    });
 
-  it("keeps an MP3 as it is", () => {
+  it("keeps an MP3 at or below the highest bitrate as it is", () => {
+    expect(plan({})).toEqual({
+      encoding: null,
+      mp3GainSteps: 0,
+    });
+  });
+
+  it("encodes an MP3 above the highest bitrate at it, keeping its channels", () => {
+    expect(plan({ facts: { ...STEREO_MP3, bitrateKilobitsPerSecond: 256 } })).toEqual({
+      encoding: { bitrateKilobitsPerSecond: 128, soundChannelCount: 2, volumeChangeDecibels: 0 },
+      mp3GainSteps: 0,
+    });
+  });
+
+  it("keeps every MP3 as it is without a highest bitrate", () => {
     expect(
-      chooseSoundEncoding({
-        isMp3: true,
-        facts: STEREO_MP3,
-        quality: speech,
-        isLoudnessEvened: false,
-      }),
+      plan({
+        facts: { ...STEREO_MP3, bitrateKilobitsPerSecond: 320 },
+        highestBitrateKilobitsPerSecond: 0,
+      }).encoding,
     ).toBeNull();
   });
 
-  it("encodes other sound at the chosen quality", () => {
-    const opus: SoundFacts = {
-      codecName: "opus",
-      bitrateKilobitsPerSecond: 144,
+  it("encodes other sound at the chosen quality, never above the highest bitrate", () => {
+    expect(plan({ isMp3: false, facts: OPUS }).encoding).toEqual({
+      bitrateKilobitsPerSecond: 64,
+      soundChannelCount: 1,
+      volumeChangeDecibels: 0,
+    });
+    expect(
+      plan({
+        isMp3: false,
+        facts: OPUS,
+        quality: getSoundQuality("musicHigh"),
+        highestBitrateKilobitsPerSecond: 128,
+      }).encoding?.bitrateKilobitsPerSecond,
+    ).toBe(128);
+    expect(plan({ isMp3: false, facts: UNKNOWN, quality: music }).encoding).toEqual({
+      bitrateKilobitsPerSecond: 128,
       soundChannelCount: 2,
-    };
-    expect(
-      chooseSoundEncoding({ isMp3: false, facts: opus, quality: speech, isLoudnessEvened: false }),
-    ).toEqual({ bitrateKilobitsPerSecond: 64, soundChannelCount: 1, isLoudnessEvened: false });
-    expect(
-      chooseSoundEncoding({ isMp3: false, facts: UNKNOWN, quality: music, isLoudnessEvened: true }),
-    ).toEqual({ bitrateKilobitsPerSecond: 128, soundChannelCount: 2, isLoudnessEvened: true });
+      volumeChangeDecibels: 0,
+    });
   });
 
   it("never gives mono sound two channels", () => {
@@ -177,44 +212,57 @@ describe("chooseSoundEncoding", () => {
       bitrateKilobitsPerSecond: 65,
       soundChannelCount: 1,
     };
-    expect(
-      chooseSoundEncoding({ isMp3: false, facts: monoAac, quality: music, isLoudnessEvened: false })
-        ?.soundChannelCount,
-    ).toBe(1);
+    expect(plan({ isMp3: false, facts: monoAac, quality: music }).encoding?.soundChannelCount).toBe(
+      1,
+    );
   });
 
-  it("re-encodes an MP3 whose loudness is evened at about its own bitrate and channels", () => {
-    expect(
-      chooseSoundEncoding({
-        isMp3: true,
-        facts: STEREO_MP3,
-        quality: speech,
-        isLoudnessEvened: true,
-      }),
-    ).toEqual({ bitrateKilobitsPerSecond: 128, soundChannelCount: 2, isLoudnessEvened: true });
+  it("evens a kept MP3's loudness in whole steps of 1.5 dB, without encoding it", () => {
+    const quiet = { integratedLufs: -20.6, samplePeakDecibels: -9 };
+    expect(plan({ loudness: quiet })).toEqual({ encoding: null, mp3GainSteps: 3 });
+    const loud = { integratedLufs: -12, samplePeakDecibels: -0.1 };
+    expect(plan({ loudness: loud })).toEqual({ encoding: null, mp3GainSteps: -2 });
   });
 
-  it("rounds an MP3's bitrate to the nearest one MP3 has, upward between two", () => {
-    const withBitrate = (bitrateKilobitsPerSecond: number) =>
-      chooseSoundEncoding({
-        isMp3: true,
-        facts: { ...STEREO_MP3, bitrateKilobitsPerSecond },
-        quality: speech,
-        isLoudnessEvened: true,
-      })?.bitrateKilobitsPerSecond;
-    expect(withBitrate(256)).toBe(256);
-    expect(withBitrate(72)).toBe(80);
-    expect(withBitrate(24)).toBe(32);
-    expect(withBitrate(500)).toBe(320);
+  it("evens the loudness of encoded sound while encoding, to the level for its channels", () => {
+    const loudness = { integratedLufs: -24, samplePeakDecibels: -12 };
+    expect(
+      plan({ isMp3: false, facts: OPUS, quality: music, loudness }).encoding?.volumeChangeDecibels,
+    ).toBe(8);
+    expect(
+      plan({ isMp3: false, facts: OPUS, quality: speech, loudness }).encoding?.volumeChangeDecibels,
+    ).toBe(5);
   });
 
-  it("falls back to the chosen quality for an MP3 whose facts are not known", () => {
+  it("never makes sound so loud that its loudest sample goes above -1 dB", () => {
+    const quietWithPeaks = { integratedLufs: -24, samplePeakDecibels: -4 };
     expect(
-      chooseSoundEncoding({ isMp3: true, facts: UNKNOWN, quality: speech, isLoudnessEvened: true }),
-    ).toEqual({ bitrateKilobitsPerSecond: 64, soundChannelCount: 1, isLoudnessEvened: true });
+      plan({ isMp3: false, facts: OPUS, quality: music, loudness: quietWithPeaks }).encoding
+        ?.volumeChangeDecibels,
+    ).toBe(3);
+    const alreadyPeaking = { integratedLufs: -24, samplePeakDecibels: 0.5 };
+    expect(plan({ loudness: alreadyPeaking }).mp3GainSteps).toBe(0);
+  });
+
+  it("leaves silence as it is", () => {
+    expect(plan({ loudness: { integratedLufs: -70, samplePeakDecibels: null } }).mp3GainSteps).toBe(
+      0,
+    );
+  });
+
+  it("rounds a bitrate to the nearest one MP3 has, upward between two", () => {
+    const encodedAt = (highestBitrateKilobitsPerSecond: number, bitrate: number) =>
+      plan({
+        isMp3: false,
+        facts: OPUS,
+        quality: { ...music, bitrateKilobitsPerSecond: bitrate },
+        highestBitrateKilobitsPerSecond,
+      }).encoding?.bitrateKilobitsPerSecond;
+    expect(encodedAt(0, 72)).toBe(80);
+    expect(encodedAt(0, 24)).toBe(32);
+    expect(encodedAt(0, 500)).toBe(320);
   });
 });
-
 describe("readSoundFacts", () => {
   it("reads an MP3's format, bitrate, and channels", () => {
     const report = [

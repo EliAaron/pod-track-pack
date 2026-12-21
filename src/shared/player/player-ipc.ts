@@ -10,6 +10,7 @@ export const PLAYER_CHANNELS = {
   sendWaitingFiles: "player:send-waiting-files",
   listAlbums: "player:list-albums",
   deleteFiles: "player:delete-files",
+  organizeFiles: "player:organize-files",
 } as const;
 
 /** The MP3 player, available to the renderer: its status, sending to it, and what is on it. */
@@ -38,4 +39,10 @@ export interface PlayerApi {
    * Fails with a plain reason when some couldn't be deleted.
    */
   deleteFiles(relativePaths: string[]): Promise<Outcome<void>>;
+
+  /**
+   * Moves each file that lies outside its album's folder into it (see `PlayerFile.isMisplaced`), so the
+   * folders match the album tags. Fails with a plain reason when some couldn't be moved.
+   */
+  organizeFiles(): Promise<Outcome<void>>;
 }

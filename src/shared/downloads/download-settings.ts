@@ -61,6 +61,19 @@ export type SoundQualityId = (typeof SOUND_QUALITIES)[number]["id"];
 
 const DEFAULT_SOUND_QUALITY_ID: SoundQualityId = "speech";
 
+/**
+ * The highest bitrates (kilobits per second) a finished MP3 file may have, to choose from: a podcast's own
+ * MP3 above it is encoded again at it, and converted sound never goes above it. `NO_BITRATE_LIMIT` keeps
+ * every file as it comes.
+ */
+export const HIGHEST_BITRATE_CHOICES = [64, 96, 128, 160, 192, 256, 320, 0] as const;
+
+/** One of the highest bitrates to choose from. */
+export type HighestBitrate = (typeof HIGHEST_BITRATE_CHOICES)[number];
+
+/** The highest bitrate that stands for no limit. */
+export const NO_BITRATE_LIMIT: HighestBitrate = 0;
+
 /** How many downloads may run at a time. */
 export const CONCURRENT_DOWNLOADS_RANGE = { minimum: 1, maximum: 6 } as const;
 
@@ -86,7 +99,9 @@ export const downloadSettingsSection = defineSettingsSection(
       DEFAULT_SOUND_QUALITY_ID,
     ),
     concurrentDownloadCount: numberInRangeSetting(CONCURRENT_DOWNLOADS_RANGE, 3),
-    /** Every file is brought to the same loudness (and so re-encoded). */
+    /** The highest bitrate a finished MP3 file may have (see `HIGHEST_BITRATE_CHOICES`). */
+    highestBitrateKilobitsPerSecond: oneOfSetting(HIGHEST_BITRATE_CHOICES, 128),
+    /** Every file is brought to the same loudness. */
     isLoudnessEvened: z.boolean().catch(false),
   }),
 );

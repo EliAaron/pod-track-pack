@@ -2,6 +2,7 @@ import { LabeledField } from "@/components/labeled-field";
 import { OptionalNumberInput } from "@/components/optional-number-input";
 import { SettingSwitch } from "@/components/setting-switch";
 import { Input } from "@/components/ui/input";
+import { LengthRangeFields } from "./length-range-fields";
 import type { ChannelDraft } from "./use-channel-draft";
 
 /** Props of the channel editor's parts. */
@@ -53,31 +54,15 @@ export function ChannelSettingsFields({ draft }: ChannelDraftProps) {
   );
 }
 
-/** The length filter: the shortest and the longest episode taken, in minutes; either may be left empty. */
+/** The channel's length filter: the shortest and the longest episode taken, on every source. */
 function LengthFilterFields({ draft }: ChannelDraftProps) {
-  const { channel, changeChannel } = draft;
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <span className="text-muted-foreground">Length (minutes)</span>
-      <div className="flex items-center gap-2">
-        <OptionalNumberInput
-          value={channel.minimumLengthMinutes}
-          minimum={0}
-          placeholder="From any"
-          onChange={(minimumLengthMinutes) => changeChannel({ minimumLengthMinutes })}
-        />
-        <span className="text-muted-foreground">to</span>
-        <OptionalNumberInput
-          value={channel.maximumLengthMinutes}
-          minimum={1}
-          placeholder="Any"
-          onChange={(maximumLengthMinutes) => changeChannel({ maximumLengthMinutes })}
-        />
-      </div>
-      <span className="text-xs text-muted-foreground">
-        Shorter and longer episodes are left out, on every source.
-      </span>
-    </div>
+    <LengthRangeFields
+      label="Length (minutes)"
+      limits={draft.channel}
+      note="Shorter and longer episodes are left out, on every source."
+      onChange={draft.changeChannel}
+    />
   );
 }
 

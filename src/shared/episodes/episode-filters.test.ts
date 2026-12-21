@@ -74,17 +74,19 @@ describe("passesSourceFilters", () => {
   const youtubeSource = {
     kindId: "youtube" as const,
     titleFilter: createOpenTitleFilter(),
+    minimumLengthMinutes: null,
+    maximumLengthMinutes: null,
     options: {},
   };
 
   it("leaves Shorts out unless switched on", () => {
-    const short = { title: "A short", form: "short" as const };
+    const short = { title: "A short", form: "short" as const, lengthSeconds: 40 };
     expect(passesSourceFilters(short, youtubeSource)).toBe(false);
     expect(passesSourceFilters(short, { ...youtubeSource, options: { shorts: true } })).toBe(true);
   });
 
   it("includes finished live broadcasts unless switched off", () => {
-    const broadcast = { title: "A broadcast", form: "liveBroadcast" as const };
+    const broadcast = { title: "A broadcast", form: "liveBroadcast" as const, lengthSeconds: 3600 };
     expect(passesSourceFilters(broadcast, youtubeSource)).toBe(true);
     expect(
       passesSourceFilters(broadcast, { ...youtubeSource, options: { liveBroadcasts: false } }),
@@ -96,10 +98,21 @@ describe("passesSourceFilters", () => {
       ...youtubeSource,
       titleFilter: createFilter({ includedTerms: ["full show"] }),
     };
-    expect(passesSourceFilters({ title: "Monday - Full Show", form: "regular" }, source)).toBe(
-      true,
-    );
-    expect(passesSourceFilters({ title: "Monday - a clip", form: "regular" }, source)).toBe(false);
+    const episode = (title: string) => ({ title, form: "regular" as const, lengthSeconds: 3600 });
+    expect(passesSourceFilters(episode("Monday - Full Show"), source)).toBe(true);
+    expect(passesSourceFilters(episode("Monday - a clip"), source)).toBe(false);
+  });
+
+  it("applies the source's own length limits, e.g. a show's full episodes among its clips", () => {
+    const fullEpisodes = { ...youtubeSource, minimumLengthMinutes: 40 };
+    const episode = (lengthSeconds: number | null) => ({
+      title: "EPSTEIN FALLOUT: It's Only Getting Worse From Here",
+      form: "regular" as const,
+      lengthSeconds,
+    });
+    expect(passesSourceFilters(episode(55 * 60), fullEpisodes)).toBe(true);
+    expect(passesSourceFilters(episode(16 * 60), fullEpisodes)).toBe(false);
+    expect(passesSourceFilters(episode(null), fullEpisodes)).toBe(true);
   });
 });
 

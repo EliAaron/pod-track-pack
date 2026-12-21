@@ -6,7 +6,6 @@ import {
   createPlaylistLink,
   createVideoOwnerLookupLink,
   createVideoPageLink,
-  createVideoPageRequestLink,
   readYoutubeLink,
 } from "./youtube-links";
 
@@ -107,11 +106,8 @@ describe("readYoutubeLink", () => {
 });
 
 describe("the links made from ids", () => {
-  it("makes a video's page link, and the address yt-dlp asks for the page by", () => {
+  it("makes a video's page link", () => {
     expect(createVideoPageLink(VIDEO_ID)).toBe("https://www.youtube.com/watch?v=o2IxgkQ2HzE");
-    expect(createVideoPageRequestLink(VIDEO_ID)).toBe(
-      "https://www.youtube.com/watch?v=o2IxgkQ2HzE&bpctr=9999999999&has_verified=1",
-    );
   });
 
   it("makes a playlist's link and a channel's link by its id", () => {

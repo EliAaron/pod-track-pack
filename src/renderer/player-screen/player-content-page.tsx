@@ -6,19 +6,24 @@ import { formatSize } from "@/format/formats";
 import { usePlayerStatus } from "@/player/player-status";
 import { SendToPlayerButton } from "@/player/send-to-player-button";
 import { DeleteFilesButton } from "./delete-files-button";
+import { OrganizeFilesButton } from "./organize-files-button";
 import { PlayerAlbumList } from "./player-album-list";
 import { useFileDeletion } from "./use-file-deletion";
+import { useFileOrganizing } from "./use-file-organizing";
 import { usePlayerAlbums } from "./use-player-albums";
 import { useTickedPlayerFiles } from "./use-ticked-player-files";
 
 /**
  * The Player screen while the player is plugged in: where it is and its room, what is on it by album, and
- * the buttons that delete the ticked files from it and send the waiting ones to it.
+ * the buttons that move files into their album's folders, delete the ticked files, and send the waiting
+ * ones.
  */
 export function PlayerContentPage() {
   const { albums, reloadAlbums } = usePlayerAlbums();
   const ticks = useTickedPlayerFiles(albums);
   const deletion = useFileDeletion(reloadAlbums);
+  const organizing = useFileOrganizing(reloadAlbums);
+  const misplacedCount = countMisplacedFiles(albums);
 
   const deleteTickedFiles = () => {
     const relativePaths = ticks.tickedFiles.map((file) => file.relativePath);
@@ -28,9 +33,16 @@ export function PlayerContentPage() {
   return (
     <ScreenPage
       title="Player"
-      subtitle={<PlayerHeaderNotes deletionFailureReason={deletion.failureReason} />}
+      subtitle={
+        <PlayerHeaderNotes failureReason={deletion.failureReason ?? organizing.failureReason} />
+      }
       actions={
         <>
+          <OrganizeFilesButton
+            misplacedCount={misplacedCount}
+            isOrganizing={organizing.isOrganizing}
+            onOrganize={() => void organizing.organizeFiles()}
+          />
           <DeleteFilesButton
             files={ticks.tickedFiles}
             isDeleting={deletion.isDeleting}
@@ -50,17 +62,25 @@ export function PlayerContentPage() {
   );
 }
 
+/** Returns how many files on the player lie outside their album's folder. */
+function countMisplacedFiles(albums: readonly PlayerAlbum[] | null): number {
+  return (albums ?? []).reduce(
+    (count, album) => count + album.files.filter((file) => file.isMisplaced).length,
+    0,
+  );
+}
+
 /** Props of `PlayerHeaderNotes`. */
 interface PlayerHeaderNotesProps {
-  /** Why the last deletion left files on the player; null when it didn't. */
-  deletionFailureReason: string | null;
+  /** Why the last deletion or organizing left files as they were; null when it didn't. */
+  failureReason: string | null;
 }
 
 /**
  * The line after the page's name: the player's folder and its room, e.g. "F:\Podcasts · 5.2 GB free of
- * 7.4 GB", and why the last deletion left files behind, when it did.
+ * 7.4 GB", and why the last deletion or organizing left files as they were, when it did.
  */
-function PlayerHeaderNotes({ deletionFailureReason }: PlayerHeaderNotesProps) {
+function PlayerHeaderNotes({ failureReason }: PlayerHeaderNotesProps) {
   const folderPath = usePlayerStatus((status) => status.folderPath);
   const freeBytes = usePlayerStatus((status) => status.freeBytes);
   const totalBytes = usePlayerStatus((status) => status.totalBytes);
@@ -72,13 +92,13 @@ function PlayerHeaderNotes({ deletionFailureReason }: PlayerHeaderNotesProps) {
           totalBytes !== null &&
           ` · ${formatSize(freeBytes)} free of ${formatSize(totalBytes)}`}
       </span>
-      {deletionFailureReason && (
+      {failureReason && (
         <span
           role="alert"
           className="flex animate-in items-center gap-1.5 text-amber-300 duration-standard fade-in"
         >
           <TriangleAlert className="size-4 shrink-0" />
-          {deletionFailureReason}
+          {failureReason}
         </span>
       )}
     </span>

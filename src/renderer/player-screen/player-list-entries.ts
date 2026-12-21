@@ -23,14 +23,16 @@ export function isAlbumLeaving(album: PlayerAlbum, leavingPaths: ReadonlySet<str
   return album.files.every((file) => leavingPaths.has(file.relativePath));
 }
 
-/** Returns an album's rows in the order they show: its heading, then its files. */
+/** Returns an album's rows in the order they show: its heading, then its files unless it is collapsed. */
 export function listAlbumEntries(
   album: PlayerAlbum,
   leavingPaths: ReadonlySet<string>,
+  isCollapsed: boolean,
 ): PlayerListEntry[] {
+  const shownFiles = isCollapsed ? [] : album.files;
   return [
     { id: getAlbumEntryId(album), isLeaving: isAlbumLeaving(album, leavingPaths) },
-    ...album.files.map((file) => ({
+    ...shownFiles.map((file) => ({
       id: getFileEntryId(file),
       isLeaving: leavingPaths.has(file.relativePath),
     })),

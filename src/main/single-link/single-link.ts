@@ -50,6 +50,7 @@ export class SingleLink {
     const { episode } = description;
     return {
       link: recognizedLink.link,
+      episodeKey: createItemKey(description),
       kindId: description.kindId,
       title: episode.title,
       sourceName: description.sourceName,

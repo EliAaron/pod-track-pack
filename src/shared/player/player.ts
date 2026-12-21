@@ -40,22 +40,28 @@ export interface PlayerStatus {
   contentRevision: number;
 }
 
-/** One file on the player. */
+/** One sound file on the player. */
 export interface PlayerFile {
   /** Its path below the player's folder, e.g. "Health\2026-12-19 Sleep.mp3": how a request names it. */
   relativePath: string;
-  /** Its name inside its album's folder. */
+  /** Its file name. */
   name: string;
+  /** The album its tags name; null when they name none. */
+  albumTag: string | null;
+  /** True when it has an album tag but lies outside that album's folder (see "Organize"). */
+  isMisplaced: boolean;
   sizeBytes: number;
 }
 
-/** An album on the player: a folder directly in the player's folder, with every file in it. */
+/**
+ * An album on the player, as the player itself groups files: by their album tag. A file without one
+ * counts in the album named as the folder it lies in.
+ */
 export interface PlayerAlbum {
-  /** The folder's name; empty for the files that lie directly in the player's folder. */
+  /** The album's name; empty for the files with neither an album tag nor a folder of their own. */
   name: string;
   files: PlayerFile[];
 }
-
 /** Returns true when the waiting files take more than the player's free space (as far as it is known). */
 export function isMoreWaitingThanFits(
   status: Pick<PlayerStatus, "freeBytes" | "waitingFiles">,

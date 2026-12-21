@@ -3,6 +3,7 @@ import { Video } from "lucide-react";
 import type { LinkedItem, VideoQuality } from "@shared/single-link/linked-item";
 import { SettingSelect } from "@/components/setting-select";
 import { Button } from "@/components/ui/button";
+import { useLatestDownload } from "@/downloads/downloads-status";
 import { useAppFolders } from "@/folders/app-folders";
 import { formatSize } from "@/format/formats";
 import { downloadLinkedVideo } from "@/platform/single-link";
@@ -17,11 +18,17 @@ interface VideoDownloadPanelProps {
 
 /**
  * Saves a linked video as a video file on the computer: its quality, chosen from the ones the item is
- * offered in (each with its estimated size), where it is saved, and the Save button.
+ * offered in (each with its estimated size), where it is saved, the Save button, and how the download
+ * goes.
  */
 export function VideoDownloadPanel({ item }: VideoDownloadPanelProps) {
   const [qualityId, setQualityId] = useState(item.videoQualities[0]?.id ?? "");
   const { state, ask } = useQueueRequest();
+  const download = useLatestDownload({
+    form: "video",
+    episodeKey: item.episodeKey,
+    channelId: null,
+  });
   const videosFolderPath = useAppFolders()?.videosFolderPath;
 
   return (
@@ -45,7 +52,7 @@ export function VideoDownloadPanel({ item }: VideoDownloadPanelProps) {
           Save the video
         </Button>
       </div>
-      <QueueRequestNote state={state} />
+      <QueueRequestNote state={state} download={download} />
     </div>
   );
 }

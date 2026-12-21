@@ -13,6 +13,8 @@ export interface VideoQuality {
 export interface LinkedItem {
   /** The link as its kind tidied it. */
   link: string;
+  /** The key its downloads are known by (see `createEpisodeKey`). */
+  episodeKey: string;
   kindId: SourceKindId;
   title: string;
   /** The show or channel it belongs to. */

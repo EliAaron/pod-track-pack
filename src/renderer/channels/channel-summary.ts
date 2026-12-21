@@ -8,8 +8,8 @@ function describeRelevance(relevanceDays: number | null): string {
     : `worth hearing for ${formatCount(relevanceDays, "day")}`;
 }
 
-/** Writes a channel's length filter, e.g. "20 to 90 minutes"; null when it has none. */
-function describeLengthFilter({
+/** Writes a length filter (a channel's or a source's), e.g. "20 to 90 minutes"; null when it has none. */
+export function describeLengthFilter({
   minimumLengthMinutes,
   maximumLengthMinutes,
 }: Pick<Channel, "minimumLengthMinutes" | "maximumLengthMinutes">): string | null {

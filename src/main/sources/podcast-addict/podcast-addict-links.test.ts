@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readPodcastAddictLink } from "./podcast-addict-links";
+import { readPodcastAddictEpisodePageLink, readPodcastAddictLink } from "./podcast-addict-links";
 
 describe("readPodcastAddictLink", () => {
   it("reads a show's link", () => {
@@ -71,6 +71,30 @@ describe("readPodcastAddictLink", () => {
     ];
     for (const link of otherLinks) {
       expect(readPodcastAddictLink(link)).toBeNull();
+    }
+  });
+});
+
+describe("readPodcastAddictEpisodePageLink", () => {
+  it("reads and tidies the link of an episode's own page", () => {
+    expect(
+      readPodcastAddictEpisodePageLink(
+        "http://www.PodcastAddict.com/the-matt-walsh-show/episode/258798228/?utm_source=x",
+      ),
+    ).toBe("https://podcastaddict.com/the-matt-walsh-show/episode/258798228");
+  });
+
+  it("returns null for other links", () => {
+    const otherLinks = [
+      "https://podcastaddict.com/podcast/the-matt-walsh-show/6029274",
+      "https://podcastaddict.com/episode/https%3A%2F%2Fexample.com%2Fa.mp3&podcastId=42",
+      "https://podcastaddict.com/the-matt-walsh-show/episode/",
+      "https://podcastaddict.com/the-matt-walsh-show/episode/abc",
+      "https://example.com/the-matt-walsh-show/episode/258798228",
+      "not a link",
+    ];
+    for (const link of otherLinks) {
+      expect(readPodcastAddictEpisodePageLink(link)).toBeNull();
     }
   });
 });

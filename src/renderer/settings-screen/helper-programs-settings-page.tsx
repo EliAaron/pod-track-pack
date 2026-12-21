@@ -4,23 +4,25 @@ import { SettingNote } from "@/components/setting-note";
 import { Button } from "@/components/ui/button";
 import { useHelperProgramsStatus } from "@/helper-programs/helper-programs-status";
 import { fetchHelperProgram } from "@/platform/helper-programs";
-import { SettingsGroup } from "./settings-group";
+import { SettingsGroup, SettingsPage } from "./settings-page";
 
 /**
- * The Settings screen's card for the helper programs the app fetches and runs: each with what it is for
- * and its version, or how fetching it stands.
+ * The Helper programs page: the programs the app fetches and runs, each with what it is for and its
+ * version, or how fetching it stands.
  */
-export function HelperProgramsGroup() {
+export function HelperProgramsSettingsPage() {
   const programs = useHelperProgramsStatus();
   return (
-    <SettingsGroup title="Helper programs">
-      {programs.map((program) => (
-        <HelperProgramRow key={program.id} program={program} />
-      ))}
-      <SettingNote>
-        The app fetches these by itself when it first needs them, and keeps them up to date.
-      </SettingNote>
-    </SettingsGroup>
+    <SettingsPage category="helperPrograms">
+      <SettingsGroup title="Programs the app runs">
+        {programs.map((program) => (
+          <HelperProgramRow key={program.id} program={program} />
+        ))}
+        <SettingNote>
+          The app fetches these by itself when it first needs them, and keeps them up to date.
+        </SettingNote>
+      </SettingsGroup>
+    </SettingsPage>
   );
 }
 

@@ -1,5 +1,7 @@
-import type { SoundQuality } from "@shared/downloads/download-settings";
+import { NO_BITRATE_LIMIT, type SoundQuality } from "@shared/downloads/download-settings";
 import { CONVERSION_PROGRESS_ARGUMENTS } from "./conversion-progress";
+import type { MeasuredLoudness } from "./loudness-measurement";
+import { MP3_GAIN_STEP_DECIBELS } from "./mp3-gain";
 import type { SoundFacts } from "./sound-facts";
 import { createCoverArguments, createTagArguments, type SoundTags } from "./sound-tags";
 
@@ -12,56 +14,111 @@ const MP3_BITRATES_KILOBITS_PER_SECOND = [
 const ENCODED_SAMPLE_RATE_HERTZ = 44100;
 
 /**
+ * How hard the MP3 encoder works on each frame (0 most, 9 least): 7 encodes about a third faster than its
+ * default, with no difference to hear in speech at the bitrates used here.
+ */
+const ENCODER_EFFORT_LEVEL = 7;
+
+/**
  * The loudness every file is brought to when loudness is evened, in LUFS: the usual level for podcasts.
  * A mono file gets 3 less, as it sounds that much louder at the same measured level.
  */
 const EVEN_LOUDNESS_LUFS = { stereo: -16, mono: -19 } as const;
+
+/** The loudest a sample may become when a file is made louder, in dB below full scale. */
+const HIGHEST_PEAK_DECIBELS = -1;
 
 /** How sound is encoded to MP3 when it isn't kept as it is. */
 export interface SoundEncoding {
   bitrateKilobitsPerSecond: number;
   /** 1 for mono, 2 for stereo. */
   soundChannelCount: 1 | 2;
-  /** True brings the sound to the even loudness while encoding. */
-  isLoudnessEvened: boolean;
+  /** How much louder (or, below 0, quieter) the sound is made while encoding, in dB. */
+  volumeChangeDecibels: number;
 }
 
-/** What the choice of an encoding goes by. */
+/** How the final MP3 file is written from the fetched sound. */
+export interface SoundWritingPlan {
+  /** Null keeps an MP3's sound as it is. */
+  encoding: SoundEncoding | null;
+  /**
+   * For sound kept as it is: by how many steps of 1.5 dB its frames' gain is changed afterwards, to even
+   * its loudness without encoding it again (0 for no change).
+   */
+  mp3GainSteps: number;
+}
+
+/** What the plan goes by. */
 interface FetchedSoundTraits {
   /** True when the fetched sound is an MP3 already. */
   isMp3: boolean;
   facts: SoundFacts;
   /** The quality chosen in Settings for sound that is converted. */
   quality: SoundQuality;
-  isLoudnessEvened: boolean;
+  /** The highest bitrate a finished file may have; `NO_BITRATE_LIMIT` for none. */
+  highestBitrateKilobitsPerSecond: number;
+  /** How loud the fetched sound is, where its loudness is to be evened; null otherwise. */
+  loudness: MeasuredLoudness | null;
 }
 
 /**
- * Chooses how fetched sound becomes the final MP3. Returns null for an MP3 that is kept as it is (no loss
- * of quality). Evening the loudness re-encodes: an MP3 then keeps about its own bitrate and channels.
- * Anything else is encoded at the chosen quality, never with more channels than it has.
+ * Plans how fetched sound becomes the final MP3:
+ * - an MP3 at or below the highest bitrate is kept as it is (no loss of quality); its loudness, where it
+ *   is evened, is changed afterwards in steps of 1.5 dB without encoding it again;
+ * - an MP3 above the highest bitrate is encoded at it, keeping its channels;
+ * - anything else is encoded at the chosen quality (never above the highest bitrate, never with more
+ *   channels than it has).
+ * Where sound is encoded, its loudness is evened while encoding. A file is never made so loud that its
+ * loudest sample goes above -1 dB.
  */
-export function chooseSoundEncoding(sound: FetchedSoundTraits): SoundEncoding | null {
-  const { isMp3, facts, quality, isLoudnessEvened } = sound;
-  if (isMp3 && !isLoudnessEvened) {
-    return null;
-  }
-  if (isMp3) {
+export function planSoundWriting(sound: FetchedSoundTraits): SoundWritingPlan {
+  const { isMp3, facts, quality, highestBitrateKilobitsPerSecond: highest } = sound;
+  const soundChannelCount = isMp3
+    ? (facts.soundChannelCount ?? quality.soundChannelCount)
+    : facts.soundChannelCount === 1
+      ? 1
+      : quality.soundChannelCount;
+  const volumeChangeDecibels =
+    sound.loudness === null ? 0 : findEvenLoudnessChange(sound.loudness, soundChannelCount);
+  const isAboveHighest =
+    highest !== NO_BITRATE_LIMIT &&
+    facts.bitrateKilobitsPerSecond !== null &&
+    facts.bitrateKilobitsPerSecond > highest;
+  if (isMp3 && !isAboveHighest) {
     return {
-      bitrateKilobitsPerSecond: findNearestMp3Bitrate(
-        facts.bitrateKilobitsPerSecond ?? quality.bitrateKilobitsPerSecond,
-      ),
-      soundChannelCount: facts.soundChannelCount ?? quality.soundChannelCount,
-      isLoudnessEvened,
+      encoding: null,
+      mp3GainSteps: Math.trunc(volumeChangeDecibels / MP3_GAIN_STEP_DECIBELS),
     };
   }
+  const wantedBitrate = isMp3 ? highest : quality.bitrateKilobitsPerSecond;
   return {
-    bitrateKilobitsPerSecond: quality.bitrateKilobitsPerSecond,
-    soundChannelCount: facts.soundChannelCount === 1 ? 1 : quality.soundChannelCount,
-    isLoudnessEvened,
+    encoding: {
+      bitrateKilobitsPerSecond: findNearestMp3Bitrate(
+        highest === NO_BITRATE_LIMIT ? wantedBitrate : Math.min(wantedBitrate, highest),
+      ),
+      soundChannelCount,
+      volumeChangeDecibels,
+    },
+    mp3GainSteps: 0,
   };
 }
 
+/**
+ * Returns how much louder (below 0: quieter) sound must become to reach the even loudness, in dB, never
+ * so much that its loudest sample goes above the highest peak.
+ */
+function findEvenLoudnessChange(loudness: MeasuredLoudness, soundChannelCount: 1 | 2): number {
+  const targetLufs = soundChannelCount === 1 ? EVEN_LOUDNESS_LUFS.mono : EVEN_LOUDNESS_LUFS.stereo;
+  const change = targetLufs - loudness.integratedLufs;
+  if (change <= 0) {
+    return change;
+  }
+  if (loudness.samplePeakDecibels === null) {
+    // Silence throughout: nothing to bring up
+    return 0;
+  }
+  return Math.max(0, Math.min(change, HIGHEST_PEAK_DECIBELS - loudness.samplePeakDecibels));
+}
 /** One run of ffmpeg that writes a final MP3 file. */
 interface SoundConversion {
   inputFilePath: string;
@@ -104,23 +161,28 @@ export function createSoundConversionArguments(conversion: SoundConversion): str
   ];
 }
 
-/** The arguments for the sound itself: copied as it is, or encoded to MP3 at a constant bitrate. */
+/**
+ * The arguments for the sound itself: copied as it is, or encoded to MP3 at a constant bitrate (made
+ * louder or quieter on the way, where its loudness is evened).
+ */
 function createSoundArguments(encoding: SoundEncoding | null): string[] {
   if (encoding === null) {
     return ["-c:a", "copy"];
   }
-  const loudnessLufs =
-    encoding.soundChannelCount === 1 ? EVEN_LOUDNESS_LUFS.mono : EVEN_LOUDNESS_LUFS.stereo;
   return [
     "-c:a",
     "libmp3lame",
+    "-compression_level",
+    String(ENCODER_EFFORT_LEVEL),
     "-b:a",
     `${encoding.bitrateKilobitsPerSecond}k`,
     "-ac",
     String(encoding.soundChannelCount),
     "-ar",
     String(ENCODED_SAMPLE_RATE_HERTZ),
-    ...(encoding.isLoudnessEvened ? ["-af", `loudnorm=I=${loudnessLufs}:TP=-1.5:LRA=11`] : []),
+    ...(encoding.volumeChangeDecibels === 0
+      ? []
+      : ["-af", `volume=${encoding.volumeChangeDecibels.toFixed(1)}dB`]),
   ];
 }
 

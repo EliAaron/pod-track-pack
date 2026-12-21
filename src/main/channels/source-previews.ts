@@ -46,6 +46,8 @@ export class SourcePreviews {
         pictureUrl: description.pictureUrl,
         locator: description.locator,
         titleFilter: createOpenTitleFilter(),
+        minimumLengthMinutes: null,
+        maximumLengthMinutes: null,
         options: {},
       },
       episodes: description.listing.episodes,

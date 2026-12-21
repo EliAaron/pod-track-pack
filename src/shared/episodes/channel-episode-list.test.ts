@@ -18,6 +18,8 @@ function createSource(id: string, kindId: Source["kindId"], changes: Partial<Sou
     pictureUrl: null,
     locator: {},
     titleFilter: createOpenTitleFilter(),
+    minimumLengthMinutes: null,
+    maximumLengthMinutes: null,
     options: {},
     ...changes,
   };

@@ -8,19 +8,24 @@ import { WithTooltip } from "@/components/with-tooltip";
 import { usePlayerStatus } from "@/player/player-status";
 import { useChoosePlayerFolder } from "@/player/use-choose-player-folder";
 import { usePersistentSettingsSection } from "@/settings/use-persistent-settings-section";
-import { SettingsGroup } from "./settings-group";
+import { SettingsGroup, SettingsPage } from "./settings-page";
 
-/** The Settings screen's card for the player: its folder, and how finished downloads are sent to it. */
-export function PlayerGroup() {
+/** The Player page: the player's folder, and how finished downloads are sent to it. */
+export function PlayerSettingsPage() {
   return (
-    <SettingsGroup title="Player">
-      <PlayerFolderSetting />
-      <SettingNote>
-        The app keeps a small file in this folder and knows the player by it, whatever drive letter
-        Windows gives it.
-      </SettingNote>
-      <PlayerSendingSettings />
-    </SettingsGroup>
+    <SettingsPage category="player">
+      <SettingsGroup title="Where files are sent">
+        <PlayerFolderSetting />
+        <SettingNote>
+          The app keeps a small file in this folder and knows the player by it, whatever drive
+          letter Windows gives it. Any folder will do: a player, a memory card, or a folder on the
+          computer.
+        </SettingNote>
+      </SettingsGroup>
+      <SettingsGroup title="Sending">
+        <PlayerSendingSettings />
+      </SettingsGroup>
+    </SettingsPage>
   );
 }
 

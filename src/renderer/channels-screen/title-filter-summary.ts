@@ -1,4 +1,5 @@
-import type { TitleFilter, TitleTermsPlace } from "@shared/channels/channel";
+import type { Source, TitleFilter, TitleTermsPlace } from "@shared/channels/channel";
+import { describeLengthFilter } from "@/channels/channel-summary";
 import { isolateDirection } from "@/format/text-direction";
 
 /** Writes a list of words in quotes, e.g. `"Ep.", "Interview"`, each in its own language's direction. */
@@ -11,10 +12,20 @@ function describePlace(place: TitleTermsPlace): string {
 }
 
 /**
+ * Writes a source's filters in a few words, e.g. `titles starting with "Ep.", at least 40 minutes`; "every
+ * title" for a source that leaves nothing out.
+ */
+export function describeSourceFilters(source: Source): string {
+  const lengthFilter = describeLengthFilter(source);
+  const titleFilter = describeTitleFilter(source.titleFilter);
+  return lengthFilter === null ? titleFilter : `${titleFilter}, ${lengthFilter}`;
+}
+
+/**
  * Writes a title filter in a few words, e.g. `titles starting with "Ep.", not with "Trailer"`; "every
  * title" for a filter that leaves nothing out.
  */
-export function describeTitleFilter(filter: TitleFilter): string {
+function describeTitleFilter(filter: TitleFilter): string {
   const parts = [
     ...(filter.includedTerms.length > 0
       ? [`titles ${describePlace(filter.includedTermsPlace)} ${quoteTerms(filter.includedTerms)}`]

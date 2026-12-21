@@ -1,10 +1,13 @@
 import { PlainFailure } from "../../failures/plain-failure";
-import type { DownloadProgress } from "../../network/web-requests";
+import { NETWORK_FILTER_BLOCK_REASON } from "../../network/network-filter-block";
+import { fetchWebText, type DownloadProgress } from "../../network/web-requests";
 import type { FetchedSound, SoundFetchRequest, VideoFetchRequest } from "../source-kind";
 import { parseJsonText } from "./json-fields";
-import { createVideoPageLink, createVideoPageRequestLink } from "./youtube-links";
+import { createVideoPageLink } from "./youtube-links";
 import { readVideoFacts, type VideoFacts } from "./youtube-video-facts";
+import { readVisitorData } from "./youtube-visitor-data";
 import {
+  createFetchedPageArguments,
   createSoundFetchArguments,
   createVideoDescriptionArguments,
   createVideoFetchArguments,
@@ -21,16 +24,24 @@ import type { YtDlpRunner } from "./yt-dlp-runner";
 
 const UNFINISHED_BROADCAST_REASON = "This broadcast hasn't ended yet.";
 
-/** Describes and fetches single YouTube videos through yt-dlp. */
+/**
+ * Describes and fetches single YouTube videos through yt-dlp. Each video's page is fetched by the app
+ * first, as a browser does, so a video the network filter blocks fails plainly, and yt-dlp gets the visitor
+ * token YouTube wants.
+ */
 export class YoutubeVideos {
   constructor(private readonly runner: YtDlpRunner) {}
 
   /** Describes one video. Fails plainly for a broadcast that is not ready to be heard. */
   async describe(videoId: string, signal: AbortSignal): Promise<VideoFacts> {
+    const pageArguments = await fetchVideoPageArguments(videoId, signal);
     const facts = await runWithRecovery(
       async () => {
         const run = await this.runner.run({
-          runArguments: createVideoDescriptionArguments(createVideoPageLink(videoId)),
+          runArguments: [
+            ...pageArguments,
+            ...createVideoDescriptionArguments(createVideoPageLink(videoId)),
+          ],
           signal,
         });
         if (run.exitCode !== 0) {
@@ -81,16 +92,17 @@ export class YoutubeVideos {
   }
 
   /** Runs a fetch, passing on how far it is, and returns the file it ended with. */
-  private fetchFile(
+  private async fetchFile(
     videoId: string,
     fetchArguments: readonly string[],
     request: { onProgress: (progress: DownloadProgress) => void; signal: AbortSignal },
   ): Promise<FetchedFile> {
+    const pageArguments = await fetchVideoPageArguments(videoId, request.signal);
     return runWithRecovery(
       async () => {
         const outputReader = new FetchOutputReader();
         const run = await this.runner.run({
-          runArguments: fetchArguments,
+          runArguments: [...pageArguments, ...fetchArguments],
           signal: request.signal,
           isStandardOutputKept: false,
           onStandardOutputLine: (line) => {
@@ -117,6 +129,24 @@ export class YoutubeVideos {
   }
 }
 
+/**
+ * Fetches a video's page and returns what tells yt-dlp to use it (see `createFetchedPageArguments`); none
+ * when the page carries no visitor token, so yt-dlp asks for the page itself. Fails plainly when the
+ * network filter blocks the page.
+ */
+async function fetchVideoPageArguments(videoId: string, signal: AbortSignal): Promise<string[]> {
+  try {
+    const page = await fetchWebText(createVideoPageLink(videoId), { signal });
+    const visitorData = readVisitorData(page.text);
+    return visitorData === null ? [] : createFetchedPageArguments(visitorData);
+  } catch (error) {
+    if (error instanceof PlainFailure && error.message === NETWORK_FILTER_BLOCK_REASON) {
+      throw new PlainFailure("The network filter blocked this video.", { cause: error });
+    }
+    throw error;
+  }
+}
+
 function toRunSubject(videoId: string): RunSubject {
-  return { noun: "video", requestedAddress: createVideoPageRequestLink(videoId) };
+  return { noun: "video", requestedAddress: createVideoPageLink(videoId) };
 }

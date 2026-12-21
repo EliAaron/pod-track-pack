@@ -50,14 +50,6 @@ export function createVideoPageLink(videoId: string): string {
   return `${YOUTUBE_ORIGIN}/watch?v=${videoId}`;
 }
 
-/**
- * Returns the address yt-dlp asks YouTube for a video's page by: the page's own, with what tells YouTube
- * to skip its notices before a video.
- */
-export function createVideoPageRequestLink(videoId: string): string {
-  return `${createVideoPageLink(videoId)}&bpctr=9999999999&has_verified=1`;
-}
-
 /** Returns a playlist's link by its id. */
 export function createPlaylistLink(playlistId: string): string {
   return `${YOUTUBE_ORIGIN}/playlist?list=${playlistId}`;

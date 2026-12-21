@@ -1,10 +1,8 @@
-import { ArrowLeft, Pencil, TriangleAlert } from "lucide-react";
+import { Pencil, TriangleAlert } from "lucide-react";
 import { getChannelTagName } from "@shared/channels/channel";
 import type { ChannelOverview } from "@shared/channels/channels-ipc";
 import { ChannelPicture } from "@/channels/channel-picture";
 import { describeChannel } from "@/channels/channel-summary";
-import { closeChannelPage } from "@/channels/open-channel";
-import { IconButton } from "@/components/icon-button";
 import { ScreenPage } from "@/components/screen-page";
 import { Button } from "@/components/ui/button";
 import { CheckButton } from "@/episodes/check-button";
@@ -54,13 +52,10 @@ export function ChannelPage({ overview, onEdit }: ChannelPageProps) {
   );
 }
 
-/** The page's name: a button back to the list of channels, the channel's picture, and its name. */
+/** The page's name: the channel's picture and its name. */
 function ChannelPageTitle({ overview }: { overview: ChannelOverview }) {
   return (
     <span className="flex min-w-0 items-center gap-2.5">
-      <IconButton label="Back to the channels" onClick={closeChannelPage}>
-        <ArrowLeft />
-      </IconButton>
       <ChannelPicture channel={overview.channel} className="size-8 rounded-md" />
       <span dir="auto" className="truncate">
         {overview.channel.name}

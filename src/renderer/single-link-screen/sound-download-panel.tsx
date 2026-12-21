@@ -4,6 +4,7 @@ import { getChannelTagName } from "@shared/channels/channel";
 import type { LinkedItem } from "@shared/single-link/linked-item";
 import { useChannelOverviews } from "@/channels/channels-status";
 import { LabeledField } from "@/components/labeled-field";
+import { useLatestDownload } from "@/downloads/downloads-status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatSize } from "@/format/formats";
@@ -18,11 +19,17 @@ interface SoundDownloadPanelProps {
 
 /**
  * Downloads a linked item as an MP3 file for the player: the album it is tagged with (one of the
- * channels' albums at a click, or a name typed in), its estimated size, and the Download button.
+ * channels' albums at a click, or a name typed in), its estimated size, the Download button, and how the
+ * download goes.
  */
 export function SoundDownloadPanel({ item }: SoundDownloadPanelProps) {
   const [albumName, setAlbumName] = useState(item.sourceName);
   const { state, ask } = useQueueRequest();
+  const download = useLatestDownload({
+    form: "sound",
+    episodeKey: item.episodeKey,
+    channelId: null,
+  });
   const canDownload = albumName.trim() !== "" && state.step !== "asking";
 
   return (
@@ -49,7 +56,7 @@ export function SoundDownloadPanel({ item }: SoundDownloadPanelProps) {
           </span>
         )}
       </div>
-      <QueueRequestNote state={state} />
+      <QueueRequestNote state={state} download={download} />
     </div>
   );
 }

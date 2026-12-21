@@ -1,27 +1,53 @@
-import { ScreenPage } from "@/components/screen-page";
-import { AboutGroup } from "./about-group";
-import { BackupGroup } from "./backup-group";
-import { CheckingGroup } from "./checking-group";
-import { DownloadsGroup } from "./downloads-group";
-import { HelperProgramsGroup } from "./helper-programs-group";
-import { PlayerGroup } from "./player-group";
+import { useRef, type ComponentType } from "react";
+import { useElementSizeFromFirstPicture } from "@/hooks/use-element-size";
+import { AboutSettingsPage } from "./about-settings-page";
+import { BackupSettingsPage } from "./backup-settings-page";
+import { CheckingSettingsPage } from "./checking-settings-page";
+import { DownloadsSettingsPage } from "./downloads-settings-page";
+import { HelperProgramsSettingsPage } from "./helper-programs-settings-page";
+import { PlayerSettingsPage } from "./player-settings-page";
+import { useShownSettingsCategory, type SettingsCategory } from "./settings-categories";
+import { SettingsCategoryList } from "./settings-category-list";
+
+/** Each category's page. */
+const CATEGORY_PAGES: Record<SettingsCategory, ComponentType> = {
+  downloads: DownloadsSettingsPage,
+  player: PlayerSettingsPage,
+  checking: CheckingSettingsPage,
+  helperPrograms: HelperProgramsSettingsPage,
+  backup: BackupSettingsPage,
+  about: AboutSettingsPage,
+};
 
 /**
- * The Settings screen: a page of cards, each a group of related settings, in two columns where the
- * window is wide enough.
+ * The narrowest screen (in pixels) with room for the categories' names beside a page of two columns; a
+ * narrower one shows their icons alone.
+ */
+const NARROWEST_SCREEN_WITH_CATEGORY_NAMES_PIXELS = 950;
+
+/**
+ * The Settings screen: the categories down its left side, like tabs (Downloads, Player, Checking, Helper
+ * programs, Backup, About), and the chosen one's page beside them, which fades in as it is chosen. The
+ * chosen category is remembered between runs. In a narrow window the categories show their icons alone.
  */
 export function SettingsScreen() {
+  const { category, showCategory } = useShownSettingsCategory();
+  const screenRef = useRef<HTMLDivElement>(null);
+  const { width: screenWidthPixels } = useElementSizeFromFirstPicture(screenRef);
+  const showsNames = screenWidthPixels >= NARROWEST_SCREEN_WITH_CATEGORY_NAMES_PIXELS;
+  // React needs a capitalized name to draw a component held in a variable
+  const Page = CATEGORY_PAGES[category];
+
   return (
-    <ScreenPage title="Settings" contentClassName="@container overflow-y-auto pr-1">
-      {/* CSS columns: the groups flow down the first column, then the second, each kept whole */}
-      <div className="max-w-5xl gap-6 @2xl:columns-2">
-        <DownloadsGroup />
-        <PlayerGroup />
-        <CheckingGroup />
-        <HelperProgramsGroup />
-        <BackupGroup />
-        <AboutGroup />
+    <div ref={screenRef} className="flex h-full min-h-0 gap-6 p-6">
+      <SettingsCategoryList category={category} showsNames={showsNames} onChange={showCategory} />
+      {/* A new key per category makes its page fade in afresh when switching */}
+      <div
+        key={category}
+        className="flex min-h-0 min-w-0 flex-1 transition-opacity duration-standard starting:opacity-0"
+      >
+        <Page />
       </div>
-    </ScreenPage>
+    </div>
   );
 }

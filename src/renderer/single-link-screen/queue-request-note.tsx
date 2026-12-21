@@ -1,18 +1,23 @@
 import { Check } from "lucide-react";
+import type { Download } from "@shared/downloads/download";
 import { Button } from "@/components/ui/button";
+import { DownloadStateNote } from "@/downloads/download-state-note";
 import { showMainWindowScreen } from "@/main-window-state/main-window-screens";
 import type { QueueRequestState } from "./use-queue-request";
 
 /** Props of `QueueRequestNote`. */
 interface QueueRequestNoteProps {
   state: QueueRequestState;
+  /** The download the request queued, as it stands; undefined until the downloads show it. */
+  download: Download | undefined;
 }
 
 /**
- * What became of a request to queue a download: that it was added to the downloads (with a button to
- * show them), or why it couldn't be. Nothing before the request, and while it is made.
+ * What became of a request to queue a download: how the download it queued goes (waiting, how far, done
+ * or failed), with a button to show the downloads; or why it couldn't be queued. Nothing before the
+ * request, and while it is made.
  */
-export function QueueRequestNote({ state }: QueueRequestNoteProps) {
+export function QueueRequestNote({ state, download }: QueueRequestNoteProps) {
   if (state.step === "failed") {
     return (
       <p role="alert" className="animate-in text-sm text-amber-300 duration-standard fade-in">
@@ -24,12 +29,18 @@ export function QueueRequestNote({ state }: QueueRequestNoteProps) {
     return null;
   }
   return (
-    <p className="flex animate-in items-center gap-2 text-sm text-emerald-300 duration-standard fade-in">
-      <Check className="size-4" />
-      Added to the downloads.
+    <div className="flex min-h-7 animate-in items-center gap-3 text-sm duration-standard fade-in">
+      {download ? (
+        <DownloadStateNote download={download} progressBarClassName="w-48" />
+      ) : (
+        <span className="flex items-center gap-2 text-emerald-300">
+          <Check className="size-4" />
+          Added to the downloads.
+        </span>
+      )}
       <Button variant="ghost" size="xs" onClick={() => showMainWindowScreen("downloads")}>
         Show the downloads
       </Button>
-    </p>
+    </div>
   );
 }

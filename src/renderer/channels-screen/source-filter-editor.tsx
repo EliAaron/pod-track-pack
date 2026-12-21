@@ -6,6 +6,7 @@ import { SettingCheckbox } from "@/components/setting-checkbox";
 import { TermsInput } from "@/components/terms-input";
 import { WithTooltip } from "@/components/with-tooltip";
 import type { SettingOption } from "@/settings/setting-options";
+import { LengthRangeFields } from "./length-range-fields";
 import { SourceFilterPreview } from "./source-filter-preview";
 import { useSourceEpisodes } from "./use-source-episodes";
 
@@ -27,8 +28,9 @@ interface SourceFilterEditorProps {
 }
 
 /**
- * A source's filters: the words its titles must have and the words that leave a title out, its kind's own
- * choices (a YouTube source's Shorts and live broadcasts), and which of its latest episodes pass.
+ * A source's filters: the words its titles must have and the words that leave a title out, its own length
+ * limits, its kind's own choices (a YouTube source's Shorts and live broadcasts), and which of its latest
+ * episodes pass.
  */
 export function SourceFilterEditor({
   source,
@@ -58,6 +60,12 @@ export function SourceFilterEditor({
         place={titleFilter.excludedTermsPlace}
         onTermsChange={(excludedTerms) => changeTitleFilter({ excludedTerms })}
         onPlaceChange={(excludedTermsPlace) => changeTitleFilter({ excludedTermsPlace })}
+      />
+      <LengthRangeFields
+        label="Length on this source (minutes)"
+        limits={source}
+        note="E.g. a show's full episodes among its short clips. The channel's length applies too."
+        onChange={onChange}
       />
       <SourceKindOptions source={source} onChange={onChange} />
       <SourceFilterPreview source={source} channel={channel} episodes={episodes} />
