@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ChevronRight, FolderInput } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { cn } from "cn";
 import type { Channel } from "@shared/channels/channel";
 import type { PlayerAlbum, PlayerFile } from "@shared/player/player";
@@ -9,7 +9,7 @@ import { TickAllCheckbox } from "@/components/tick-all-checkbox";
 import { Checkbox } from "@/components/ui/checkbox";
 import { WithTooltip } from "@/components/with-tooltip";
 import { formatCount, formatSize } from "@/format/formats";
-import { isolateDirection } from "@/format/text-direction";
+import { PlannedChangesMark } from "./planned-changes-mark";
 import { getAlbumEntryId, getFileEntryId, isAlbumLeaving } from "./player-list-entries";
 
 /** What the heading says above the files that lie directly in the player's folder, in no album. */
@@ -167,8 +167,8 @@ interface FileRowProps {
 }
 
 /**
- * One file: its tick box, its name (in full on hover when cut off), a mark when it lies outside its
- * album's folder, and its size.
+ * One file: its tick box, its name (in full on hover when cut off), a mark when Organize would change it,
+ * and its size.
  */
 function FileRow({ file, isTicked, isLeaving, onTickedChange }: FileRowProps) {
   return (
@@ -183,30 +183,11 @@ function FileRow({ file, isTicked, isLeaving, onTickedChange }: FileRowProps) {
           {file.name}
         </span>
       </WithTooltip>
-      {file.isMisplaced && <MisplacedMark folderPath={file.relativePath} />}
+      {file.plannedChanges && <PlannedChangesMark file={file} changes={file.plannedChanges} />}
       <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
         {formatSize(file.sizeBytes)}
       </span>
     </ListRow>
-  );
-}
-
-/** Props of `MisplacedMark`. */
-interface MisplacedMarkProps {
-  /** Where the file lies now, below the player's folder. */
-  folderPath: string;
-}
-
-/** A quiet mark on a file outside its album's folder; its tooltip says where it lies. */
-function MisplacedMark({ folderPath }: MisplacedMarkProps) {
-  return (
-    <WithTooltip
-      text={`Not in its album's folder: ${isolateDirection(folderPath)}\nOrganize moves it there.`}
-    >
-      <span className="shrink-0 text-amber-300/80">
-        <FolderInput className="size-4" />
-      </span>
-    </WithTooltip>
   );
 }
 

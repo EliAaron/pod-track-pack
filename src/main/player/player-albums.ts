@@ -1,41 +1,34 @@
 import type { PlayerAlbum, PlayerFile } from "@shared/player/player";
-import { createAlbumFolderName } from "../downloads/episode-file-name";
+import type { PlayerOrganizingSettings } from "@shared/player/player-settings";
 import { compareNames } from "./name-order";
+import { planFileChanges } from "./organizing-plan";
+import { splitRelativePath } from "./player-paths";
 
-/** A sound file found in the player's folder, with the album its tags name. */
+/** A sound file found in the player's folder, with the album and title its tags give. */
 export interface FoundSoundFile {
-  /** Its path below the player's folder, e.g. "Health\2026-12-19 Sleep.mp3". */
+  /** Its path below the player's folder, e.g. "Health\19.12 Sleep.mp3". */
   relativePath: string;
   sizeBytes: number;
   /** The album its tags name; null when they name none (or can't be read). */
   albumTag: string | null;
-}
-
-/** Splits a path below the player's folder into its parts (Windows writes "\", "/" is taken too). */
-function splitRelativePath(relativePath: string): string[] {
-  return relativePath.split(/[\\/]/).filter((part) => part !== "");
-}
-
-/** Returns true when two names are the same to Windows, which doesn't tell letter case apart. */
-function isSameName(first: string, second: string): boolean {
-  return first.normalize("NFC").toLowerCase() === second.normalize("NFC").toLowerCase();
+  /** The title its tags give; null when they give none (or can't be read). */
+  titleTag: string | null;
 }
 
 /**
- * Describes a found file as the Player screen shows it. It is misplaced when it has an album tag but
- * doesn't lie directly in the folder the app gives that album (the album's name, made safe for a folder).
+ * Describes a found file as the Player screen shows it: with what Organize would change in it, by the
+ * organizing settings.
  */
-export function describePlayerFile(file: FoundSoundFile): PlayerFile {
-  const parts = splitRelativePath(file.relativePath);
-  const name = parts.at(-1) ?? file.relativePath;
-  const folderPath = parts.slice(0, -1).join("\\");
-  const isMisplaced =
-    file.albumTag !== null && !isSameName(folderPath, createAlbumFolderName(file.albumTag));
+export function describePlayerFile(
+  file: FoundSoundFile,
+  organizingSettings: PlayerOrganizingSettings,
+): PlayerFile {
   return {
     relativePath: file.relativePath,
-    name,
+    name: splitRelativePath(file.relativePath).at(-1) ?? file.relativePath,
     albumTag: file.albumTag,
-    isMisplaced,
+    titleTag: file.titleTag,
+    plannedChanges: planFileChanges(file, organizingSettings),
     sizeBytes: file.sizeBytes,
   };
 }

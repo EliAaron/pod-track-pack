@@ -2,12 +2,7 @@ import { mkdir, readdir, rename, rm, rmdir, stat, writeFile } from "node:fs/prom
 import { dirname, join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { PlainFailure } from "../failures/plain-failure";
-import {
-  createAlbumFolderName,
-  createEpisodeFileName,
-  SOUND_FILE_EXTENSION,
-} from "./episode-file-name";
-import type { LocalDay } from "./local-day";
+import { createAlbumFolderName, SOUND_FILE_EXTENSION } from "./episode-file-name";
 
 /** What a file's name ends with while it is being written. */
 const UNFINISHED_FILE_SUFFIX = ".part";
@@ -49,9 +44,8 @@ interface SoundFilePlace {
 interface PlacedEpisode {
   waitingFolderPath: string;
   albumName: string;
-  title: string;
-  /** The day the episode came out; null when not known. */
-  publishedDay: LocalDay | null;
+  /** The episode's name (see `createEpisodeName`): its file's name, without the extension. */
+  episodeName: string;
 }
 
 /**
@@ -62,10 +56,7 @@ interface PlacedEpisode {
  */
 export async function prepareSoundFilePlace(episode: PlacedEpisode): Promise<SoundFilePlace> {
   const albumFolderPath = join(episode.waitingFolderPath, createAlbumFolderName(episode.albumName));
-  const finalFilePath = join(
-    albumFolderPath,
-    createEpisodeFileName(episode.title, episode.publishedDay),
-  );
+  const finalFilePath = join(albumFolderPath, `${episode.episodeName}${SOUND_FILE_EXTENSION}`);
   const place = { finalFilePath, unfinishedFilePath: `${finalFilePath}${UNFINISHED_FILE_SUFFIX}` };
   for (let attempt = 1; ; attempt++) {
     try {

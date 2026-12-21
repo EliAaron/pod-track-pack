@@ -140,6 +140,7 @@ function createDownloadingParts(appDataPath: string, stores: DataStores): Downlo
   const player = new Player({
     settingsStore,
     getWaitingFolderPath: () => appFolders.getWaitingFolderPath(),
+    helperPrograms,
   });
   const soundDownloadDependencies: SoundDownloadDependencies = {
     sourceKinds,

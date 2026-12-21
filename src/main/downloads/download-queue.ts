@@ -4,7 +4,7 @@ import { mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { isDownloadActive, type Download, type DownloadsStatus } from "@shared/downloads/download";
 import { Listeners } from "../events/listeners";
-import { describeFailure, isStoppedOnRequest, PlainFailure } from "../failures/plain-failure";
+import { describeFailure, PlainFailure } from "../failures/plain-failure";
 import type { DownloadProgress } from "../network/web-requests";
 import type { DownloadTask, DownloadTaskContext } from "./download-task";
 
@@ -220,15 +220,12 @@ export class DownloadQueue {
   }
 
   /**
-   * Shows how a run ended that didn't end well. A cancelled run was shown as cancelled when it was
-   * cancelled (and may have been asked again since), so its end changes nothing.
+   * Shows how a run ended that didn't end well: as failed, with the reason. Only a cancel shows as
+   * cancelled: a cancelled run was shown so when it was cancelled (and may have been asked again since),
+   * so its end changes nothing.
    */
   private noteRunFailed(entry: QueueEntry, signal: AbortSignal, error: unknown): void {
     if (signal.aborted) {
-      return;
-    }
-    if (isStoppedOnRequest(error)) {
-      this.changeDownload(entry, { state: "cancelled" });
       return;
     }
     if (!(error instanceof PlainFailure)) {

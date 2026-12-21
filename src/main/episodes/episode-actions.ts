@@ -68,7 +68,6 @@ export class EpisodeActions {
         lengthSeconds: row.episode.lengthSeconds,
       },
       albumName: getChannelTagName(channel),
-      isDatePutBeforeTitle: channel.isDatePutBeforeTitle,
       pictureUrl: findChannelPictureUrl(channel),
     };
   }

@@ -1,6 +1,6 @@
 # PodTrackPack - Build Plan
 
-The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; step 11 is built and waits for the owner's try; step 12 is not started.
+The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; steps 11 and 12 are built and wait for the owner's try; step 13 is not started.
 
 Tick items as they are completed. Add, reorder, or split items freely; record significant changes in `DECISIONS.md`.
 
@@ -22,7 +22,8 @@ A step is done when its items are ticked, the checks pass (see Testing in `CLAUD
 | 9 | Single link, as sound or as video |
 | 10 | The remaining options: automatic download, date before the title, even loudness, backup |
 | 11 | Changes after the owner's first try |
-| 12 | Icon, installer, self-update, and a last pass against the spec |
+| 12 | Changes after the owner's second try |
+| 13 | Icon, installer, self-update, and a last pass against the spec |
 
 From step 2 on the app is usable for what is built so far, with files copied to the player by hand until step 8.
 
@@ -90,7 +91,7 @@ From step 2 on the app is usable for what is built so far, with files copied to 
 - YouTube's own feed (`https://www.youtube.com/feeds/videos.xml?channel_id=...`) gives a channel's latest 15 videos with exact dates, Shorts included, without lengths.
 
 - [x] **yt-dlp as a helper program:** fetched by the app into its data folder as ffmpeg is, its file checked against the checksum yt-dlp publishes, its version shown in Settings.
-- [x] **Its JavaScript runtime:** yt-dlp needs one for YouTube: the app's own Electron program run as plain Node. If that doesn't hold in the installed app (step 12), fetch Deno (the runtime yt-dlp uses by default) as a third helper program.
+- [x] **Its JavaScript runtime:** yt-dlp needs one for YouTube: the app's own Electron program run as plain Node. If that doesn't hold in the installed app (step 13), fetch Deno (the runtime yt-dlp uses by default) as a third helper program.
 - [x] **Keeping it current:** the app looks for a newer yt-dlp at start (at most once a day) and replaces it in the background. When YouTube requests fail the way an outdated yt-dlp's do, it updates and tries once more; if that fails too, a plain note says YouTube downloads wait for yt-dlp's next version.
 - [x] **The YouTube kind of source:** recognizes channel links (`/@name`, `/channel/...`), playlist links, and video links (a video's link adds its channel); name and picture; lists regular videos and finished live broadcasts, Shorts only when switched on; lengths; dates (rough from the list, exact for the latest from YouTube's own feed and for anything downloaded); older ones on request.
 - [x] **Downloading:** the sound alone, converted to MP3 at the chosen quality; yt-dlp's progress shown as any download's; cancel stops yt-dlp.
@@ -181,7 +182,7 @@ From step 2 on the app is usable for what is built so far, with files copied to 
 **Depends on:** step 6 (automatic download), step 3 (the date's place in the title), step 2 (the rest).
 
 - [x] **Automatic download** per channel: after a check, its new episodes are downloaded without being asked.
-- [x] **Date before the title** per channel, off unless switched on.
+- [x] **Date before the title** per channel, off unless switched on (replaced in step 12: the date starts every name, its form a setting).
 - [x] **Even loudness** (a setting, off unless switched on): every file is brought to the same loudness by ffmpeg, which re-encodes it.
 - [x] **Backup** in Settings: the channels and the remembered episodes are saved to one file, and brought back from it after a confirmation.
 
@@ -202,11 +203,19 @@ From step 2 on the app is usable for what is built so far, with files copied to 
 - [x] **The Player screen lists only sound files**, leaving out hidden and system files (e.g. the player's own `.LIB` files).
 - [x] **Organize button on the Player screen:** makes each file's folder match its album tag; by default the app keeps folders and tags matched when sending.
 - [x] **Not tied to one use:** the player is any folder the files are sent to (an MP3 player, a memory card, a folder on the computer), the word "player" kept on the screens (`DECISIONS.md` 51); written into `CLAUDE.md` as a rule.
-- [ ] **The owner's channels' album names match the player's folders** (e.g. "Andy Galpin"), with the owner.
+- [x] **The owner's channels' album names match the player's folders:** "Perform with Dr. Andy Galpin" is tagged "Andy Galpin", as its folder on the player is named (owner, 2026-12-21); the others matched already.
 
-**State (2026-12-21):** built and tried in the running app, each item with the owner's channels or a folder standing in for the player (Organize moved four loose and misplaced files into their albums' folders there). Not tried: Organize on the real player, and the windows for choosing folders. Findings: Ben Shapiro's YouTube show videos are shortened episodes (`DECISIONS.md` 49); fetching is already fast, the time goes into converting (52). Open: the owner's try, and the album names (the last item).
+**State (2026-12-21):** built and tried in the running app, each item with the owner's channels or a folder standing in for the player (Organize moved four loose and misplaced files into their albums' folders there). Not tried: Organize on the real player, and the windows for choosing folders. Findings: Ben Shapiro's YouTube show videos are shortened episodes (`DECISIONS.md` 49); fetching is already fast, the time goes into converting (52). Open: the owner's try.
 
-## Step 12 - Icon, installer, and finish
+## Step 12 - Changes after the owner's second try (2026-12-21)
+- [x] **Downloads stop only on Cancel:** the half-minute limit on an address's answer covered the whole download, so a longer download stopped by itself and showed as cancelled. Now it covers only the wait for the answer to start; a download goes on as long as something arrives within a minute, and one that breaks off shows as failed, with its reason and Try again (`DECISIONS.md` 55).
+- [x] **The title is the file's name:** an episode's title tag is its file's name, the date first in the short form "07.12" (the owner's choice); Settings, Downloads, also offers the full date or none. The per-channel date switch is gone (56).
+- [x] **Organize matches titles with names too, by rules set in Settings, Player:** folder and album, files without an album, title and name, and files without a title (off by default). Each file it would change is marked with what will change (57, 58).
+- [x] **Parallel downloading:** measured whether fetching one file in several pieces at once is faster on this connection, and proposed a way to the owner; not built (Open points).
+
+**State (2026-12-21):** built and tried in the running app, on a copy of the development data and a folder standing in for the player: a 2.6-hour Huberman Lab episode (180 MB) took about two minutes to fetch and ended Downloaded; Organize ran with its default rules, with files renamed to their titles, and with the untitled-file switch on (the other choices by unit tests); Settings shows the date's form and the Organize rules; the channel editor no longer has the date switch. Not tried: Organize on the real player. Open: the owner's try.
+
+## Step 13 - Icon, installer, and finish
 - [ ] An icon for the app.
 - [ ] The installer is built and installed on this computer; the installed app keeps its data apart from development's.
 - [ ] **The installed app updates itself:** Breather's update parts copied (its update controller, the update card in Settings, and the release tool that publishes a version). The versions are published as releases of the project's GitHub repository (`EliAaron/pod-track-pack`), as Breather does, read with an access token kept on the computer if the repository is private.
@@ -215,3 +224,4 @@ From step 2 on the app is usable for what is built so far, with files copied to 
 
 ## Open points for the owner
 - **The tag test on the real player** (step 3): the test files wait in `.dev-data/player-tag-test/`.
+- **Parallel downloading** (step 12): measured on 2026-12-21; the proposal waits for the owner's word.

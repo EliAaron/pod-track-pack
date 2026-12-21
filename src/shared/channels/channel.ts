@@ -57,8 +57,6 @@ export interface Channel {
   maximumLengthMinutes: number | null;
   /** New episodes are downloaded without being asked. */
   isDownloadedAutomatically: boolean;
-  /** The tagged title starts with the date, e.g. "19.12 Morning briefing". */
-  isDatePutBeforeTitle: boolean;
   /** When the channel was added (ISO time). */
   addedAt: string;
   /** Its sources, in the order an episode found on several of them is taken from. */
@@ -117,7 +115,6 @@ export const channelSchema: z.ZodType<Channel, unknown> = z.object({
   minimumLengthMinutes: z.number().nonnegative().nullable().catch(null),
   maximumLengthMinutes: z.number().positive().nullable().catch(null),
   isDownloadedAutomatically: z.boolean().catch(false),
-  isDatePutBeforeTitle: z.boolean().catch(false),
   addedAt: z.iso.datetime().catch(() => new Date(0).toISOString()),
   sources: listOfValid(sourceSchema).catch([]),
 });

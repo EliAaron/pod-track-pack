@@ -4,9 +4,8 @@ import { createSoundTags, createTagArguments } from "./sound-tags";
 
 const EPISODE = {
   albumName: "News",
-  title: "Morning briefing",
+  title: "19.12 Morning briefing",
   publishedDay: { year: 2026, month: 12, day: 19 },
-  isDatePutBeforeTitle: false,
 };
 
 describe("createSoundTags", () => {
@@ -14,29 +13,14 @@ describe("createSoundTags", () => {
     expect(createSoundTags(EPISODE)).toEqual({
       album: "News",
       artist: "News",
-      title: "Morning briefing",
+      title: "19.12 Morning briefing",
       date: "2026-12-19",
       genre: "Podcast",
     });
   });
 
-  it("puts the day and month before the title when asked", () => {
-    expect(createSoundTags({ ...EPISODE, isDatePutBeforeTitle: true }).title).toBe(
-      "19.12 Morning briefing",
-    );
-    expect(
-      createSoundTags({
-        ...EPISODE,
-        isDatePutBeforeTitle: true,
-        publishedDay: { year: 2027, month: 1, day: 5 },
-      }).title,
-    ).toBe("05.01 Morning briefing");
-  });
-
   it("leaves the date out when the day is not known", () => {
-    const tags = createSoundTags({ ...EPISODE, isDatePutBeforeTitle: true, publishedDay: null });
-    expect(tags.title).toBe("Morning briefing");
-    expect(tags.date).toBeNull();
+    expect(createSoundTags({ ...EPISODE, publishedDay: null }).date).toBeNull();
   });
 
   it("keeps Hebrew as it is, on one line", () => {
@@ -62,7 +46,7 @@ describe("createTagArguments", () => {
       "-write_id3v1",
       "0",
       "-metadata",
-      "title=Morning briefing",
+      "title=19.12 Morning briefing",
       "-metadata",
       "album=News",
       "-metadata",

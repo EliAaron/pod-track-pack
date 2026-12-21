@@ -4,20 +4,30 @@ import {
   type PlayerAlbum,
   type PlayerStatus,
 } from "@shared/player/player";
-import { playerSendingSettingsSection } from "@shared/player/player-settings";
+import {
+  playerOrganizingSettingsSection,
+  playerSendingSettingsSection,
+} from "@shared/player/player-settings";
 import { Listeners } from "../events/listeners";
 import { describeFailure, PlainFailure } from "../failures/plain-failure";
+import type { HelperProgramProvider } from "../helper-programs/helper-program-provider";
 import type { SettingsStore } from "../settings/settings-store";
 import { readChosenPlayerFolder, saveChosenPlayerFolder } from "./chosen-player-folder";
 import { readDriveSpace } from "./drive-space";
-import { AlbumTagReader } from "./album-tag-reader";
-import { deletePlayerFiles, listPlayerAlbums, listPlayerFiles } from "./player-files";
+import { changeMp3Tags } from "./mp3-tag-changer";
+import {
+  deletePlayerFiles,
+  listPlayerAlbums,
+  listPlayerFiles,
+  type PlayerFileReading,
+} from "./player-files";
 import { PlayerFinder } from "./player-finder";
 import { markPlayerFolder } from "./player-marker";
-import { moveFilesIntoAlbumFolders } from "./player-organizing";
+import { organizePlayerFiles } from "./player-organizing";
 import { areFoldersApart, joinDrivePath, splitDrivePath } from "./player-paths";
 import { sendFilesToPlayer } from "./player-sending";
 import { SentFilesRecord } from "./sent-files-record";
+import { SoundTagReader } from "./sound-tag-reader";
 import { listWaitingFiles, summarizeWaitingFiles, type WaitingFile } from "./waiting-files";
 
 /** How often the player is looked for and its status read again. */
@@ -32,6 +42,12 @@ const NOT_PLUGGED_IN_REASON = "The player isn't plugged in.";
 const UNPLUGGED_WHILE_DELETING_REASON =
   "The player was unplugged while files were being deleted from it.";
 
+const SENDING_UNDER_WAY_REASON =
+  "Files are being sent to the player: organize them once that's done.";
+
+const ORGANIZING_UNDER_WAY_REASON =
+  "The player's files are being organized: try again once that's done.";
+
 /**
  * What is said when the player's folder and the waiting folder are the same one or lie in each other:
  * sending would then copy files onto themselves.
@@ -44,27 +60,34 @@ interface PlayerDependencies {
   settingsStore: SettingsStore;
   /** Returns the folder finished MP3 files wait in. */
   getWaitingFolderPath: () => string;
+  /** Gives ffmpeg, which changes files' tags when they are organized. */
+  helperPrograms: HelperProgramProvider;
 }
 
 /**
  * The MP3 player: finds it at whatever drive letter by the marker file in its chosen folder, keeps its
- * status for the pages (plugged in, room, files waiting, sending), sends the waiting files to it, and
- * lists and deletes what is on it.
+ * status for the pages (plugged in, room, files waiting, sending, organizing), sends the waiting files to
+ * it, and lists, organizes, and deletes what is on it.
  */
 export class Player {
   private status: PlayerStatus = UNKNOWN_PLAYER_STATUS;
   private readonly statusListeners = new Listeners<PlayerStatus>();
   private readonly finder = new PlayerFinder();
   private readonly sentFiles: SentFilesRecord;
-  private readonly tagReader = new AlbumTagReader();
+  private readonly tagReader = new SoundTagReader();
   /** The reading of the status that runs now, if one does. */
   private runningRefresh: Promise<void> | null = null;
   private isSending = false;
-  /** True when files began to wait while a sending ran: they are sent after it. */
+  /** True when files began to wait while a sending or an organizing ran: they are sent after it. */
   private isSendingWantedAgain = false;
+  private isOrganizing = false;
 
   constructor(private readonly dependencies: PlayerDependencies) {
     this.sentFiles = new SentFilesRecord(dependencies.settingsStore);
+    // What Organize would change shows in the player's list, which is read again when the rules change
+    dependencies.settingsStore.onSectionSaved(playerOrganizingSettingsSection.name, () =>
+      this.changeStatus({ contentRevision: this.status.contentRevision + 1 }),
+    );
   }
 
   /** Starts looking for the player, now and every few seconds while the app runs. */
@@ -120,10 +143,10 @@ export class Player {
 
   /**
    * Sends the waiting files to the player, in order, until all are sent or one can't be. How it goes and
-   * how it ended show in the status; a call while a sending runs does nothing.
+   * how it ended show in the status; a call while a sending or an organizing runs does nothing.
    */
   async sendWaitingFiles(): Promise<void> {
-    if (this.isSending) {
+    if (this.isSending || this.isOrganizing) {
       return;
     }
     this.isSending = true;
@@ -153,7 +176,7 @@ export class Player {
       return [];
     }
     try {
-      return await listPlayerAlbums(folderPath, this.tagReader);
+      return await listPlayerAlbums(folderPath, this.createFileReading());
     } catch (error) {
       // Usually the player unplugged just now, which the next reading of the status shows
       console.warn("The player's folder could not be listed.", error);
@@ -169,6 +192,9 @@ export class Player {
     const { folderPath } = this.status;
     if (folderPath === null) {
       throw new PlainFailure(NOT_PLUGGED_IN_REASON);
+    }
+    if (this.isOrganizing) {
+      throw new PlainFailure(ORGANIZING_UNDER_WAY_REASON);
     }
     const notDeletedCount = await deletePlayerFiles(folderPath, relativePaths);
     this.changeStatus({ contentRevision: this.status.contentRevision + 1 });
@@ -189,25 +215,64 @@ export class Player {
   }
 
   /**
-   * Moves each file that lies outside its album's folder into it, so the folders match the album tags.
-   * Fails with a plain reason when some couldn't be moved, or the player isn't plugged in.
+   * Makes the planned changes of the player's files (see `PlayerFile.plannedChanges`), so its folders and
+   * file names match the files' tags as the organizing settings say. How far it is shows in the status; a
+   * call while an organizing runs does nothing. Fails with a plain reason when some files couldn't be
+   * changed, the player isn't plugged in, or files are being sent to it.
    */
   async organizeFiles(): Promise<void> {
     const { folderPath } = this.status;
     if (folderPath === null) {
       throw new PlainFailure(NOT_PLUGGED_IN_REASON);
     }
-    const files = await listPlayerFiles(folderPath, this.tagReader);
-    const notMovedCount = await moveFilesIntoAlbumFolders(folderPath, files);
-    this.changeStatus({ contentRevision: this.status.contentRevision + 1 });
+    if (this.isSending) {
+      throw new PlainFailure(SENDING_UNDER_WAY_REASON);
+    }
+    if (this.isOrganizing) {
+      return;
+    }
+    this.isOrganizing = true;
+    let notChangedCount: number;
+    try {
+      notChangedCount = await this.runOrganizing(folderPath);
+    } finally {
+      this.isOrganizing = false;
+      this.changeStatus({ organizing: null, contentRevision: this.status.contentRevision + 1 });
+    }
     await this.refreshAfterChange();
-    if (notMovedCount > 0) {
+    // Files that began to wait meanwhile are sent now, where that is wanted
+    this.isSendingWantedAgain = false;
+    this.sendByItselfIfWanted();
+    if (notChangedCount > 0) {
       throw new PlainFailure(
-        notMovedCount === 1
-          ? "1 file couldn't be moved into its album's folder."
-          : `${notMovedCount} files couldn't be moved into their album's folders.`,
+        notChangedCount === 1
+          ? "1 file couldn't be organized."
+          : `${notChangedCount} files couldn't be organized.`,
       );
     }
+  }
+
+  /** Does one organizing; returns how many files couldn't be changed. */
+  private async runOrganizing(folderPath: string): Promise<number> {
+    const files = await listPlayerFiles(folderPath, this.createFileReading());
+    return organizePlayerFiles(files, {
+      playerFolderPath: folderPath,
+      changeTags: async (filePath, changes) => {
+        const ffmpegPath = await this.dependencies.helperPrograms.getProgramPath("ffmpeg");
+        await changeMp3Tags(ffmpegPath, filePath, changes);
+      },
+      onProgress: (organizing) => this.changeStatus({ organizing }),
+    });
+  }
+
+  /** How the player's files are read now: with the tag reader, and the organizing settings as they are. */
+  private createFileReading(): PlayerFileReading {
+    return {
+      tagReader: this.tagReader,
+      organizingSettings: this.dependencies.settingsStore.loadSection(
+        playerOrganizingSettingsSection,
+      ),
+    };
   }
 
   /** Does one sending and returns why it didn't send everything, in plain words, or null when it did. */
@@ -254,7 +319,7 @@ export class Player {
     if (!isSentAutomatically || folderPath === null || waitingFiles.count === 0) {
       return;
     }
-    if (this.isSending) {
+    if (this.isSending || this.isOrganizing) {
       this.isSendingWantedAgain = true;
     } else if (isMoreWaitingThanFits(this.status)) {
       this.changeStatus({ sendingFailureReason: TOO_MUCH_TO_SEND_REASON });

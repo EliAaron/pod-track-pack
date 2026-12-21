@@ -4,6 +4,7 @@ import {
   HIGHEST_BITRATE_CHOICES,
   NO_BITRATE_LIMIT,
   type HighestBitrate,
+  type NameDateStyle,
   SOUND_QUALITIES,
   type DownloadSettings,
   type SoundQualityId,
@@ -31,6 +32,20 @@ const HIGHEST_BITRATE_OPTIONS: readonly SettingOption<HighestBitrate>[] =
         : `About ${Math.round((bitrate * 3600) / 8 / 1000)} MB an hour at most.`,
   }));
 
+const NAME_DATE_STYLE_OPTIONS: readonly SettingOption<NameDateStyle>[] = [
+  {
+    value: "dayAndMonth",
+    label: "Day and month (07.12)",
+    description: "Short. Names from different months don't sort in date order.",
+  },
+  {
+    value: "fullDate",
+    label: "Full date (2026-12-07)",
+    description: "Names sort in date order.",
+  },
+  { value: "none", label: "No date", description: "The title alone." },
+];
+
 const CONCURRENT_DOWNLOAD_OPTIONS: readonly SettingOption<number>[] = Array.from(
   { length: CONCURRENT_DOWNLOADS_RANGE.maximum - CONCURRENT_DOWNLOADS_RANGE.minimum + 1 },
   (_, index) => {
@@ -51,8 +66,8 @@ function useDownloadSettings(): DownloadSettingsChanger {
 }
 
 /**
- * The Downloads page: the quality files are kept in, even loudness, the folders finished files and videos
- * go to, and how many downloads run at a time.
+ * The Downloads page: the quality files are kept in, even loudness, how files are named, the folders
+ * finished files and videos go to, and how many downloads run at a time.
  */
 export function DownloadsSettingsPage() {
   const settings = useDownloadSettings();
@@ -60,6 +75,7 @@ export function DownloadsSettingsPage() {
     <SettingsPage category="downloads">
       <QualityGroup {...settings} />
       <LoudnessGroup {...settings} />
+      <NamesGroup {...settings} />
       <FoldersGroup {...settings} />
       <DownloadingGroup {...settings} />
     </SettingsPage>
@@ -106,6 +122,24 @@ function LoudnessGroup({ values, change }: DownloadSettingsChanger) {
         Brings every episode to the same loudness: measuring takes about half a minute for an hour
         of sound. A podcast&apos;s MP3 is not converted for it; its volume is changed in steps of
         1.5 dB.
+      </SettingNote>
+    </SettingsGroup>
+  );
+}
+
+/** How an episode's file is named: the date its name starts with. */
+function NamesGroup({ values, change }: DownloadSettingsChanger) {
+  return (
+    <SettingsGroup title="Names">
+      <SettingSelect
+        label="Date at the start of names"
+        value={values.nameDateStyle}
+        options={NAME_DATE_STYLE_OPTIONS}
+        onChange={(nameDateStyle) => change({ nameDateStyle })}
+      />
+      <SettingNote>
+        An episode&apos;s file is named by the day it came out and its title, and its title tag is
+        the same name, so the player shows what the file is called.
       </SettingNote>
     </SettingsGroup>
   );

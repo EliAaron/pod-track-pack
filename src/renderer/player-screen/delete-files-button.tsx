@@ -17,24 +17,24 @@ import { formatCount, formatSize } from "@/format/formats";
 interface DeleteFilesButtonProps {
   /** The ticked files: what the button deletes, once confirmed. */
   files: readonly PlayerFile[];
-  /** True while a deletion runs. */
-  isDeleting: boolean;
+  /** True while files can't be deleted: a deletion or an organizing runs. */
+  isBlocked: boolean;
   /** Called when the user has confirmed the deletion. */
   onDelete: () => void;
 }
 
 /**
  * The button that deletes the ticked files from the player, after a confirmation that says how many they
- * are and what they take. It can be pressed while files are ticked and no deletion runs.
+ * are and what they take. It can be pressed while files are ticked and nothing else is under way.
  */
-export function DeleteFilesButton({ files, isDeleting, onDelete }: DeleteFilesButtonProps) {
+export function DeleteFilesButton({ files, isBlocked, onDelete }: DeleteFilesButtonProps) {
   const [isAsking, setIsAsking] = useState(false);
   return (
     <>
       <Button
         variant="destructive"
         size="sm"
-        disabled={files.length === 0 || isDeleting}
+        disabled={files.length === 0 || isBlocked}
         onClick={() => setIsAsking(true)}
       >
         <Trash2 />

@@ -13,6 +13,13 @@ export interface SendingProgress {
   currentFileName: string;
 }
 
+/** How far an organizing of the player's files is. */
+export interface OrganizingProgress {
+  /** How many of the files to change are done. */
+  organizedCount: number;
+  totalCount: number;
+}
+
 /** The player as the pages show it. */
 export interface PlayerStatus {
   /**
@@ -36,20 +43,42 @@ export interface PlayerStatus {
   sending: SendingProgress | null;
   /** Why the last sending didn't send everything, in plain words; null when it did (or none ran yet). */
   sendingFailureReason: string | null;
-  /** Counts up whenever what is in the player's folder may have changed, so its list is read again. */
+  /** The organizing of the player's files in progress; null while none runs. */
+  organizing: OrganizingProgress | null;
+  /**
+   * Counts up whenever what is in the player's folder may have changed, or what Organize would do with
+   * it, so its list is read again.
+   */
   contentRevision: number;
+}
+
+/**
+ * What Organize changes in a file, by the organizing settings (`playerOrganizingSettingsSection`). Each
+ * part is null when it stays as it is.
+ */
+export interface PlannedFileChanges {
+  /** The folder it moves into, directly in the player's folder. */
+  folderName: string | null;
+  /** The name it gets, extension included. */
+  fileName: string | null;
+  /** The album tag it gets. */
+  albumTag: string | null;
+  /** The title tag it gets. */
+  titleTag: string | null;
 }
 
 /** One sound file on the player. */
 export interface PlayerFile {
-  /** Its path below the player's folder, e.g. "Health\2026-12-19 Sleep.mp3": how a request names it. */
+  /** Its path below the player's folder, e.g. "Health\19.12 Sleep.mp3": how a request names it. */
   relativePath: string;
   /** Its file name. */
   name: string;
   /** The album its tags name; null when they name none. */
   albumTag: string | null;
-  /** True when it has an album tag but lies outside that album's folder (see "Organize"). */
-  isMisplaced: boolean;
+  /** The title its tags give it; null when they give none. */
+  titleTag: string | null;
+  /** What Organize changes in it; null when it is left as it is. */
+  plannedChanges: PlannedFileChanges | null;
   sizeBytes: number;
 }
 
@@ -79,5 +108,6 @@ export const UNKNOWN_PLAYER_STATUS: PlayerStatus = {
   waitingFiles: { count: 0, sizeBytes: 0 },
   sending: null,
   sendingFailureReason: null,
+  organizing: null,
   contentRevision: 0,
 };

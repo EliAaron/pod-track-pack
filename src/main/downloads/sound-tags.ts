@@ -1,4 +1,4 @@
-import { formatDayAndMonth, formatSortableDay, type LocalDay } from "./local-day";
+import { formatSortableDay, type LocalDay } from "./local-day";
 
 // How an MP3 file's tags are written, in one place: the values, and the ffmpeg arguments that store them.
 
@@ -20,24 +20,19 @@ export interface SoundTags {
 interface TaggedEpisode {
   /** The channel's tag name. */
   albumName: string;
+  /** The title to tag it with: its name (see `createEpisodeName`), as its file is named. */
   title: string;
   /** The day the episode came out; null when not known. */
   publishedDay: LocalDay | null;
-  /** True puts the day before the title, e.g. "19.12 Morning briefing". */
-  isDatePutBeforeTitle: boolean;
 }
 
 /** Returns the tags of an episode's MP3 file. */
 export function createSoundTags(episode: TaggedEpisode): SoundTags {
   const { publishedDay } = episode;
-  const title = toOneLine(episode.title);
   return {
     album: toOneLine(episode.albumName),
     artist: toOneLine(episode.albumName),
-    title:
-      episode.isDatePutBeforeTitle && publishedDay
-        ? `${formatDayAndMonth(publishedDay)} ${title}`
-        : title,
+    title: toOneLine(episode.title),
     date: publishedDay ? formatSortableDay(publishedDay) : null,
     genre: GENRE,
   };
@@ -65,6 +60,27 @@ export function createTagArguments(tags: SoundTags): string[] {
     ...createTagArgument("album_artist", tags.artist),
     ...createTagArgument("genre", tags.genre),
     ...(tags.date === null ? [] : createTagArgument("date", tags.date)),
+  ];
+}
+
+/** Changes to the tags of a file that has some; null leaves a tag as it is. */
+export interface SoundTagChanges {
+  album: string | null;
+  title: string | null;
+}
+
+/**
+ * Returns the ffmpeg arguments (for the output file) that keep the tags a file has and change some: stored
+ * as ID3v2.3, as new files' tags are (see `createTagArguments`), with no ID3v1 tag.
+ */
+export function createTagChangeArguments(changes: SoundTagChanges): string[] {
+  return [
+    "-id3v2_version",
+    "3",
+    "-write_id3v1",
+    "0",
+    ...(changes.title === null ? [] : createTagArgument("title", toOneLine(changes.title))),
+    ...(changes.album === null ? [] : createTagArgument("album", toOneLine(changes.album))),
   ];
 }
 

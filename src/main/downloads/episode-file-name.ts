@@ -1,4 +1,5 @@
-import { formatSortableDay, type LocalDay } from "./local-day";
+import type { NameDateStyle } from "@shared/downloads/download-settings";
+import { formatDayAndMonth, formatSortableDay, type LocalDay } from "./local-day";
 import { makeSafeFileName } from "./safe-file-name";
 
 /** The extension of a finished sound file. */
@@ -10,21 +11,28 @@ export const SOUND_FILE_EXTENSION = ".mp3";
  */
 const LONGEST_FILE_NAME_LENGTH = 120;
 
+/** The longest name a sound file gets without its extension. */
+export const LONGEST_FILE_STEM_LENGTH = LONGEST_FILE_NAME_LENGTH - SOUND_FILE_EXTENSION.length;
+
 /** The longest name an album's folder gets. */
 const LONGEST_FOLDER_NAME_LENGTH = 80;
 
 /**
- * Returns the name of an episode's MP3 file: the day it came out and its title, e.g.
- * "2026-12-19 Morning briefing.mp3", so an album's files sort in the order they came out. Without a known
+ * Returns an episode's name: its title after the day it came out, written as the date style says (e.g.
+ * "07.12 Morning briefing"), made safe for a file name. It names the episode's MP3 file (with
+ * `SOUND_FILE_EXTENSION`) and is its title tag too, so the player shows the file's name. Without a known
  * day the name is the title alone.
  */
-export function createEpisodeFileName(title: string, publishedDay: LocalDay | null): string {
-  const datedTitle = publishedDay ? `${formatSortableDay(publishedDay)} ${title}` : title;
-  const safeName = makeSafeFileName(datedTitle, {
-    maximumLength: LONGEST_FILE_NAME_LENGTH - SOUND_FILE_EXTENSION.length,
+export function createEpisodeName(
+  title: string,
+  publishedDay: LocalDay | null,
+  dateStyle: NameDateStyle,
+): string {
+  const date = publishedDay === null ? "" : formatNameDate(publishedDay, dateStyle);
+  return makeSafeFileName(date === "" ? title : `${date} ${title}`, {
+    maximumLength: LONGEST_FILE_STEM_LENGTH,
     fallbackName: "Episode",
   });
-  return `${safeName}${SOUND_FILE_EXTENSION}`;
 }
 
 /** Returns the name of the folder an album's files go in: the album's name, made safe for a folder. */
@@ -33,4 +41,16 @@ export function createAlbumFolderName(albumName: string): string {
     maximumLength: LONGEST_FOLDER_NAME_LENGTH,
     fallbackName: "Podcasts",
   });
+}
+
+/** Writes a day as an episode's name starts with it; empty for no date. */
+function formatNameDate(day: LocalDay, dateStyle: NameDateStyle): string {
+  switch (dateStyle) {
+    case "dayAndMonth":
+      return formatDayAndMonth(day);
+    case "fullDate":
+      return formatSortableDay(day);
+    case "none":
+      return "";
+  }
 }

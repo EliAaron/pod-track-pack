@@ -8,9 +8,13 @@ import { WithTooltip } from "@/components/with-tooltip";
 import { usePlayerStatus } from "@/player/player-status";
 import { useChoosePlayerFolder } from "@/player/use-choose-player-folder";
 import { usePersistentSettingsSection } from "@/settings/use-persistent-settings-section";
+import { PlayerOrganizingRules } from "./player-organizing-settings";
 import { SettingsGroup, SettingsPage } from "./settings-page";
 
-/** The Player page: the player's folder, and how finished downloads are sent to it. */
+/**
+ * The Player page: the player's folder, how finished downloads are sent to it, and what the Player
+ * screen's Organize button does.
+ */
 export function PlayerSettingsPage() {
   return (
     <SettingsPage category="player">
@@ -24,6 +28,9 @@ export function PlayerSettingsPage() {
       </SettingsGroup>
       <SettingsGroup title="Sending">
         <PlayerSendingSettings />
+      </SettingsGroup>
+      <SettingsGroup title="Organize">
+        <PlayerOrganizingRules />
       </SettingsGroup>
     </SettingsPage>
   );

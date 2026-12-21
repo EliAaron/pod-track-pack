@@ -2,11 +2,18 @@ import type { Dirent } from "node:fs";
 import { readdir, rm, rmdir, stat } from "node:fs/promises";
 import { dirname, extname, join, relative } from "node:path";
 import type { PlayerAlbum, PlayerFile } from "@shared/player/player";
+import type { PlayerOrganizingSettings } from "@shared/player/player-settings";
 import { runLimited } from "../async/run-limited";
-import type { AlbumTagReader } from "./album-tag-reader";
 import { describePlayerFile, groupFilesByAlbum } from "./player-albums";
 import { PLAYER_MARKER_FILE_NAME } from "./player-marker";
 import { isBelowFolder, resolveInsideFolder } from "./player-paths";
+import type { SoundTagReader } from "./sound-tag-reader";
+
+/** How the player's files are read: their tags, and the settings that say what Organize would change. */
+export interface PlayerFileReading {
+  tagReader: SoundTagReader;
+  organizingSettings: PlayerOrganizingSettings;
+}
 
 /** The kinds of sound file players take, by extension: what the Player screen lists. */
 const SOUND_FILE_EXTENSIONS: ReadonlySet<string> = new Set([
@@ -38,20 +45,20 @@ const SKIPPED_FOLDER_PATTERN = /^(?:[.$]|system volume information$)/i;
  */
 export async function listPlayerAlbums(
   playerFolderPath: string,
-  tagReader: AlbumTagReader,
+  reading: PlayerFileReading,
 ): Promise<PlayerAlbum[]> {
-  return groupFilesByAlbum(await listPlayerFiles(playerFolderPath, tagReader));
+  return groupFilesByAlbum(await listPlayerFiles(playerFolderPath, reading));
 }
 
-/** Lists every sound file below the player's folder, with its album tag. */
+/** Lists every sound file below the player's folder, with its tags and what Organize would change. */
 export async function listPlayerFiles(
   playerFolderPath: string,
-  tagReader: AlbumTagReader,
+  reading: PlayerFileReading,
 ): Promise<PlayerFile[]> {
   const fileEntries = await listSoundFileEntries(playerFolderPath);
   const files: PlayerFile[] = [];
   await runLimited(fileEntries, CONCURRENT_TAG_READS, async (entry) => {
-    const file = await readPlayerFile(entry, playerFolderPath, tagReader);
+    const file = await readPlayerFile(entry, playerFolderPath, reading);
     if (file !== null) {
       files.push(file);
     }
@@ -87,27 +94,26 @@ function isListedSoundFile(entry: Dirent): boolean {
   );
 }
 
-/** Reads one file's size and album tag; null when it is gone meanwhile. */
+/** Reads one file's size and tags; null when it is gone meanwhile. */
 async function readPlayerFile(
   entry: Dirent,
   playerFolderPath: string,
-  tagReader: AlbumTagReader,
+  reading: PlayerFileReading,
 ): Promise<PlayerFile | null> {
   const filePath = join(entry.parentPath, entry.name);
   const fileStatus = await stat(filePath).catch(() => null);
   if (fileStatus === null) {
     return null;
   }
-  const albumTag = await tagReader.readAlbumTag({
+  const tags = await reading.tagReader.readTags({
     path: filePath,
     sizeBytes: fileStatus.size,
     modifiedAtMilliseconds: Math.round(fileStatus.mtimeMs),
   });
-  return describePlayerFile({
-    relativePath: relative(playerFolderPath, filePath),
-    sizeBytes: fileStatus.size,
-    albumTag,
-  });
+  return describePlayerFile(
+    { relativePath: relative(playerFolderPath, filePath), sizeBytes: fileStatus.size, ...tags },
+    reading.organizingSettings,
+  );
 }
 /**
  * Deletes files from the player's folder, named by their paths below it; a folder below it that is left

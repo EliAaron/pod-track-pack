@@ -25,12 +25,16 @@ export function isStoppedOnRequest(error: unknown): boolean {
 }
 
 /**
- * Returns the reason to show for a failure: a plain failure's own words, and for anything unexpected a
- * general line with the error's text (it is logged in full by whoever caught it).
+ * Returns the reason to show for a failure: a plain failure's own words, for work that was stopped a line
+ * that says so, and for anything unexpected a general line with the error's text (it is logged in full by
+ * whoever caught it).
  */
 export function describeFailure(error: unknown): string {
   if (error instanceof PlainFailure) {
     return error.message;
+  }
+  if (isStoppedOnRequest(error)) {
+    return "It was stopped before it was done.";
   }
   const detail = error instanceof Error ? error.message : String(error);
   return `Something unexpected went wrong (${detail}).`;

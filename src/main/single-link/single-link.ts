@@ -80,7 +80,6 @@ export class SingleLink {
         kindId: description.kindId,
         episode: description.episode,
         albumName: tidyAlbumName,
-        isDatePutBeforeTitle: false,
         pictureUrl: description.pictureUrl,
       },
     ]);

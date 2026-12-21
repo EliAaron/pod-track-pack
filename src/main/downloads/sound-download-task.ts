@@ -7,6 +7,7 @@ import type { HelperProgramProvider } from "../helper-programs/helper-program-pr
 import type { FetchedSound, SourceKind } from "../sources/source-kind";
 import { readConvertedFraction, readSoundLengthSeconds } from "./conversion-progress";
 import type { DownloadTask, DownloadTaskContext } from "./download-task";
+import { createEpisodeName } from "./episode-file-name";
 import { toLocalDay, type LocalDay } from "./local-day";
 import {
   createLoudnessMeasurementArguments,
@@ -127,11 +128,15 @@ interface Mp3Writing {
 async function writeTaggedMp3(writing: Mp3Writing): Promise<string> {
   const { request, dependencies } = writing;
   const publishedDay = toLocalDay(writing.publishedAt);
+  const episodeName = createEpisodeName(
+    request.episode.title,
+    publishedDay,
+    dependencies.getSettings().nameDateStyle,
+  );
   const place = await prepareSoundFilePlace({
     waitingFolderPath: dependencies.getWaitingFolderPath(),
     albumName: request.albumName,
-    title: request.episode.title,
-    publishedDay,
+    episodeName,
   });
   try {
     const fetchedSoundReport = await readFetchedSoundReport(writing);
@@ -140,6 +145,7 @@ async function writeTaggedMp3(writing: Mp3Writing): Promise<string> {
     const plan = await planWriting(writing, facts, lengthSeconds);
     const conversionArguments = await prepareConversion(writing, {
       outputFilePath: place.unfinishedFilePath,
+      episodeName,
       publishedDay,
       encoding: plan.encoding,
     });
@@ -158,6 +164,8 @@ async function writeTaggedMp3(writing: Mp3Writing): Promise<string> {
 /** What the final file is written from, besides the fetched sound and the request. */
 interface ConversionTarget {
   outputFilePath: string;
+  /** The episode's name, as its file is named: its title tag. */
+  episodeName: string;
   publishedDay: LocalDay | null;
   /** How the sound is encoded; null keeps it as it is. */
   encoding: SoundWritingPlan["encoding"];
@@ -176,9 +184,8 @@ async function prepareConversion(writing: Mp3Writing, target: ConversionTarget):
     encoding: target.encoding,
     tags: createSoundTags({
       albumName: request.albumName,
-      title: request.episode.title,
+      title: target.episodeName,
       publishedDay: target.publishedDay,
-      isDatePutBeforeTitle: request.isDatePutBeforeTitle,
     }),
   });
 }

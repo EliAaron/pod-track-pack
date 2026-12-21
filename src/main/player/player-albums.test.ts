@@ -1,47 +1,38 @@
 import { describe, expect, it } from "vitest";
+import { playerOrganizingSettingsSection } from "@shared/player/player-settings";
 import { describePlayerFile, groupFilesByAlbum, type FoundSoundFile } from "./player-albums";
 
+const ORGANIZING_SETTINGS = playerOrganizingSettingsSection.defaults;
+
 function found(relativePath: string, albumTag: string | null): FoundSoundFile {
-  return { relativePath, sizeBytes: 1000, albumTag };
+  return { relativePath, sizeBytes: 1000, albumTag, titleTag: null };
+}
+
+function describeWithDefaultSettings(file: FoundSoundFile) {
+  return describePlayerFile(file, ORGANIZING_SETTINGS);
 }
 
 describe("describePlayerFile", () => {
   it("names the file by its own name", () => {
-    expect(describePlayerFile(found("Health\\2026-12-19 Sleep.mp3", "Health")).name).toBe(
-      "2026-12-19 Sleep.mp3",
+    expect(describeWithDefaultSettings(found("Health\\19.12 Sleep.mp3", "Health")).name).toBe(
+      "19.12 Sleep.mp3",
     );
   });
 
-  it("finds a file in its album's folder in place", () => {
-    expect(describePlayerFile(found("Health\\a.mp3", "Health")).isMisplaced).toBe(false);
-  });
-
-  it("doesn't tell letter case apart, as Windows doesn't", () => {
-    expect(describePlayerFile(found("health\\a.mp3", "Health")).isMisplaced).toBe(false);
-  });
-
-  it("finds a file directly in the player's folder misplaced when it has an album tag", () => {
-    expect(describePlayerFile(found("הרב אללוף.mp3", "הרב אללוף")).isMisplaced).toBe(true);
-  });
-
-  it("finds a file in another folder, or a folder below its album's, misplaced", () => {
-    expect(describePlayerFile(found("Other\\a.mp3", "Health")).isMisplaced).toBe(true);
-    expect(describePlayerFile(found("Health\\Old\\a.mp3", "Health")).isMisplaced).toBe(true);
-  });
-
-  it("compares with the album's name as made safe for a folder", () => {
-    expect(describePlayerFile(found("News Today\\a.mp3", "News: Today")).isMisplaced).toBe(false);
-  });
-
-  it("never finds a file without an album tag misplaced", () => {
-    expect(describePlayerFile(found("a.mp3", null)).isMisplaced).toBe(false);
-    expect(describePlayerFile(found("Health\\a.mp3", null)).isMisplaced).toBe(false);
+  it("tells what Organize would change in it", () => {
+    expect(describeWithDefaultSettings(found("Health\\a.mp3", "Health")).plannedChanges).toBeNull();
+    expect(describeWithDefaultSettings(found("Other\\a.mp3", "Health")).plannedChanges).toEqual({
+      folderName: "Health",
+      fileName: null,
+      albumTag: null,
+      titleTag: null,
+    });
   });
 });
 
 describe("groupFilesByAlbum", () => {
   const group = (files: FoundSoundFile[]) =>
-    groupFilesByAlbum(files.map(describePlayerFile)).map((album) => ({
+    groupFilesByAlbum(files.map(describeWithDefaultSettings)).map((album) => ({
       name: album.name,
       files: album.files.map((file) => file.name),
     }));

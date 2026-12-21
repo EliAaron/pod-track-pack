@@ -59,7 +59,7 @@ export const SOUND_QUALITIES = [
 /** The id of one of the sound qualities. */
 export type SoundQualityId = (typeof SOUND_QUALITIES)[number]["id"];
 
-const DEFAULT_SOUND_QUALITY_ID: SoundQualityId = "speech";
+const DEFAULT_SOUND_QUALITY_ID: SoundQualityId = "music";
 
 /**
  * The highest bitrates (kilobits per second) a finished MP3 file may have, to choose from: a podcast's own
@@ -76,6 +76,15 @@ export const NO_BITRATE_LIMIT: HighestBitrate = 0;
 
 /** How many downloads may run at a time. */
 export const CONCURRENT_DOWNLOADS_RANGE = { minimum: 1, maximum: 6 } as const;
+
+/**
+ * How the day an episode came out starts its name (its file's name and its title tag alike): as day and
+ * month ("07.12 Title"), as the full date ("2026-12-07 Title"), or not at all.
+ */
+export const NAME_DATE_STYLES = ["dayAndMonth", "fullDate", "none"] as const;
+
+/** One of the ways the day starts an episode's name. */
+export type NameDateStyle = (typeof NAME_DATE_STYLES)[number];
 
 /** Returns a sound quality by its id. */
 export function getSoundQuality(soundQualityId: SoundQualityId): SoundQuality {
@@ -103,6 +112,8 @@ export const downloadSettingsSection = defineSettingsSection(
     highestBitrateKilobitsPerSecond: oneOfSetting(HIGHEST_BITRATE_CHOICES, 128),
     /** Every file is brought to the same loudness. */
     isLoudnessEvened: z.boolean().catch(false),
+    /** How the day an episode came out starts its name (see `NAME_DATE_STYLES`). */
+    nameDateStyle: oneOfSetting(NAME_DATE_STYLES, "dayAndMonth"),
   }),
 );
 

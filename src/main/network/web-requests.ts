@@ -1,6 +1,6 @@
 import { app, net } from "electron";
 import { createWriteStream } from "node:fs";
-import { Readable, Transform } from "node:stream";
+import { Readable, Transform, Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { isStoppedOnRequest, PlainFailure, StoppedOnRequest } from "../failures/plain-failure";
 import { isNetworkFilterBlockPage, NETWORK_FILTER_BLOCK_REASON } from "./network-filter-block";
@@ -9,11 +9,14 @@ import { isNetworkFilterBlockPage, NETWORK_FILTER_BLOCK_REASON } from "./network
 // network, which trusts the Windows certificate store), so requests pass this computer's network filter
 // as a browser's do. A failure is thrown as a `PlainFailure` with a reason the user can read.
 
-/** How long an address may take to start answering. */
+/**
+ * How long an address may take to start answering (its answer's headers). Reading what the answer brings
+ * then takes as long as it needs, as long as it keeps arriving.
+ */
 const ANSWER_TIMEOUT_MILLISECONDS = 30_000;
 
-/** How long a download may go without receiving anything before it is given up. */
-const STALLED_DOWNLOAD_MILLISECONDS = 60_000;
+/** How long an answer (a page, or a file being downloaded) may go without anything arriving. */
+const STALLED_ANSWER_MILLISECONDS = 60_000;
 
 /** How much of an answer is read to see what a page that came instead of a file says. */
 const PAGE_SAMPLE_BYTES = 8192;
@@ -46,18 +49,30 @@ export function useBrowserUserAgent(): void {
     .replace(new RegExp(`\\s${escapeForPattern(app.getName())}/\\S+`), "");
 }
 
-/** Fetches an address and returns its answer as text. Fails plainly on anything but success. */
+/**
+ * Fetches an address and returns its answer as text. Fails plainly on anything but success, and when the
+ * answer stops arriving for a long while.
+ */
 export async function fetchWebText(
   url: string,
   options: WebRequestOptions = {},
 ): Promise<WebTextAnswer> {
-  const response = await requestAddress(url, options);
-  const text = await readAnswerText(response, url, options.signal);
-  if (isNetworkFilterBlockPage(text)) {
-    throw new PlainFailure(NETWORK_FILTER_BLOCK_REASON);
+  const stallWatch = createStallWatch(options.signal);
+  try {
+    const response = await requestAddress(url, { ...options, signal: stallWatch.signal });
+    const text = await readAnswerText(response, stallWatch);
+    if (isNetworkFilterBlockPage(text)) {
+      throw new PlainFailure(NETWORK_FILTER_BLOCK_REASON);
+    }
+    requireAcceptedStatus(response, url, options);
+    return { status: response.status, headers: response.headers, text, url: response.url || url };
+  } catch (error) {
+    throw stallWatch.hasStalled
+      ? new PlainFailure(`${describeHost(url)} stopped sending its answer.`, { cause: error })
+      : toPlainFailure(error, url, options.signal);
+  } finally {
+    stallWatch.stop();
   }
-  requireAcceptedStatus(response, url, options);
-  return { status: response.status, headers: response.headers, text, url: response.url || url };
 }
 
 /** Fetches an address whose answer is JSON, and returns it parsed. */
@@ -122,30 +137,45 @@ export async function downloadWebFile(
   }
 }
 
-/** Sends a request and returns its answer once its headers arrive. */
+/**
+ * Sends a request and returns its answer once its headers arrive; fails plainly when they don't arrive in
+ * time. The time limit ends with the wait: the signal stays with the answer's content, which only the
+ * caller's signal stops.
+ */
 async function requestAddress(url: string, options: WebRequestOptions): Promise<Response> {
-  const timeout = AbortSignal.timeout(ANSWER_TIMEOUT_MILLISECONDS);
-  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+  const answerWait = new AbortController();
+  const answerTimer = setTimeout(() => answerWait.abort(), ANSWER_TIMEOUT_MILLISECONDS);
+  const signal = options.signal
+    ? AbortSignal.any([options.signal, answerWait.signal])
+    : answerWait.signal;
   try {
     return await net.fetch(url, { headers: options.headers, signal, redirect: "follow" });
   } catch (error) {
-    if (timeout.aborted && !options.signal?.aborted) {
+    if (answerWait.signal.aborted && !options.signal?.aborted) {
       throw new PlainFailure(`${describeHost(url)} didn't answer.`, { cause: error });
     }
     throw toPlainFailure(error, url, options.signal);
+  } finally {
+    clearTimeout(answerTimer);
   }
 }
 
-async function readAnswerText(
-  response: Response,
-  url: string,
-  signal: AbortSignal | undefined,
-): Promise<string> {
-  try {
-    return await response.text();
-  } catch (error) {
-    throw toPlainFailure(error, url, signal);
+/** Reads an answer's content as text, telling the stall watch about everything that arrives. */
+async function readAnswerText(response: Response, stallWatch: StallWatch): Promise<string> {
+  if (!response.body) {
+    return "";
   }
+  const chunks: Buffer[] = [];
+  const collector = new Writable({
+    write(chunk: Buffer, _encoding, takeNext) {
+      stallWatch.noteProgress();
+      chunks.push(chunk);
+      takeNext();
+    },
+  });
+  await pipeline(Readable.fromWeb(response.body), collector);
+  // As `Response.text()` reads it: UTF-8, without a leading byte order mark
+  return new TextDecoder().decode(Buffer.concat(chunks));
 }
 
 function requireAcceptedStatus(response: Response, url: string, options: WebRequestOptions): void {
@@ -190,7 +220,7 @@ async function writeAnswerToFile(
   return receivedBytes;
 }
 
-/** Watches a download for going quiet: its signal stops the download when nothing arrives for long. */
+/** Watches an answer for going quiet: its signal stops the request when nothing arrives for long. */
 interface StallWatch {
   signal: AbortSignal;
   readonly hasStalled: boolean;
@@ -207,7 +237,7 @@ function createStallWatch(outerSignal: AbortSignal | undefined): StallWatch {
     timer = setTimeout(() => {
       hasStalled = true;
       stallController.abort();
-    }, STALLED_DOWNLOAD_MILLISECONDS);
+    }, STALLED_ANSWER_MILLISECONDS);
   };
   restartTimer();
   return {
@@ -231,13 +261,21 @@ const NETWORK_ERROR_REASONS: readonly (readonly [codePattern: RegExp, reason: st
   [/ERR_INVALID_URL|ERR_UNKNOWN_URL_SCHEME/, "This is not a web address."],
 ];
 
-/** Turns whatever a request threw into a failure with a plain reason (or into a stop on request). */
+/**
+ * Turns whatever a request threw into a failure with a plain reason. It is a stop on request only when
+ * the caller's own signal stopped it: any other stop is a failure.
+ */
 function toPlainFailure(error: unknown, url: string, signal: AbortSignal | undefined): Error {
   if (error instanceof PlainFailure || error instanceof StoppedOnRequest) {
     return error;
   }
-  if (signal?.aborted || isStoppedOnRequest(error)) {
+  if (signal?.aborted) {
     return new StoppedOnRequest();
+  }
+  if (isStoppedOnRequest(error)) {
+    return new PlainFailure(`The connection to ${describeHost(url)} was cut off.`, {
+      cause: error,
+    });
   }
   const message = error instanceof Error ? error.message : String(error);
   const knownReason = NETWORK_ERROR_REASONS.find(([codePattern]) => codePattern.test(message));

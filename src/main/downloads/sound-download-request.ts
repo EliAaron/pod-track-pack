@@ -13,8 +13,6 @@ export interface SoundDownloadRequest {
   episode: ListedEpisode;
   /** The album (and artist) the file is tagged with, and the name of its folder. */
   albumName: string;
-  /** True puts the date before the tagged title, e.g. "19.12 Morning briefing". */
-  isDatePutBeforeTitle: boolean;
   /** The picture a small copy of which goes into the file's tags; null for none. */
   pictureUrl: string | null;
 }

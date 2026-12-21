@@ -1,94 +1,103 @@
 import { describe, expect, it } from "vitest";
-import { createAlbumFolderName, createEpisodeFileName } from "./episode-file-name";
+import { createAlbumFolderName, createEpisodeName } from "./episode-file-name";
 import type { LocalDay } from "./local-day";
 
 const DAY: LocalDay = { year: 2026, month: 12, day: 19 };
 
-describe("createEpisodeFileName", () => {
-  it("names a file by the day it came out and its title", () => {
-    expect(createEpisodeFileName("Morning briefing", DAY)).toBe("2026-12-19 Morning briefing.mp3");
+describe("createEpisodeName", () => {
+  it("names an episode by the day and month it came out and its title", () => {
+    expect(createEpisodeName("Morning briefing", DAY, "dayAndMonth")).toBe(
+      "19.12 Morning briefing",
+    );
   });
 
-  it("writes one-digit months and days with two digits, so names sort by time", () => {
-    expect(createEpisodeFileName("Title", { year: 2026, month: 1, day: 5 })).toBe(
-      "2026-01-05 Title.mp3",
+  it("writes the full date or none, as the date style says", () => {
+    expect(createEpisodeName("Morning briefing", DAY, "fullDate")).toBe(
+      "2026-12-19 Morning briefing",
     );
+    expect(createEpisodeName("Morning briefing", DAY, "none")).toBe("Morning briefing");
+  });
+
+  it("writes one-digit months and days with two digits", () => {
+    const day = { year: 2026, month: 1, day: 5 };
+    expect(createEpisodeName("Title", day, "dayAndMonth")).toBe("05.01 Title");
+    expect(createEpisodeName("Title", day, "fullDate")).toBe("2026-01-05 Title");
   });
 
   it("uses the title alone when the day is not known", () => {
-    expect(createEpisodeFileName("Morning briefing", null)).toBe("Morning briefing.mp3");
+    expect(createEpisodeName("Morning briefing", null, "dayAndMonth")).toBe("Morning briefing");
   });
 
   it("keeps Hebrew as it is", () => {
-    expect(createEpisodeFileName("הם יגלו שיש גבול. משמורת משותפת 59 עם עירית לינור", DAY)).toBe(
-      "2026-12-19 הם יגלו שיש גבול. משמורת משותפת 59 עם עירית לינור.mp3",
-    );
+    expect(
+      createEpisodeName("הם יגלו שיש גבול. משמורת משותפת 59 עם עירית לינור", DAY, "dayAndMonth"),
+    ).toBe("19.12 הם יגלו שיש גבול. משמורת משותפת 59 עם עירית לינור");
   });
 
   it("replaces the characters Windows doesn't allow", () => {
     expect(
-      createEpisodeFileName(
+      createEpisodeName(
         'Ep. 2570 - "Epstein" Fallout: It\'s <Only> Getting/Worse\\Now?*|',
         DAY,
+        "dayAndMonth",
       ),
-    ).toBe("2026-12-19 Ep. 2570 - 'Epstein' Fallout It's Only Getting Worse Now.mp3");
+    ).toBe("19.12 Ep. 2570 - 'Epstein' Fallout It's Only Getting Worse Now");
   });
 
   it("removes control characters, direction marks, and line breaks", () => {
-    expect(createEpisodeFileName("גדי טאוב\u200f:\u0007 שומר\nסף\u202c", DAY)).toBe(
-      "2026-12-19 גדי טאוב שומר סף.mp3",
+    expect(createEpisodeName("גדי טאוב\u200f:\u0007 שומר\nסף\u202c", DAY, "dayAndMonth")).toBe(
+      "19.12 גדי טאוב שומר סף",
     );
   });
 
   it("removes dots and spaces from the end of the name", () => {
-    expect(createEpisodeFileName("What now... ", DAY)).toBe("2026-12-19 What now.mp3");
+    expect(createEpisodeName("What now... ", DAY, "dayAndMonth")).toBe("19.12 What now");
   });
 
   it("shortens a long title at the end of a word", () => {
     const longTitle = Array.from({ length: 40 }, (_, index) => `word${index}`).join(" ");
-    const fileName = createEpisodeFileName(longTitle, DAY);
-    expect(fileName.length).toBeLessThanOrEqual(120);
-    expect(fileName.length).toBeGreaterThan(100);
-    expect(fileName.startsWith("2026-12-19 word0 word1 ")).toBe(true);
-    expect(fileName).toMatch(/ word\d+\.mp3$/);
-    expect(longTitle).toContain(fileName.slice("2026-12-19 ".length, -".mp3".length));
+    const name = createEpisodeName(longTitle, DAY, "dayAndMonth");
+    expect(name.length).toBeLessThanOrEqual(116);
+    expect(name.length).toBeGreaterThan(100);
+    expect(name.startsWith("19.12 word0 word1 ")).toBe(true);
+    expect(name).toMatch(/ word\d+$/);
+    expect(longTitle).toContain(name.slice("19.12 ".length));
   });
 
   it("keeps a whole last word that ends exactly at the limit", () => {
     // 11 characters of date and space, then words that fill the name up to its limit of 116
     const title = `${"a".repeat(50)} ${"b".repeat(54)} cut`;
-    expect(createEpisodeFileName(title, DAY)).toBe(
-      `2026-12-19 ${"a".repeat(50)} ${"b".repeat(54)}.mp3`,
+    expect(createEpisodeName(title, DAY, "fullDate")).toBe(
+      `2026-12-19 ${"a".repeat(50)} ${"b".repeat(54)}`,
     );
   });
 
   it("cuts one very long word at the limit", () => {
-    const fileName = createEpisodeFileName("x".repeat(300), null);
-    expect(fileName).toBe(`${"x".repeat(116)}.mp3`);
+    expect(createEpisodeName("x".repeat(300), null, "dayAndMonth")).toBe("x".repeat(116));
   });
 
   it("never cuts through the middle of a two-unit character", () => {
-    const fileName = createEpisodeFileName(`${"x".repeat(115)}😀😀`, null);
-    expect(fileName).toBe(`${"x".repeat(115)}.mp3`);
+    expect(createEpisodeName(`${"x".repeat(115)}😀😀`, null, "dayAndMonth")).toBe("x".repeat(115));
   });
 
   it("doesn't leave a separator at the end of a shortened name", () => {
     const title = `${"a".repeat(100)} - ${"b".repeat(40)}`;
-    expect(createEpisodeFileName(title, null)).toBe(`${"a".repeat(100)}.mp3`);
+    expect(createEpisodeName(title, null, "dayAndMonth")).toBe("a".repeat(100));
   });
 
   it("avoids the names Windows keeps for devices", () => {
-    expect(createEpisodeFileName("NUL", null)).toBe("_NUL.mp3");
-    expect(createEpisodeFileName("con.fig", null)).toBe("_con.fig.mp3");
-    expect(createEpisodeFileName("COM1", null)).toBe("_COM1.mp3");
-    expect(createEpisodeFileName("Console", null)).toBe("Console.mp3");
-    expect(createEpisodeFileName("NUL", DAY)).toBe("2026-12-19 NUL.mp3");
+    expect(createEpisodeName("NUL", null, "dayAndMonth")).toBe("_NUL");
+    expect(createEpisodeName("con.fig", null, "dayAndMonth")).toBe("_con.fig");
+    expect(createEpisodeName("COM1", null, "dayAndMonth")).toBe("_COM1");
+    expect(createEpisodeName("Console", null, "dayAndMonth")).toBe("Console");
+    expect(createEpisodeName("NUL", DAY, "dayAndMonth")).toBe("19.12 NUL");
   });
 
   it("falls back to a general name when nothing of the title can be kept", () => {
-    expect(createEpisodeFileName("???", null)).toBe("Episode.mp3");
-    expect(createEpisodeFileName("", null)).toBe("Episode.mp3");
-    expect(createEpisodeFileName("???", DAY)).toBe("2026-12-19.mp3");
+    expect(createEpisodeName("???", null, "dayAndMonth")).toBe("Episode");
+    expect(createEpisodeName("", null, "dayAndMonth")).toBe("Episode");
+    expect(createEpisodeName("???", DAY, "dayAndMonth")).toBe("19.12");
+    expect(createEpisodeName("???", DAY, "none")).toBe("Episode");
   });
 });
 

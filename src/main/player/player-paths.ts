@@ -52,6 +52,16 @@ export function resolveInsideFolder(folderPath: string, relativePath: string): s
   return isBelowFolder(folderPath, resolvedPath) ? resolvedPath : null;
 }
 
+/** Splits a path below the player's folder into its parts (Windows writes "\", "/" is taken too). */
+export function splitRelativePath(relativePath: string): string[] {
+  return relativePath.split(/[\\/]/).filter((part) => part !== "");
+}
+
+/** Returns true when two names (or paths) are the same to Windows, which doesn't tell letter case apart. */
+export function isSameName(first: string, second: string): boolean {
+  return first.normalize("NFC").toLowerCase() === second.normalize("NFC").toLowerCase();
+}
+
 /** Returns true when two folders are different ones and neither lies inside the other. */
 export function areFoldersApart(firstFolderPath: string, secondFolderPath: string): boolean {
   const isSameFolder = win32.relative(firstFolderPath, secondFolderPath) === "";

@@ -41,8 +41,9 @@ export interface PlayerApi {
   deleteFiles(relativePaths: string[]): Promise<Outcome<void>>;
 
   /**
-   * Moves each file that lies outside its album's folder into it (see `PlayerFile.isMisplaced`), so the
-   * folders match the album tags. Fails with a plain reason when some couldn't be moved.
+   * Makes the planned changes of the player's files (see `PlayerFile.plannedChanges`), so its folders and
+   * file names match the files' tags as the organizing settings say. How far it is shows in the status.
+   * Fails with a plain reason when some files couldn't be changed.
    */
   organizeFiles(): Promise<Outcome<void>>;
 }

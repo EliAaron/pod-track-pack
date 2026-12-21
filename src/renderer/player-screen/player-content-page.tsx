@@ -15,15 +15,16 @@ import { useTickedPlayerFiles } from "./use-ticked-player-files";
 
 /**
  * The Player screen while the player is plugged in: where it is and its room, what is on it by album, and
- * the buttons that move files into their album's folders, delete the ticked files, and send the waiting
- * ones.
+ * the buttons that organize the files (so folders and file names match the tags), delete the ticked
+ * files, and send the waiting ones.
  */
 export function PlayerContentPage() {
   const { albums, reloadAlbums } = usePlayerAlbums();
   const ticks = useTickedPlayerFiles(albums);
   const deletion = useFileDeletion(reloadAlbums);
   const organizing = useFileOrganizing(reloadAlbums);
-  const misplacedCount = countMisplacedFiles(albums);
+  const organizingProgress = usePlayerStatus((status) => status.organizing);
+  const isSending = usePlayerStatus((status) => status.sending !== null);
 
   const deleteTickedFiles = () => {
     const relativePaths = ticks.tickedFiles.map((file) => file.relativePath);
@@ -39,13 +40,15 @@ export function PlayerContentPage() {
       actions={
         <>
           <OrganizeFilesButton
-            misplacedCount={misplacedCount}
+            fileCount={countFilesToOrganize(albums)}
             isOrganizing={organizing.isOrganizing}
+            progress={organizingProgress}
+            isBlocked={isSending}
             onOrganize={() => void organizing.organizeFiles()}
           />
           <DeleteFilesButton
             files={ticks.tickedFiles}
-            isDeleting={deletion.isDeleting}
+            isBlocked={deletion.isDeleting || organizing.isOrganizing}
             onDelete={deleteTickedFiles}
           />
           <SendToPlayerButton size="sm" />
@@ -62,10 +65,10 @@ export function PlayerContentPage() {
   );
 }
 
-/** Returns how many files on the player lie outside their album's folder. */
-function countMisplacedFiles(albums: readonly PlayerAlbum[] | null): number {
+/** Returns how many files on the player Organize changes. */
+function countFilesToOrganize(albums: readonly PlayerAlbum[] | null): number {
   return (albums ?? []).reduce(
-    (count, album) => count + album.files.filter((file) => file.isMisplaced).length,
+    (count, album) => count + album.files.filter((file) => file.plannedChanges !== null).length,
     0,
   );
 }

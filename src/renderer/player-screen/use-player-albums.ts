@@ -13,12 +13,13 @@ interface PlayerAlbumsReading {
 
 /**
  * Returns what is in the player's folder, by album. It is read again whenever it may have changed: after
- * a sending, with each file a sending in progress has copied, after a deletion, and when the player is
- * plugged in.
+ * a sending, with each file a sending or an organizing in progress is done with, after a deletion, when
+ * the player is plugged in, and when the rules of organizing change.
  */
 export function usePlayerAlbums(): PlayerAlbumsReading {
   const contentRevision = usePlayerStatus((status) => status.contentRevision);
   const sentCount = usePlayerStatus((status) => status.sending?.sentCount ?? 0);
+  const organizedCount = usePlayerStatus((status) => status.organizing?.organizedCount ?? 0);
   const [albums, setAlbums] = useState<PlayerAlbum[] | null>(null);
   const startedReadingCountRef = useRef(0);
   const shownReadingNumberRef = useRef(0);
@@ -38,7 +39,7 @@ export function usePlayerAlbums(): PlayerAlbumsReading {
     reloadAlbums().catch((error: unknown) =>
       console.error("Could not read what is on the player.", error),
     );
-  }, [reloadAlbums, contentRevision, sentCount]);
+  }, [reloadAlbums, contentRevision, sentCount, organizedCount]);
 
   return { albums, reloadAlbums };
 }

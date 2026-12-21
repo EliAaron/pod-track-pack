@@ -12,7 +12,7 @@ interface ChannelDraftProps {
 
 /**
  * The channel's own settings in the channel editor: name, album, how long its episodes stay worth
- * hearing, the length filter, and its two options.
+ * hearing, the length filter, and whether its new episodes are downloaded without being asked.
  */
 export function ChannelSettingsFields({ draft }: ChannelDraftProps) {
   const { channel, changeChannel } = draft;
@@ -49,7 +49,7 @@ export function ChannelSettingsFields({ draft }: ChannelDraftProps) {
         />
       </LabeledField>
       <LengthFilterFields draft={draft} />
-      <ChannelOptionSwitches draft={draft} />
+      <AutomaticDownloadSwitch draft={draft} />
     </div>
   );
 }
@@ -66,8 +66,8 @@ function LengthFilterFields({ draft }: ChannelDraftProps) {
   );
 }
 
-/** The channel's two options, each a switch. */
-function ChannelOptionSwitches({ draft }: ChannelDraftProps) {
+/** The switch that has the channel's new episodes downloaded without being asked. */
+function AutomaticDownloadSwitch({ draft }: ChannelDraftProps) {
   const { channel, changeChannel } = draft;
   return (
     <div className="flex flex-col gap-3 sm:col-span-2">
@@ -76,12 +76,6 @@ function ChannelOptionSwitches({ draft }: ChannelDraftProps) {
         isOn={channel.isDownloadedAutomatically}
         onChange={(isDownloadedAutomatically) => changeChannel({ isDownloadedAutomatically })}
         tooltip="After every check, the channel's new episodes are downloaded by themselves."
-      />
-      <SettingSwitch
-        label="Put the date before the title"
-        isOn={channel.isDatePutBeforeTitle}
-        onChange={(isDatePutBeforeTitle) => changeChannel({ isDatePutBeforeTitle })}
-        tooltip={'The tagged title starts with the day, e.g. "19.12 Morning briefing".'}
       />
     </div>
   );

@@ -10,7 +10,6 @@ export function createNewChannel(): Channel {
     minimumLengthMinutes: null,
     maximumLengthMinutes: null,
     isDownloadedAutomatically: false,
-    isDatePutBeforeTitle: false,
     addedAt: new Date().toISOString(),
     sources: [],
   };

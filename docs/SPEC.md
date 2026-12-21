@@ -11,7 +11,6 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
   - a **length** filter: at least and at most a number of minutes, for episodes from any of its sources. An episode whose source states no length is not held back by it: it shows, marked "length unknown"
   - one or more **sources**, in an order the user sets
   - **automatic download** (off unless switched on): its new episodes are downloaded without being asked, e.g. for news
-  - **date before the title** (off unless switched on): the tagged title starts with the date ("19.12 Morning briefing"), so the player's list shows which day an episode is from
 - A **source** is one place that episodes come from. It is added by pasting its link, and the app recognizes its kind:
   - a YouTube channel or playlist
   - a Podcast Addict show
@@ -42,19 +41,19 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - The Channels screen lists the channels, each with its picture and its number of new episodes. Choosing one shows its page, with the channels down its left side (their pictures, names, and numbers of new episodes) to go from one to another. The page shows everything on the channel that passes the filters, newest first, each marked new, downloaded, hidden, or older; earlier episodes load as the list is scrolled.
 - Any episode can be downloaded from here, whatever its mark.
 - The list can be narrowed to one mark, e.g. only what was downloaded.
-- The channel is edited here: name, tag name, relevance, length filter, its two options, sources, their order, and their title filters. A channel or a source can be removed; what was downloaded from it stays remembered.
+- The channel is edited here: name, tag name, relevance, length filter, automatic download, sources, their order, and their title filters. A channel or a source can be removed; what was downloaded from it stays remembered.
 
 ## 6. Downloading
-- Downloads run in the background, a few at a time, while the app stays usable. Each shows its progress, in fetching and in converting, and so do all together; any can be cancelled. A failed one shows a plain reason and a Try again button, and the others go on.
-- Every file ends up an MP3. A podcast's own MP3 is kept as it is (no loss of quality) unless it is above the **highest quality** (a setting, 128 kbps unless changed, or no limit): then it is made smaller to that quality. YouTube sound and other formats are converted, at a quality chosen in Settings (the default suits speech and keeps files small), never above the highest quality.
+- Downloads run in the background, a few at a time, while the app stays usable. Each shows its progress, in fetching and in converting, and so do all together; any can be cancelled. Only Cancel stops a download: a slow one goes on as long as its file keeps arriving. A failed one (e.g. its connection was cut off, or nothing arrived for a minute) shows a plain reason and a Try again button, and the others go on.
+- Every file ends up an MP3. A podcast's own MP3 is kept as it is (no loss of quality) unless it is above the **highest quality** (a setting, 128 kbps unless changed, or no limit): then it is made smaller to that quality. YouTube sound and other formats are converted, at a quality chosen in Settings (128 kbps stereo unless changed), never above the highest quality.
 - The tags are written fresh, the same way whatever the source, replacing any the file came with:
   - Album and Artist: the channel's tag name
-  - Title: the episode's title
+  - Title: the episode's name, the same as its file's (below), so the player shows what the file is called
   - Date: when it came out
   - Genre: Podcast
   - Picture: a small copy of the channel's picture
 - **Even loudness** (a setting, off unless switched on): episodes are brought to the same loudness, so the volume needs no changing between shows. Each file is measured first (about half a minute for an hour of sound). A file that is converted anyway gets the change as it is converted; a podcast's MP3 that is kept has its volume changed in steps of 1.5 dB without converting it, so it loses no quality. A file is never made so loud that its peaks are cut off.
-- Files are named by date and title, in a folder named after the tag name.
+- **Names:** an episode is named by the day it came out and its title, e.g. "07.12 Morning briefing", and its file is that name (".mp3" added) in a folder named after the tag name. The date's form is a setting: day and month (unless changed), the full date ("2026-12-07"), which keeps names in date order across months, or no date. Characters Windows doesn't allow in file names are left out of both.
 - On the player, an album's episodes are in the order they came out.
 
 ## 7. Single link
@@ -68,7 +67,13 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - Finished downloads wait in a folder on the computer. **Send to player** copies what is waiting into the player's folder, then removes the computer's copies (a setting). A copy is removed from the computer only after its copy on the player was checked. Sending is the user's choice: files are sent when the user presses Send. A setting, off by default, sends finished downloads by themselves while the player is plugged in, as long as everything waiting fits.
 - A strip along the bottom of the window shows the downloads in progress and the player: plugged in or not, its free space, and how many files wait. The app warns before sending more than fits.
 - The **Player screen** lists the sound files in the player's folder (not its hidden or system files), by album, with sizes. The album is the one in a file's tags, as the player itself groups them; a file without one shows under its folder's name. Each album can be collapsed, and an album that is a channel's tag name shows the channel's picture. Ticked files are deleted from the player after a confirmation.
-- **Folders match albums:** sending puts each file in the folder named after its album. **Organize** on the Player screen moves the files that are elsewhere (e.g. loose in the Podcasts folder) into their album's folder; a file without an album tag stays where it is.
+- **Folders match albums:** sending puts each file in the folder named after its album.
+- **Organize** on the Player screen brings the files in line with its rules, set in Settings. Each file it would change is marked beforehand with what it would do:
+  - a file whose folder and album differ (e.g. loose in the Podcasts folder) is moved into its album's folder, unless the rule says to tag it with its folder's name, or to leave it
+  - a file without an album, in a folder, is tagged with the folder's name (a switch, on unless switched off); one directly in the player's folder stays where it is
+  - a file whose title and name differ gets its name as title, unless the rule says to rename the file to its title, or to leave it
+  - a file without a title gets its name as title (a switch, off unless switched on)
+- Only MP3 files' tags are changed. Changing them writes the file again, which takes about as long as sending it. Organize and sending wait for each other.
 - The app doesn't track what was heard on the player.
 
 ## 9. Limits
@@ -83,7 +88,7 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 ## 10. Platform and look
 - A Windows desktop app on the same platform as Breather (Electron, React, TypeScript), with Breather's look: dark, simple, the same tables, lists, and settings pages.
 - Screens, as tabs in one window: What's new, Channels, Single link, Downloads, Player, Settings.
-- Settings, in categories down the screen's left side as in Breather (Downloads, Player, Checking, Helper programs, Backup, About): the folder downloads wait in, the videos folder, the player's folder, the highest quality, the quality of converted sound, even loudness, how many downloads run at a time, checking at start, and the two sending choices (8).
+- Settings, in categories down the screen's left side as in Breather (Downloads, Player, Checking, Helper programs, Backup, About): the folder downloads wait in, the videos folder, the player's folder, the highest quality, the quality of converted sound, even loudness, the date's form in names, how many downloads run at a time, checking at start, the two sending choices, and Organize's rules (8).
 - **Backup** (in Settings): the channels and the list of what was downloaded or hidden can be saved to a file and brought back. Bringing it back replaces the channels and adds to what is remembered. The settings are not part of it.
 - The app includes everything it needs; nothing else has to be installed.
 - **The installed app updates itself,** as Breather does: it looks for a newer version, downloads it in the background, and installs it when the app is closed, or at once on "Restart now". Settings shows the version in use and when a newer one is ready.
