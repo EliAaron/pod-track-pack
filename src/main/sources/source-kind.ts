@@ -1,7 +1,7 @@
 import type { Source } from "@shared/channels/channel";
 import type { ListedEpisode } from "@shared/sources/listed-episode";
 import type { SourceKindId } from "@shared/sources/source-kinds";
-import type { VideoQuality } from "@shared/single-link/linked-item";
+import type { AudioFormat, VideoQuality } from "@shared/single-link/linked-item";
 import type { DownloadProgress } from "../network/web-requests";
 
 /** A link that a kind of source has recognized as its own. */
@@ -63,6 +63,11 @@ export interface EpisodeListRequest {
 /** A request for an episode's sound. */
 export interface SoundFetchRequest {
   episode: ListedEpisode;
+  /**
+   * The id of one of the item's `audioFormats`, for a sound kept as it is (a container that needs it is
+   * repaired); none for the kind's best sound, which is converted afterwards.
+   */
+  audioFormatId?: string;
   /** An existing, empty folder for the fetched file (the kind names the file). */
   targetFolderPath: string;
   onProgress: (progress: DownloadProgress) => void;
@@ -101,6 +106,8 @@ export interface LinkedItemDescription {
   pictureUrl: string | null;
   /** The qualities it can be saved in as a video file; empty for sound alone. */
   videoQualities: VideoQuality[];
+  /** Its source's own sound streams, which can be saved as they are, the best first. */
+  audioFormats: AudioFormat[];
 }
 
 /** A request for a video file. */
@@ -111,6 +118,11 @@ export interface VideoFetchRequest {
   /** An existing, empty folder for the fetched file (the kind names the file). */
   targetFolderPath: string;
   onProgress: (progress: DownloadProgress) => void;
+  /**
+   * Called as a video fetched as a picture and a sound has them joined into one file: first with null,
+   * as the joining begins, then with how far it is (0 to 1). Not called for a video fetched as one file.
+   */
+  onJoining?: (joinedFraction: number | null) => void;
   signal: AbortSignal;
 }
 

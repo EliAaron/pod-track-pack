@@ -1,3 +1,4 @@
+import { FileGrowthWatcher } from "../../files/file-growth-watcher";
 import { PlainFailure } from "../../failures/plain-failure";
 import { NETWORK_FILTER_BLOCK_REASON } from "../../network/network-filter-block";
 import { fetchWebText } from "../../network/web-requests";
@@ -12,12 +13,13 @@ import {
   createVideoDescriptionArguments,
   createVideoFetchArguments,
 } from "./yt-dlp-arguments";
-import { FetchOutputReader, type FetchedFile } from "./yt-dlp-fetch-output";
+import { FetchOutputReader, type FetchedFile, type JoiningFiles } from "./yt-dlp-fetch-output";
 import {
   done,
   failed,
   failedToRead,
   runWithRecovery,
+  type RunAttempt,
   type RunSubject,
 } from "./yt-dlp-run-recovery";
 import type { YtDlpRunner } from "./yt-dlp-runner";
@@ -34,15 +36,16 @@ export class YoutubeVideos {
 
   /** Describes one video. Fails plainly for a broadcast that is not ready to be heard. */
   async describe(videoId: string, signal: AbortSignal): Promise<VideoFacts> {
-    const pageArguments = await fetchVideoPageArguments(videoId, signal);
+    const visitorData = await fetchVideoVisitorData(videoId, signal);
     const facts = await runWithRecovery(
-      async () => {
+      async (attempt) => {
         const run = await this.runner.run({
           runArguments: [
-            ...pageArguments,
+            ...createPageArguments(visitorData, attempt),
             ...createVideoDescriptionArguments(createVideoPageLink(videoId)),
           ],
           signal,
+          isSignedIn: attempt.isSignedIn,
         });
         if (run.exitCode !== 0) {
           return failed(run);
@@ -61,52 +64,79 @@ export class YoutubeVideos {
   }
 
   /**
-   * Fetches a video's sound as YouTube has it, into a file in the request's folder, telling which file it
-   * arrives in.
+   * Fetches a video's sound as YouTube has it (its best, or the stream the request names), into a file in
+   * the request's folder, telling which file it arrives in.
    */
   async fetchSound(request: SoundFetchRequest): Promise<FetchedSound> {
     const videoId = request.episode.id;
+    const keptFormat =
+      request.audioFormatId === undefined
+        ? null
+        : {
+            formatId: request.audioFormatId,
+            ffmpegPath: await this.runner.getFfmpegPath(request.signal),
+          };
     const fetchedFile = await this.fetchFile(
       videoId,
-      createSoundFetchArguments(createVideoPageLink(videoId), request.targetFolderPath),
+      createSoundFetchArguments(createVideoPageLink(videoId), request.targetFolderPath, keptFormat),
       request,
     );
     return { filePath: fetchedFile.filePath, isMp3: false, publishedAt: fetchedFile.publishedAt };
   }
 
-  /** Fetches a video at the height the request's quality names, as an MP4 file in the request's folder. */
+  /**
+   * Fetches a video at the height the request's quality names, as an MP4 file in the request's folder;
+   * where its picture and sound come apart, tells how far their joining is by how the joined file grows.
+   */
   async fetchVideo(request: VideoFetchRequest): Promise<{ filePath: string }> {
     const heightPixels = Number(request.qualityId);
     if (!Number.isInteger(heightPixels) || heightPixels <= 0) {
       throw new PlainFailure("This video quality is not one of the video's.");
     }
     const videoId = request.episode.id;
-    const fetchedFile = await this.fetchFile(
-      videoId,
-      createVideoFetchArguments(
-        createVideoPageLink(videoId),
-        heightPixels,
-        request.targetFolderPath,
-        await this.runner.getFfmpegPath(request.signal),
-      ),
-      request,
-    );
-    return { filePath: fetchedFile.filePath };
+    const joiningWatcher = new FileGrowthWatcher();
+    const onJoining = (joining: JoiningFiles) => {
+      request.onJoining?.(null);
+      joiningWatcher.start(joining.unfinishedFilePath, joining.fetchedBytes, (fraction) =>
+        request.onJoining?.(fraction),
+      );
+    };
+    try {
+      const fetchedFile = await this.fetchFile(
+        videoId,
+        createVideoFetchArguments(
+          createVideoPageLink(videoId),
+          heightPixels,
+          request.targetFolderPath,
+          await this.runner.getFfmpegPath(request.signal),
+        ),
+        { ...request, onJoining },
+      );
+      return { filePath: fetchedFile.filePath };
+    } finally {
+      joiningWatcher.stop();
+    }
   }
 
   /** Runs a fetch, passing on how far it is, and returns the file it ended with. */
   private async fetchFile(
     videoId: string,
     fetchArguments: readonly string[],
-    request: Pick<SoundFetchRequest, "onProgress" | "onArriving" | "signal">,
+    request: Pick<SoundFetchRequest, "onProgress" | "onArriving" | "signal"> & {
+      onJoining?: (joining: JoiningFiles) => void;
+    },
   ): Promise<FetchedFile> {
-    const pageArguments = await fetchVideoPageArguments(videoId, request.signal);
+    const visitorData = await fetchVideoVisitorData(videoId, request.signal);
     return runWithRecovery(
-      async () => {
-        const outputReader = new FetchOutputReader(request.onArriving);
+      async (attempt) => {
+        const outputReader = new FetchOutputReader({
+          onArriving: request.onArriving,
+          onJoining: request.onJoining,
+        });
         const run = await this.runner.run({
-          runArguments: [...pageArguments, ...fetchArguments],
+          runArguments: [...createPageArguments(visitorData, attempt), ...fetchArguments],
           signal: request.signal,
+          isSignedIn: attempt.isSignedIn,
           isStandardOutputKept: false,
           onStandardOutputLine: (line) => {
             const progress = outputReader.readLine(line);
@@ -133,21 +163,27 @@ export class YoutubeVideos {
 }
 
 /**
- * Fetches a video's page and returns what tells yt-dlp to use it (see `createFetchedPageArguments`); none
- * when the page carries no visitor token, so yt-dlp asks for the page itself. Fails plainly when the
- * network filter blocks the page.
+ * Fetches a video's page and returns the visitor token it carries (see `createFetchedPageArguments`);
+ * null when it carries none. Fails plainly when the network filter blocks the page.
  */
-async function fetchVideoPageArguments(videoId: string, signal: AbortSignal): Promise<string[]> {
+async function fetchVideoVisitorData(videoId: string, signal: AbortSignal): Promise<string | null> {
   try {
     const page = await fetchWebText(createVideoPageLink(videoId), { signal });
-    const visitorData = readVisitorData(page.text);
-    return visitorData === null ? [] : createFetchedPageArguments(visitorData);
+    return readVisitorData(page.text);
   } catch (error) {
     if (error instanceof PlainFailure && error.message === NETWORK_FILTER_BLOCK_REASON) {
       throw new PlainFailure("The network filter blocked this video.", { cause: error });
     }
     throw error;
   }
+}
+
+/**
+ * Returns what tells yt-dlp to use the page the app fetched (see `createFetchedPageArguments`); none
+ * where the page carried no visitor token, so yt-dlp asks for the page itself.
+ */
+function createPageArguments(visitorData: string | null, attempt: RunAttempt): string[] {
+  return visitorData === null ? [] : createFetchedPageArguments(visitorData, attempt.isSignedIn);
 }
 
 function toRunSubject(videoId: string): RunSubject {

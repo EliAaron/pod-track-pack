@@ -41,10 +41,13 @@ describe("readDownloadDoneFraction", () => {
     expect(readDownloadDoneFraction(sound({ fetchedFraction: null }))).toBeNull();
   });
 
-  it("counts a video's fetching as all of it", () => {
+  it("counts a video's fetching as nine tenths and the joining of its picture and sound as the rest", () => {
     const video = sound({ form: "video", fetchedFraction: 0.6 });
-    expect(readDownloadDoneFraction(video)).toBe(0.6);
-    expect(readDownloadDoneFraction({ ...video, state: "converting" })).toBe(1);
+    expect(readDownloadDoneFraction(video)).toBeCloseTo(0.54);
+    expect(readDownloadDoneFraction({ ...video, state: "converting" })).toBeCloseTo(0.9);
+    expect(
+      readDownloadDoneFraction({ ...video, state: "converting", convertedFraction: 0.5 }),
+    ).toBeCloseTo(0.95);
   });
 
   it("starts at nothing, ends at all, and tells nothing of a download that ended without its file", () => {
@@ -52,5 +55,6 @@ describe("readDownloadDoneFraction", () => {
     expect(readDownloadDoneFraction(sound({ state: "finished", fetchedFraction: 1 }))).toBe(1);
     expect(readDownloadDoneFraction(sound({ state: "failed", fetchedFraction: 0.5 }))).toBeNull();
     expect(readDownloadDoneFraction(sound({ state: "cancelled" }))).toBeNull();
+    expect(readDownloadDoneFraction(sound({ state: "held" }))).toBeNull();
   });
 });

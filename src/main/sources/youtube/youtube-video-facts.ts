@@ -1,6 +1,6 @@
 import type { EpisodeForm, ListedEpisode } from "@shared/sources/listed-episode";
 import { isPlainObject } from "@shared/json/plain-object";
-import type { VideoQuality } from "@shared/single-link/linked-item";
+import type { AudioFormat, VideoQuality } from "@shared/single-link/linked-item";
 import { readNumberField, readTextField, toIsoTime } from "./json-fields";
 import { isUnfinishedBroadcast } from "./youtube-entries";
 import { createVideoPageLink } from "./youtube-links";
@@ -18,6 +18,8 @@ export interface VideoFacts {
   isUnfinishedBroadcast: boolean;
   /** The qualities it can be saved in as an MP4 file, the best first. */
   videoQualities: VideoQuality[];
+  /** Its sound streams, which can be saved as they are, the best first. */
+  audioFormats: AudioFormat[];
 }
 
 /** Reads a video's description; null for one that can't be read. */
@@ -48,6 +50,7 @@ export function readVideoFacts(videoDescription: unknown): VideoFacts | null {
     pictureUrl: readTextField(video, "thumbnail"),
     isUnfinishedBroadcast: isUnfinishedBroadcast(video),
     videoQualities: readVideoQualities(video.formats, lengthSeconds),
+    audioFormats: readAudioFormats(video.formats, lengthSeconds),
   };
 }
 
@@ -63,12 +66,20 @@ function readVideoForm(video: Record<string, unknown>): EpisodeForm {
 
 /** One of the forms YouTube has a video in, as far as choosing a quality needs it. */
 interface MediaFormat {
+  /** yt-dlp's id of it, e.g. "251". */
+  id: string | null;
   /** The kind of file, e.g. "mp4". */
   extension: string | null;
   hasPicture: boolean;
   hasSound: boolean;
   /** True for a picture in H.264, which every player of MP4 files plays. */
   isH264: boolean;
+  /** The sound's codec as yt-dlp names it, e.g. "opus", "mp4a.40.2"; null without sound. */
+  soundCodec: string | null;
+  /** The sound's own bitrate; null where YouTube doesn't state it. */
+  soundBitrateKilobitsPerSecond: number | null;
+  /** The language of its sound, e.g. "en"; null where YouTube doesn't state it. */
+  soundLanguage: string | null;
   heightPixels: number | null;
   /** Null where YouTube doesn't state it. */
   sizeBytes: number | null;
@@ -79,11 +90,16 @@ function readMediaFormat(format: Record<string, unknown>): MediaFormat {
   const pictureCodec = readTextField(format, "vcodec");
   const soundCodec = readTextField(format, "acodec");
   const heightPixels = readNumberField(format, "height");
+  const hasSound = soundCodec !== null && soundCodec !== "none";
   return {
+    id: readTextField(format, "format_id"),
     extension: readTextField(format, "ext"),
     hasPicture: pictureCodec !== "none" && heightPixels !== null,
-    hasSound: soundCodec !== null && soundCodec !== "none",
+    hasSound,
     isH264: pictureCodec?.startsWith("avc1") ?? false,
+    soundCodec: hasSound ? soundCodec : null,
+    soundBitrateKilobitsPerSecond: readNumberField(format, "abr"),
+    soundLanguage: readTextField(format, "language"),
     heightPixels,
     sizeBytes: readNumberField(format, "filesize") ?? readNumberField(format, "filesize_approx"),
     bitrateKilobitsPerSecond: readNumberField(format, "tbr"),
@@ -138,6 +154,64 @@ function estimateVideoFileBytes(
   }
   const pictureBytes = estimateBestFormatBytes(chosenPictures, lengthSeconds);
   return pictureBytes === null ? null : pictureBytes + (soundBytes ?? 0);
+}
+
+/** The names the user knows sound codecs by, by the start of yt-dlp's name of them. */
+const SOUND_CODEC_NAMES: readonly (readonly [codecStart: string, name: string])[] = [
+  ["opus", "Opus"],
+  ["mp4a", "AAC"],
+  ["mp3", "MP3"],
+  ["vorbis", "Vorbis"],
+  ["flac", "FLAC"],
+  ["ac-3", "Dolby Digital"],
+  ["ec-3", "Dolby Digital Plus"],
+];
+
+/** What yt-dlp's id of a sound ends with where its loudness range is compressed (a copy of another). */
+const COMPRESSED_COPY_ID_END = "-drc";
+
+/**
+ * Returns a video's sound streams that can be saved as they are, the best first (by bitrate), each with
+ * the size its file is expected to have; copies whose loudness range is compressed are left out. Where
+ * the sound comes in more than one language, each names its own.
+ */
+function readAudioFormats(formats: unknown, lengthSeconds: number | null): AudioFormat[] {
+  const soundsAlone = (Array.isArray(formats) ? formats : [])
+    .filter(isPlainObject)
+    .map(readMediaFormat)
+    .filter(
+      (format) =>
+        format.hasSound &&
+        !format.hasPicture &&
+        format.id !== null &&
+        !format.id.endsWith(COMPRESSED_COPY_ID_END),
+    );
+  const languageCount = new Set(soundsAlone.map((format) => format.soundLanguage)).size;
+  return soundsAlone
+    .sort(
+      (first, second) =>
+        (second.soundBitrateKilobitsPerSecond ?? 0) - (first.soundBitrateKilobitsPerSecond ?? 0),
+    )
+    .map((format) => ({
+      id: format.id ?? "",
+      label: describeSoundFormat(format, languageCount > 1),
+      estimatedSizeBytes: estimateBestFormatBytes([format], lengthSeconds),
+    }));
+}
+
+/** Writes a sound stream as the user chooses it, e.g. "Opus, 135 kbps (WEBM)"; its language if asked. */
+function describeSoundFormat(format: MediaFormat, isLanguageNamed: boolean): string {
+  const codec = format.soundCodec ?? "";
+  const codecName =
+    SOUND_CODEC_NAMES.find(([codecStart]) => codec.startsWith(codecStart))?.[1] ?? codec;
+  const bitrate = format.soundBitrateKilobitsPerSecond;
+  const parts = [
+    codecName,
+    bitrate === null ? null : `${Math.round(bitrate)} kbps`,
+    isLanguageNamed && format.soundLanguage !== null ? format.soundLanguage : null,
+  ].filter((part) => part !== null && part !== "");
+  const extension = format.extension === null ? "" : ` (${format.extension.toUpperCase()})`;
+  return `${parts.join(", ")}${extension}`;
 }
 
 /** How many bytes a second one kilobit a second is. */

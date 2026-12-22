@@ -9,14 +9,19 @@ export function subscribeToDownloadsStatus(
   return getPreloadApi().downloads.subscribeToStatus(listener);
 }
 
-/** Cancels a download that is waiting or in progress. */
+/** Cancels a download that is waiting, in progress, or held. */
 export function cancelDownload(downloadId: string): Promise<void> {
   return getPreloadApi().downloads.cancelDownload(downloadId);
 }
 
-/** Runs a failed or cancelled download again. */
+/** Runs a failed, cancelled, or held download again. */
 export function retryDownload(downloadId: string): Promise<void> {
   return getPreloadApi().downloads.retryDownload(downloadId);
+}
+
+/** Runs every held download again now, without waiting for its time. */
+export function retryHeldDownloads(): Promise<void> {
+  return getPreloadApi().downloads.retryHeldDownloads();
 }
 
 /** Takes the finished, failed, and cancelled downloads off the list. */

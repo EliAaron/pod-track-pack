@@ -1,10 +1,14 @@
+import { extname } from "node:path";
 import type { ListedEpisode } from "@shared/sources/listed-episode";
 import type { VideoQuality } from "@shared/single-link/linked-item";
 import type { SourceKindId } from "@shared/sources/source-kinds";
 import { PlainFailure } from "../failures/plain-failure";
 import type { SourceKind } from "../sources/source-kind";
 import type { DownloadTask, DownloadTaskContext } from "./download-task";
-import { placeVideoFile } from "./video-file-placement";
+import { placeOwnFile } from "./own-file-placement";
+
+/** The extension a video file gets when the fetched file has none. */
+const DEFAULT_VIDEO_EXTENSION = ".mp4";
 
 /** Everything needed to save one video as a video file. */
 export interface VideoDownloadRequest {
@@ -28,7 +32,8 @@ export interface VideoDownloadDependencies {
 
 /**
  * Creates the download of one video as a video file: fetched through its kind of source in the chosen
- * quality, and put in the videos folder under its title. It is not sent to the player.
+ * quality (its picture and sound joined, where they come apart), and put in the videos folder under its
+ * title.
  */
 export function createVideoDownloadTask(
   request: VideoDownloadRequest,
@@ -41,10 +46,19 @@ export function createVideoDownloadTask(
       channelId: null,
       title: request.episode.title,
       albumName: "",
-      videoQualityLabel: request.quality.label,
+      qualityLabel: request.quality.label,
     },
     run: (context) => downloadVideo(request, dependencies, context),
   };
+}
+
+/** Shows the joining of the video's picture and sound as its second step, and how far it is. */
+function reportJoining(context: DownloadTaskContext, joinedFraction: number | null): void {
+  if (joinedFraction === null) {
+    context.reportConverting();
+  } else {
+    context.reportConversionProgress(joinedFraction);
+  }
 }
 
 /** Fetches the video file and puts it in the videos folder; returns its path there. */
@@ -62,12 +76,14 @@ async function downloadVideo(
     qualityId: request.quality.id,
     targetFolderPath: context.temporaryFolderPath,
     onProgress: context.reportFetchProgress,
+    onJoining: (joinedFraction) => reportJoining(context, joinedFraction),
     signal: context.signal,
   });
-  context.reportConverting();
-  return placeVideoFile(
-    fetchedVideo.filePath,
-    dependencies.getVideosFolderPath(),
-    request.episode.title,
-  );
+  return placeOwnFile(fetchedVideo.filePath, {
+    folderPath: dependencies.getVideosFolderPath(),
+    title: request.episode.title,
+    extension: extname(fetchedVideo.filePath) || DEFAULT_VIDEO_EXTENSION,
+    noun: "video",
+    fallbackName: "Video",
+  });
 }

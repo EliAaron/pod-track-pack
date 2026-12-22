@@ -13,6 +13,12 @@ export const FETCHED_LINE_MARK = "[fetched]";
 export const ARRIVING_LINE_MARK = "[arriving]";
 
 /**
+ * What yt-dlp's line about joining a video's picture and sound starts with, written once both are
+ * fetched (fetches of video only).
+ */
+export const JOINING_LINE_MARK = "[joining]";
+
+/**
  * What yt-dlp adds to a file's name while it writes it; it renames the file once it is complete (it is
  * not told otherwise, with `--no-part`).
  */
@@ -97,10 +103,25 @@ export function createListDescriptionArguments(
  * The arguments for a run about one video whose page the app fetched itself, as a browser does: yt-dlp
  * doesn't ask for the page again (it would ask in its own way, which this computer's network filter
  * blocks), and tells YouTube's player the visitor token the page carried, which YouTube wants before it
- * gives a video.
+ * gives a video. A run with the browser's sign-in leaves the token out: YouTube then knows the visitor
+ * by the sign-in, which a token of the page's own would clash with.
  */
-export function createFetchedPageArguments(visitorData: string): string[] {
-  return ["--extractor-args", `youtube:player_skip=webpage;visitor_data=${visitorData}`];
+export function createFetchedPageArguments(visitorData: string, isSignedIn: boolean): string[] {
+  const youtubeOptions = isSignedIn
+    ? "player_skip=webpage"
+    : `player_skip=webpage;visitor_data=${visitorData}`;
+  return ["--extractor-args", `youtube:${youtubeOptions}`];
+}
+
+/** The browser whose sign-in to YouTube a run may use. */
+const SIGN_IN_BROWSER = "firefox";
+
+/**
+ * The arguments that make a run use the sign-in to YouTube of the user's Firefox: yt-dlp reads Firefox's
+ * cookies and sends them with its requests, as Firefox would.
+ */
+export function createSignInArguments(): string[] {
+  return ["--cookies-from-browser", SIGN_IN_BROWSER];
 }
 
 /** Describes one video (its formats too) as one JSON value. */
@@ -108,19 +129,33 @@ export function createVideoDescriptionArguments(videoLink: string): string[] {
   return ["--no-playlist", "--dump-single-json", videoLink];
 }
 
+/** A sound stream to be fetched and kept as YouTube has it, rather than converted. */
+interface KeptSoundFormat {
+  /** yt-dlp's id of the stream, e.g. "251". */
+  formatId: string;
+  /** The ffmpeg with which yt-dlp repairs the file's container where YouTube's needs it. */
+  ffmpegPath: string;
+}
+
 /**
- * Fetches a video's best sound alone, as YouTube has it (the app converts it itself). A broadcast still
- * running is left alone. Before fetching, yt-dlp writes one more line, "[arriving]upload time|file path":
- * the file it is about to write (under `UNFINISHED_FILE_SUFFIX` until it is complete), so the sound can be
- * read as it arrives.
+ * Fetches a video's sound alone, as YouTube has it: its best sound, which the app converts itself, or the
+ * kept format's stream, its container repaired where it needs it. A broadcast still running is left
+ * alone. Before fetching, yt-dlp writes one more line, "[arriving]upload time|file path": the file it is
+ * about to write (under `UNFINISHED_FILE_SUFFIX` until it is complete), so the sound can be read as it
+ * arrives.
  */
-export function createSoundFetchArguments(videoLink: string, targetFolderPath: string): string[] {
+export function createSoundFetchArguments(
+  videoLink: string,
+  targetFolderPath: string,
+  keptFormat: KeptSoundFormat | null = null,
+): string[] {
+  const formatArguments =
+    keptFormat === null
+      ? // The file is converted afterwards anyway, so yt-dlp needn't repair its container (needs ffmpeg)
+        ["--format", "bestaudio/best", "--fixup", "never"]
+      : ["--format", keptFormat.formatId, "--ffmpeg-location", keptFormat.ffmpegPath];
   return [
-    "--format",
-    "bestaudio/best",
-    // The file is converted afterwards anyway, so yt-dlp needn't repair its container (which needs ffmpeg)
-    "--fixup",
-    "never",
+    ...formatArguments,
     "--print",
     `before_dl:${ARRIVING_LINE_MARK}%(timestamp)s${LINE_VALUE_SEPARATOR}%(filename)s`,
     ...createFetchArguments(videoLink, targetFolderPath),
@@ -129,7 +164,9 @@ export function createSoundFetchArguments(videoLink: string, targetFolderPath: s
 
 /**
  * Fetches a video at one height with its sound, joined by ffmpeg into one MP4 file. Picture in H.264 and
- * sound in AAC are preferred, which every player of MP4 files plays.
+ * sound in AAC are preferred, which every player of MP4 files plays. Once both are fetched, yt-dlp writes
+ * one more line, "[joining]picture's format id|file path": the file they are joined into, the id empty
+ * where the video came as one file and nothing is joined.
  */
 export function createVideoFetchArguments(
   videoLink: string,
@@ -149,6 +186,12 @@ export function createVideoFetchArguments(
     ].join("/"),
     "--merge-output-format",
     "mp4",
+    // Joins without moving the file's index to its start afterwards, a second pass over the whole file
+    // as long as the joining itself; a player on the computer finds the index at the end alike
+    "--postprocessor-args",
+    "Merger+ffmpeg_o:-movflags -faststart",
+    "--print",
+    `post_process:${JOINING_LINE_MARK}%(requested_formats.0.format_id|)s${LINE_VALUE_SEPARATOR}%(filepath)s`,
     "--ffmpeg-location",
     ffmpegPath,
     ...createFetchArguments(videoLink, targetFolderPath),

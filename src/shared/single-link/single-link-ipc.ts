@@ -1,10 +1,12 @@
 import type { Outcome } from "@shared/ipc/outcome";
-import type { LinkedItem } from "./linked-item";
+import type { LinkedItem, Mp3FileTags } from "./linked-item";
 
 /** IPC channel names of the single link feature. */
 export const SINGLE_LINK_CHANNELS = {
   describeLink: "single-link:describe-link",
   downloadSound: "single-link:download-sound",
+  downloadMp3File: "single-link:download-mp3-file",
+  downloadOriginalAudio: "single-link:download-original-audio",
   downloadVideo: "single-link:download-video",
 } as const;
 
@@ -17,10 +19,22 @@ export interface SingleLinkApi {
   describeLink(link: string): Promise<Outcome<LinkedItem>>;
 
   /**
-   * Queues a described item (named by `LinkedItem.link`) for downloading as an MP3 file tagged with the
-   * given album.
+   * Queues a described item (named by `LinkedItem.link`) for downloading as an MP3 file for the MP3
+   * library, tagged with the given album.
    */
   downloadSound(link: string, albumName: string): Promise<Outcome<void>>;
+
+  /**
+   * Queues a described item for saving as an MP3 file of its own with the given tags, in the audio
+   * folder (not sent to the MP3 library).
+   */
+  downloadMp3File(link: string, tags: Mp3FileTags): Promise<Outcome<void>>;
+
+  /**
+   * Queues a described item for saving its source's own sound stream as it is, in one of its
+   * `LinkedItem.audioFormats` (named by the format's id), in the audio folder.
+   */
+  downloadOriginalAudio(link: string, audioFormatId: string): Promise<Outcome<void>>;
 
   /**
    * Queues a described item (named by `LinkedItem.link`) for saving as a video file, in one of its

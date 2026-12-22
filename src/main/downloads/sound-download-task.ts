@@ -9,6 +9,7 @@ import type { MeasuredLoudness } from "./loudness-measurement";
 import {
   createMp3TargetPreparation,
   toMp3FileContents,
+  type Mp3Destination,
   type Mp3Target,
   type Mp3TargetPreparation,
 } from "./mp3-target";
@@ -23,7 +24,6 @@ import {
 import type { SoundWritingPlan } from "./sound-conversion-arguments";
 import type { FinishedSoundDownload, SoundDownloadRequest } from "./sound-download-request";
 import { readSoundFacts } from "./sound-facts";
-import { putFileInPlace } from "./sound-file-placement";
 
 /** What downloading an episode's sound works with. */
 export interface SoundDownloadDependencies {
@@ -36,29 +36,31 @@ export interface SoundDownloadDependencies {
   };
   /** The download settings as they are when the download runs. */
   getSettings: () => DownloadSettings;
-  /** The folder finished files wait in for the player. */
+  /** The folder finished files wait in for the MP3 library. */
   getWaitingFolderPath: () => string;
-  /** Called once the file is finished and in its place. */
+  /** The folder MP3 files of their own are saved in; fails plainly where it can't be used. */
+  getAudioFolderPath: () => string;
+  /** Called once a file for the MP3 library is finished and in its place (not for a file of its own). */
   onFinished: (finished: FinishedSoundDownload) => void;
 }
 
 /**
  * Creates the download of one episode as a tagged MP3 file: its sound is fetched through its kind of
  * source, written as MP3 (kept as it is when it is one already) with fresh tags, and put in its album's
- * folder inside the waiting folder.
+ * folder inside the waiting folder, or, as a file of its own, in the audio folder under its title.
  */
 export function createSoundDownloadTask(
   request: SoundDownloadRequest,
   dependencies: SoundDownloadDependencies,
 ): DownloadTask {
   return {
-    form: "sound",
+    form: request.ownFileTags === null ? "sound" : "mp3File",
     subject: {
       episodeKey: request.episodeKey,
       channelId: request.channelId,
-      title: request.episode.title,
-      albumName: request.albumName,
-      videoQualityLabel: null,
+      title: request.ownFileTags?.title ?? request.episode.title,
+      albumName: request.ownFileTags?.album ?? request.albumName,
+      qualityLabel: null,
     },
     run: (context) => downloadSound(request, dependencies, context),
   };
@@ -77,7 +79,8 @@ interface SoundDownloadRun {
 
 /**
  * Fetches the episode's sound and writes the tagged MP3 file (while the sound arrives where that can be
- * done, from the complete file otherwise), then tells that it is finished. Returns the file's path.
+ * done, from the complete file otherwise), then tells that a file for the MP3 library is finished.
+ * Returns the file's path.
  */
 async function downloadSound(
   request: SoundDownloadRequest,
@@ -91,13 +94,11 @@ async function downloadSound(
   try {
     const fetchedSound = await fetchFollowedSound(run, follower);
     context.reportConverting();
-    const target = await finishMp3File(run, fetchedSound, await follower.finish());
-    tellFinished(dependencies, {
-      request,
-      filePath: target.place.finalFilePath,
-      publishedAt: target.publishedAt,
-    });
-    return target.place.finalFilePath;
+    const finishedFile = await finishMp3File(run, fetchedSound, await follower.finish());
+    if (request.ownFileTags === null) {
+      tellFinished(dependencies, { request, ...finishedFile });
+    }
+    return finishedFile.filePath;
   } catch (error) {
     await follower.stop();
     await run.target.giveUp();
@@ -114,13 +115,32 @@ function createRun(
   const settings = dependencies.getSettings();
   const target = createMp3TargetPreparation({
     request,
+    destination: findDestination(request, dependencies, context),
     nameDateStyle: settings.nameDateStyle,
-    waitingFolderPath: dependencies.getWaitingFolderPath(),
     getCoverFilePath: (pictureUrl, signal) =>
       dependencies.coverPictures.getCoverFilePath(pictureUrl, signal),
     signal: context.signal,
   });
   return { request, dependencies, context, ffmpegPath, settings, target };
+}
+
+/**
+ * Returns where the request's file goes. Fails plainly, before anything is fetched, where the audio
+ * folder of a file of its own can't be used.
+ */
+function findDestination(
+  request: SoundDownloadRequest,
+  dependencies: SoundDownloadDependencies,
+  context: DownloadTaskContext,
+): Mp3Destination {
+  return request.ownFileTags === null
+    ? { kind: "mp3Library", waitingFolderPath: dependencies.getWaitingFolderPath() }
+    : {
+        kind: "ownFile",
+        tags: request.ownFileTags,
+        audioFolderPath: dependencies.getAudioFolderPath(),
+        temporaryFolderPath: context.temporaryFolderPath,
+      };
 }
 
 /** Creates what works on the sound while it arrives. */
@@ -152,15 +172,22 @@ function fetchFollowedSound(
   });
 }
 
+/** An MP3 file that is finished and in its place. */
+interface FinishedMp3File {
+  filePath: string;
+  /** When the episode came out (ISO time), as the file's name and date tag went by. */
+  publishedAt: string | null;
+}
+
 /**
  * Finishes the MP3 file once the sound has arrived in full: writes it from the complete file unless it
- * was written while the sound arrived, then gives it its real name. Returns its target.
+ * was written while the sound arrived, then puts it where it goes.
  */
 async function finishMp3File(
   run: SoundDownloadRun,
   fetchedSound: FetchedSound,
   outcome: FollowingOutcome,
-): Promise<Mp3Target> {
+): Promise<FinishedMp3File> {
   const target = await run.target.prepare(
     fetchedSound.publishedAt ?? run.request.episode.publishedAt,
   );
@@ -168,8 +195,7 @@ async function finishMp3File(
     const measuredLoudness = outcome.kind === "measured" ? outcome.loudness : null;
     await writeFromCompleteFile(run, { fetchedSound, target, measuredLoudness });
   }
-  await putFileInPlace(target.place);
-  return target;
+  return { filePath: await target.place.finish(), publishedAt: target.publishedAt };
 }
 
 /** What writing the MP3 file from the complete fetched file goes by. */

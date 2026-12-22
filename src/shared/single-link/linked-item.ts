@@ -9,6 +9,27 @@ export interface VideoQuality {
   estimatedSizeBytes: number | null;
 }
 
+/** One of the sound streams a source has of an item, which can be saved as it is. */
+export interface AudioFormat {
+  id: string;
+  /** What the user chooses by, e.g. "Opus, 135 kbps (WEBM)". */
+  label: string;
+  /** The size its file is expected to have; null when it can't be estimated. */
+  estimatedSizeBytes: number | null;
+}
+
+/** The tags of an MP3 file saved from a linked item as a file of its own, as the user gives them. */
+export interface Mp3FileTags {
+  /** The file is named by it too. */
+  title: string;
+  artist: string;
+  album: string;
+  /** When it came out, e.g. "2026-12-19" or "2026"; empty for none. */
+  date: string;
+  /** True to store the item's picture in the file as its cover. */
+  hasCover: boolean;
+}
+
 /** The one episode or video a pasted link is of, as the Single link screen shows it. */
 export interface LinkedItem {
   /** The link as its kind tidied it. */
@@ -28,4 +49,6 @@ export interface LinkedItem {
   estimatedSoundSizeBytes: number | null;
   /** The qualities it can be saved in as a video file; empty where only sound can be had. */
   videoQualities: VideoQuality[];
+  /** The source's own sound streams, which can be saved as they are, the best first. */
+  audioFormats: AudioFormat[];
 }

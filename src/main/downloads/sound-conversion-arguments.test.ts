@@ -19,6 +19,8 @@ const TAG_ARGUMENTS = [
   "-1",
   "-id3v2_version",
   "3",
+  "-metadata_header_padding",
+  "4096",
   "-write_id3v1",
   "0",
   "-metadata",

@@ -6,6 +6,7 @@ const LIVE_STATUS = "live_status";
 const MEDIA_TYPE = "media_type";
 const APPROXIMATE_SIZE = "filesize_approx";
 const BROADCAST_TIME = "release_timestamp";
+const FORMAT_ID = "format_id";
 
 // Formats as yt-dlp describes them, with the values that choosing a quality reads
 const SOUND_M4A_LOW = { ext: "m4a", vcodec: "none", acodec: "mp4a.40.5", filesize: 117526 };
@@ -138,6 +139,35 @@ describe("readVideoFacts", () => {
   it("offers no qualities for a video without formats", () => {
     expect(qualitiesOf(undefined)).toEqual([]);
     expect(qualitiesOf([SOUND_M4A, SOUND_WEBM, STORYBOARD])).toEqual([]);
+  });
+
+  it("offers each sound stream alone, the highest bitrate first, without copies of compressed loudness", () => {
+    const formats = [
+      { ...SOUND_M4A_LOW, [FORMAT_ID]: "139", abr: 48.8 },
+      { ...SOUND_WEBM, [FORMAT_ID]: "251", abr: 135.2 },
+      { ...SOUND_WEBM, [FORMAT_ID]: "251-drc", abr: 135.2 },
+      { ...SOUND_M4A, [FORMAT_ID]: "140", abr: 129.5 },
+      pictureOf(240, { [FORMAT_ID]: "133", filesize: 322379 }),
+      pictureOf(240, { [FORMAT_ID]: "18", acodec: "mp4a.40.2", [APPROXIMATE_SIZE]: 635110 }),
+    ];
+
+    expect(readVideoFacts({ ...VIDEO_DESCRIPTION, formats })?.audioFormats).toEqual([
+      { id: "251", label: "Opus, 135 kbps (WEBM)", estimatedSizeBytes: 252182 },
+      { id: "140", label: "AAC, 130 kbps (M4A)", estimatedSizeBytes: 309288 },
+      { id: "139", label: "AAC, 49 kbps (M4A)", estimatedSizeBytes: 117526 },
+    ]);
+  });
+
+  it("names each sound stream's language where the sound comes in more than one", () => {
+    const formats = [
+      { ...SOUND_M4A, [FORMAT_ID]: "140-0", abr: 129.5, language: "en" },
+      { ...SOUND_M4A, [FORMAT_ID]: "140-1", abr: 129.5, language: "he" },
+    ];
+    const labels = readVideoFacts({ ...VIDEO_DESCRIPTION, formats })?.audioFormats.map(
+      (format) => format.label,
+    );
+
+    expect(labels).toEqual(["AAC, 130 kbps, en (M4A)", "AAC, 130 kbps, he (M4A)"]);
   });
 
   it("tells a Short and a finished live broadcast by the video's own values", () => {

@@ -16,7 +16,7 @@ import {
  * and how its download stands; in a wide window the sources too, after the title.
  */
 const ROW_COLUMNS_CLASS_NAME =
-  "grid-cols-[auto_minmax(0,1fr)_7.5rem_6.5rem_4.5rem_6.5rem] @4xl:grid-cols-[auto_minmax(0,1fr)_11rem_7.5rem_6.5rem_4.5rem_6.5rem]";
+  "grid-cols-[auto_minmax(0,1fr)_7.5rem_6.5rem_4.5rem_9rem] @4xl:grid-cols-[auto_minmax(0,1fr)_11rem_7.5rem_6.5rem_4.5rem_9rem]";
 
 /** Props of `WhatsNewRow`. */
 interface WhatsNewRowProps {

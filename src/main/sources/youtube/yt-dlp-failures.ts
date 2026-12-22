@@ -15,6 +15,15 @@ export type YtDlpFailure =
 
 /** The plain reasons of the failures that are about the video or the list itself, by yt-dlp's words. */
 const PLAIN_REASONS: readonly (readonly [wordsPattern: RegExp, reason: string])[] = [
+  [
+    /permission denied.*cookies\.sqlite/i,
+    "Firefox's sign-in to YouTube couldn't be read: Windows refused to let its cookies be read. " +
+      "Closing Firefox may help.",
+  ],
+  [
+    /could not find firefox cookies database|failed to (?:load|read|decrypt) cookies/i,
+    "Firefox's sign-in to YouTube couldn't be read: Firefox may not be set up on this computer.",
+  ],
   [/private video/i, "This video is private."],
   [
     /members[- ]only|available to this channel's members|join this channel/i,
@@ -106,7 +115,7 @@ export function describeYtDlpFailure(failure: YtDlpFailure, noun: YtDlpSubjectNo
     case "missingTab":
       return "This channel has no such list.";
     case "refused":
-      return `YouTube asks to sign in before it gives this ${noun}, which the app doesn't do.`;
+      return `YouTube asks this computer to sign in before it gives this ${noun}.`;
     case "outdated": {
       const waitingWork = noun === "video" ? "downloads" : "lists";
       return `YouTube changed, and yt-dlp can't read it yet: YouTube ${waitingWork} wait for yt-dlp's next version.`;

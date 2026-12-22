@@ -9,13 +9,16 @@ import {
   type DownloadsSummary,
 } from "@/downloads/downloads-status";
 import { useAppFolders } from "@/folders/app-folders";
+import { HeldDownloadsNotice } from "@/held-downloads/held-downloads-notice";
 import { clearEndedDownloads } from "@/platform/downloads";
 import { openFolder } from "@/platform/folders";
 import { DownloadRow } from "./download-row";
+import { DownloadTrafficNote } from "./download-traffic-note";
 
 /**
  * The Downloads screen: every download of this run of the app with its progress, each to be cancelled
- * or tried again, and the folder the finished files wait in.
+ * or tried again, how fast they fetch (with a graph of the last minute), and the folder the finished
+ * files wait in.
  */
 export function DownloadsScreen() {
   const downloads = useDownloads();
@@ -32,14 +35,16 @@ export function DownloadsScreen() {
       subtitle={describeSummary(summarizeDownloads(downloads), downloads.length)}
       actions={
         <>
+          <DownloadTrafficNote />
           <OpenWaitingFolderButton />
           <Button variant="secondary" size="sm" disabled={!hasEndedDownloads} onClick={clearEnded}>
             Clear ended
           </Button>
         </>
       }
-      contentClassName="overflow-y-auto pr-1"
+      contentClassName="gap-3 overflow-y-auto pr-1"
     >
+      <HeldDownloadsNotice />
       {downloads.length === 0 ? (
         <EmptyNote icon={Download} title="No downloads">
           The episodes you download show here with their progress.
@@ -62,6 +67,7 @@ function describeSummary(summary: DownloadsSummary, downloadCount: number): stri
   }
   const parts = [
     ...(summary.activeCount > 0 ? [`${summary.activeCount} running or waiting`] : []),
+    ...(summary.heldCount > 0 ? [`${summary.heldCount} held`] : []),
     ...(summary.failedCount > 0 ? [`${summary.failedCount} failed`] : []),
   ];
   return parts.length === 0 ? "All done" : parts.join(", ");

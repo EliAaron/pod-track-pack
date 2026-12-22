@@ -1,6 +1,6 @@
 # PodTrackPack - Build Plan
 
-The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; steps 11 and 12 are built and wait for the owner's try; step 13 is not started.
+The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; steps 11, 12, and 13 are built and wait for the owner's try; step 14 is not started.
 
 Tick items as they are completed. Add, reorder, or split items freely; record significant changes in `DECISIONS.md`.
 
@@ -23,7 +23,8 @@ A step is done when its items are ticked, the checks pass (see Testing in `CLAUD
 | 10 | The remaining options: automatic download, date before the title, even loudness, backup |
 | 11 | Changes after the owner's first try |
 | 12 | Changes after the owner's second try |
-| 13 | Icon, installer, self-update, and a last pass against the spec |
+| 13 | Changes after the owner's third try |
+| 14 | Icon, installer, self-update, and a last pass against the spec |
 
 From step 2 on the app is usable for what is built so far, with files copied to the player by hand until step 8.
 
@@ -218,7 +219,27 @@ From step 2 on the app is usable for what is built so far, with files copied to 
 
 **State (2026-12-22):** built and tried in the running app, on a copy of the development data and a folder standing in for the player. First items: a 2.6-hour Huberman Lab episode (180 MB) took about two minutes to fetch and ended Downloaded; Organize ran with its default rules, with files renamed to their titles, and with the untitled-file switch on (the other choices by unit tests); Settings shows the date's form and the Organize rules; the channel editor no longer has the date switch. Later items: four podcast episodes converted as they arrived (encoded, kept as they are, and with even loudness on), each bar only growing; five files (110 MB) sent and nine organized, with the panel at the top of the Player screen. Not tried: YouTube's sound converted as it arrives (YouTube asked this computer to sign in; Open points), and Organize on the real player. Open: the owner's try.
 
-## Step 13 - Icon, installer, and finish
+## Step 13 - Changes after the owner's third try (2026-12-22)
+- [x] **One bar size:** a download's bar is the same size while it is fetched and while it is converted, and the text beside it never squeezes it.
+- [x] **Times on every bar:** the total time and the time left, on the downloads' bars (Downloads, What's new, a channel's page, Single link, the strip) and on the MP3 library's sending and organizing; a finished download shows how long it took (`DECISIONS.md` 64).
+- [x] **Network traffic on the Downloads screen:** the total download speed with a small graph of the last minute beside it, and each running download's own speed (65).
+- [x] **Merging video and audio:** after a video's picture and sound have arrived, joining them is a step of its own, with its bar and times, instead of a silent wait at 100% (66).
+- [x] **Single link offers Audio or Video:** audio for the MP3 library (an MP3 with the channels' albums, as before), as an MP3 file with its tags filled in by the owner, or as the original audio, the source's own sound without converting (for YouTube, the forms it offers, each with its size); video by quality only. Audio files and videos each have their own folder, both chosen in Settings (67).
+- [x] **"MP3 library" instead of "Player"** on the screens, in the docs, and in the code: the folder the MP3 files are sent to, kept in step with the app (63).
+- [x] **YouTube asking to sign in:** a notice on What's new and Downloads while it lasts; a YouTube download stopped by it waits and is tried again by itself, every 30 minutes for a day; a setting, off by default, to use the owner's YouTube sign-in from Firefox (68).
+- [x] **Faster tag changes:** new MP3 files get room in their tags, so Organize changes a title or an album in place, without writing the whole file again; a file without the room is written again, with room (69).
+
+**State (2026-12-22):** built and tried in a test copy of the app, with a folder standing in for the MP3 library:
+- Settings saved before the rename carried over, and the screens say "MP3 library".
+- A 15-minute podcast episode was saved from Single link two ways. As an MP3 file with typed tags, it was shrunk from 320 to 128 kbps, with its cover and 4 KB of free room in its tags. As its original audio, it was kept as it came, named "(2)" beside the first.
+- The bars' times, the total and each download's speed, and the minute's graph showed during those downloads. The time estimates were corrected twice after what the test showed (64).
+- A YouTube video (4:46) was looked up, with its five sound forms and four qualities listed, and saved at 480p. "Merging video and audio" showed for its last second.
+- Organize changed one title in place, without the file growing, and wrote another file again with room. That file's next change was in place: 0.1 seconds instead of 1.7 on this computer's disk.
+- An ID3v1 tag at a file's end is now kept when tags are changed, tested on real files (69).
+
+Not tried: the Firefox sign-in (it would read the owner's own Firefox profile), a download held because YouTube asked to sign in (it didn't ask during the test), Organize on the real player, and the windows for choosing folders. Open: the owner's try.
+
+## Step 14 - Icon, installer, and finish
 - [ ] An icon for the app.
 - [ ] The installer is built and installed on this computer; the installed app keeps its data apart from development's.
 - [ ] **The installed app updates itself:** Breather's update parts copied (its update controller, the update card in Settings, and the release tool that publishes a version). The versions are published as releases of the project's GitHub repository (`EliAaron/pod-track-pack`), as Breather does, read with an access token kept on the computer if the repository is private.
@@ -228,5 +249,5 @@ From step 2 on the app is usable for what is built so far, with files copied to 
 ## Open points for the owner
 - **The tag test on the real player** (step 3): the test files wait in `.dev-data/player-tag-test/`.
 - **Parallel downloading** (step 12): measured for short and long files; it gains nothing at any size on this connection (`DECISIONS.md` 61), so the proposal is not to build it. Waits for the owner's word.
-- **Changing tags on the player** (the owner's question, 2026-12-21): whether writing a file again on the computer and copying it back is faster than writing it again on the player. Both read the file from the player once and write it to the player once, so little difference is expected; a measurement needs a test folder on the player and the owner's permission.
-- **YouTube asks this computer to sign in** (2026-12-22, about 1:00): for every video, when looking a link up and when downloading. To be tried again later; if it stays, find out why (e.g. whether a newer yt-dlp is needed).
+- **Changing tags on the player** (the owner's question, 2026-12-21): writing a file again on the computer and copying it back reads and writes the same amount as writing it again on the player, so it isn't faster; changing the tags in place is (step 13, approved 2026-12-22).
+- **YouTube asks this computer to sign in** (2026-12-22, about 1:00 to sometime before the owner's next downloads): for every video, when looking a link up and when downloading. It lifted by itself. Since step 13 such downloads are held and tried again; the setting to use Firefox's sign-in is off. Whether the owner is signed in to YouTube in Firefox couldn't be checked by the agent, whose access to Firefox's sign-in files is blocked.

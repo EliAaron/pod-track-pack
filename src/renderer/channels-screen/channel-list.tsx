@@ -28,7 +28,7 @@ export function ChannelList({ onAddChannel }: ChannelListProps) {
       {haveArrived && overviews.length === 0 && (
         <EmptyNote icon={Podcast} title="No channels yet">
           A channel is your own named group of sources, e.g. News or Health. Its episodes are tagged
-          as one album on the player.
+          as one album in the MP3 library.
           {addButton}
         </EmptyNote>
       )}

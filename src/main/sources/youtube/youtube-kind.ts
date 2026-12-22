@@ -88,6 +88,7 @@ class YoutubeKind implements SourceKind {
       sourceName: facts.channelName ?? UNNAMED_CHANNEL_NAME,
       pictureUrl: facts.pictureUrl,
       videoQualities: facts.videoQualities,
+      audioFormats: facts.audioFormats,
     };
   }
 

@@ -1,8 +1,9 @@
+import type { Mp3FileTags } from "@shared/single-link/linked-item";
 import { formatSortableDay, type LocalDay } from "./local-day";
 
 // How an MP3 file's tags are written, in one place: the values, and the ffmpeg arguments that store them.
 
-/** The genre every file is tagged with. */
+/** The genre every episode's file is tagged with. */
 const GENRE = "Podcast";
 
 /** The tags written into an MP3 file. */
@@ -11,9 +12,10 @@ export interface SoundTags {
   /** Also written as the album's artist, so players that group by either show one album. */
   artist: string;
   title: string;
-  /** The day it came out, e.g. "2026-12-19"; null when not known (no date is then written). */
+  /** When it came out, e.g. "2026-12-19"; null when not known (no date is then written). */
   date: string | null;
-  genre: string;
+  /** Null for none. */
+  genre: string | null;
 }
 
 /** What an episode's tags are made from. */
@@ -39,10 +41,43 @@ export function createSoundTags(episode: TaggedEpisode): SoundTags {
 }
 
 /**
+ * Returns the tags of an MP3 file of its own as the user gave them, each on one line; an empty date
+ * writes none, and no genre is written (what the file holds is the user's to say).
+ */
+export function createGivenSoundTags(given: Omit<Mp3FileTags, "hasCover">): SoundTags {
+  return {
+    album: toOneLine(given.album),
+    artist: toOneLine(given.artist),
+    title: toOneLine(given.title),
+    date: toOneLine(given.date) || null,
+    genre: null,
+  };
+}
+
+/**
+ * The free room left inside a file's ID3v2 tag, so a change of its tags (by Organize) fits in the tag
+ * and is written over it alone, without the whole file being written again.
+ */
+const TAG_FREE_ROOM_BYTES = 4096;
+
+/**
+ * The ffmpeg arguments (for the output file) of how tags are stored: as ID3v2.3, which keeps text of any
+ * language (Hebrew too) as UTF-16 and is the version simple players read most widely, with free room
+ * inside it; no ID3v1 tag, which can't hold such text.
+ */
+const TAG_FORM_ARGUMENTS = [
+  "-id3v2_version",
+  "3",
+  "-metadata_header_padding",
+  String(TAG_FREE_ROOM_BYTES),
+  "-write_id3v1",
+  "0",
+];
+
+/**
  * Returns the ffmpeg arguments (for the output file) that write the tags fresh: whatever tags and
- * chapters the sound came with are dropped, and the new ones are stored as ID3v2.3, which keeps text of
- * any language (Hebrew too) as UTF-16 and is the version simple players read most widely; no ID3v1 tag,
- * which can't hold such text.
+ * chapters the sound came with are dropped, and the new ones are stored in the tags' form (see
+ * `TAG_FORM_ARGUMENTS`).
  */
 export function createTagArguments(tags: SoundTags): string[] {
   return [
@@ -50,15 +85,12 @@ export function createTagArguments(tags: SoundTags): string[] {
     "-1",
     "-map_chapters",
     "-1",
-    "-id3v2_version",
-    "3",
-    "-write_id3v1",
-    "0",
+    ...TAG_FORM_ARGUMENTS,
     ...createTagArgument("title", tags.title),
     ...createTagArgument("album", tags.album),
     ...createTagArgument("artist", tags.artist),
     ...createTagArgument("album_artist", tags.artist),
-    ...createTagArgument("genre", tags.genre),
+    ...(tags.genre === null ? [] : createTagArgument("genre", tags.genre)),
     ...(tags.date === null ? [] : createTagArgument("date", tags.date)),
   ];
 }
@@ -69,18 +101,24 @@ export interface SoundTagChanges {
   title: string | null;
 }
 
+/** Returns a change's new texts as the tags hold them (each on one line); null leaves a tag as it is. */
+export function tidyTagChanges(changes: SoundTagChanges): SoundTagChanges {
+  return {
+    album: changes.album === null ? null : toOneLine(changes.album),
+    title: changes.title === null ? null : toOneLine(changes.title),
+  };
+}
+
 /**
- * Returns the ffmpeg arguments (for the output file) that keep the tags a file has and change some: stored
- * as ID3v2.3, as new files' tags are (see `createTagArguments`), with no ID3v1 tag.
+ * Returns the ffmpeg arguments (for the output file) that keep the tags a file has and change some,
+ * stored in the form new files' tags are (see `TAG_FORM_ARGUMENTS`).
  */
 export function createTagChangeArguments(changes: SoundTagChanges): string[] {
+  const { album, title } = tidyTagChanges(changes);
   return [
-    "-id3v2_version",
-    "3",
-    "-write_id3v1",
-    "0",
-    ...(changes.title === null ? [] : createTagArgument("title", toOneLine(changes.title))),
-    ...(changes.album === null ? [] : createTagArgument("album", toOneLine(changes.album))),
+    ...TAG_FORM_ARGUMENTS,
+    ...(title === null ? [] : createTagArgument("title", title)),
+    ...(album === null ? [] : createTagArgument("album", album)),
   ];
 }
 

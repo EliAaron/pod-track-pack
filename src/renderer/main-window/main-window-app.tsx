@@ -11,7 +11,7 @@ import {
   useActiveMainWindowScreen,
   type MainWindowScreen,
 } from "@/main-window-state/main-window-screens";
-import { PlayerScreen } from "@/player-screen/player-screen";
+import { Mp3LibraryScreen } from "@/mp3-library-screen/mp3-library-screen";
 import { SettingsScreen } from "@/settings-screen/settings-screen";
 import { SingleLinkScreen } from "@/single-link-screen/single-link-screen";
 import { WhatsNewScreen } from "@/whats-new-screen/whats-new-screen";
@@ -28,7 +28,7 @@ const SCREEN_CONTENTS: Record<MainWindowScreen, ComponentType> = {
   channels: memo(ChannelsScreen),
   singleLink: memo(SingleLinkScreen),
   downloads: memo(DownloadsScreen),
-  player: memo(PlayerScreen),
+  mp3Library: memo(Mp3LibraryScreen),
   settings: memo(SettingsScreen),
 };
 
@@ -51,7 +51,7 @@ export function MainWindowApp() {
 
 /**
  * The screen tabs, the screens below them (built one by one, see `useMountedScreens`), and the strip of
- * the downloads and the player along the bottom.
+ * the downloads and the MP3 library along the bottom.
  */
 function MainWindowScreens() {
   const activeScreen = useActiveMainWindowScreen();

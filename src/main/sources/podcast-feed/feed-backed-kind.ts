@@ -11,7 +11,7 @@ import type {
   SourceKind,
 } from "../source-kind";
 import { readPodcastFeed, type FeedReading } from "./feed-reader";
-import { fetchFeedEpisodeSound } from "./feed-sound";
+import { describeFeedSoundFormat, fetchFeedEpisodeSound } from "./feed-sound";
 import { findLinkedFeedEpisode, type LinkedEpisodeHint } from "./linked-feed-episode";
 
 /** The key of a feed's address in a source's locator. */
@@ -122,6 +122,7 @@ class FeedBackedKind implements SourceKind {
       sourceName: feed.name,
       pictureUrl: feed.pictureUrl,
       videoQualities: [],
+      audioFormats: [describeFeedSoundFormat(episode)].filter((format) => format !== null),
     };
   }
 

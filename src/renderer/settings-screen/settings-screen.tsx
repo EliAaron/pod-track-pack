@@ -5,14 +5,14 @@ import { BackupSettingsPage } from "./backup-settings-page";
 import { CheckingSettingsPage } from "./checking-settings-page";
 import { DownloadsSettingsPage } from "./downloads-settings-page";
 import { HelperProgramsSettingsPage } from "./helper-programs-settings-page";
-import { PlayerSettingsPage } from "./player-settings-page";
+import { Mp3LibrarySettingsPage } from "./mp3-library-settings-page";
 import { useShownSettingsCategory, type SettingsCategory } from "./settings-categories";
 import { SettingsCategoryList } from "./settings-category-list";
 
 /** Each category's page. */
 const CATEGORY_PAGES: Record<SettingsCategory, ComponentType> = {
   downloads: DownloadsSettingsPage,
-  player: PlayerSettingsPage,
+  mp3Library: Mp3LibrarySettingsPage,
   checking: CheckingSettingsPage,
   helperPrograms: HelperProgramsSettingsPage,
   backup: BackupSettingsPage,
@@ -26,7 +26,7 @@ const CATEGORY_PAGES: Record<SettingsCategory, ComponentType> = {
 const NARROWEST_SCREEN_WITH_CATEGORY_NAMES_PIXELS = 950;
 
 /**
- * The Settings screen: the categories down its left side, like tabs (Downloads, Player, Checking, Helper
+ * The Settings screen: the categories down its left side, like tabs (Downloads, MP3 library, Checking, Helper
  * programs, Backup, About), and the chosen one's page beside them, which fades in as it is chosen. The
  * chosen category is remembered between runs. In a narrow window the categories show their icons alone.
  */

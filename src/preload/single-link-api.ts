@@ -11,6 +11,12 @@ export const singleLinkApi: SingleLinkApi = {
     ipcRenderer.invoke(SINGLE_LINK_CHANNELS.downloadSound, link, albumName) as Promise<
       Outcome<void>
     >,
+  downloadMp3File: (link, tags) =>
+    ipcRenderer.invoke(SINGLE_LINK_CHANNELS.downloadMp3File, link, tags) as Promise<Outcome<void>>,
+  downloadOriginalAudio: (link, audioFormatId) =>
+    ipcRenderer.invoke(SINGLE_LINK_CHANNELS.downloadOriginalAudio, link, audioFormatId) as Promise<
+      Outcome<void>
+    >,
   downloadVideo: (link, videoQualityId) =>
     ipcRenderer.invoke(SINGLE_LINK_CHANNELS.downloadVideo, link, videoQualityId) as Promise<
       Outcome<void>

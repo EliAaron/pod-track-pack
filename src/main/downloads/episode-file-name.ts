@@ -20,7 +20,7 @@ const LONGEST_FOLDER_NAME_LENGTH = 80;
 /**
  * Returns an episode's name: its title after the day it came out, written as the date style says (e.g.
  * "07.12 Morning briefing"), made safe for a file name. It names the episode's MP3 file (with
- * `SOUND_FILE_EXTENSION`) and is its title tag too, so the player shows the file's name. Without a known
+ * `SOUND_FILE_EXTENSION`) and is its title tag too, so an MP3 player shows the file's name. Without a known
  * day the name is the title alone.
  */
 export function createEpisodeName(

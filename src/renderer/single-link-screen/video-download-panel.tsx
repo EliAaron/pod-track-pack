@@ -1,12 +1,11 @@
 import { useState } from "react";
-import { Video } from "lucide-react";
 import type { LinkedItem, VideoQuality } from "@shared/single-link/linked-item";
 import { SettingSelect } from "@/components/setting-select";
-import { Button } from "@/components/ui/button";
 import { useLatestDownload } from "@/downloads/downloads-status";
 import { useAppFolders } from "@/folders/app-folders";
 import { formatSize } from "@/format/formats";
 import { downloadLinkedVideo } from "@/platform/single-link";
+import { DownloadButtonRow } from "./download-button-row";
 import { QueueRequestNote } from "./queue-request-note";
 import { useQueueRequest } from "./use-queue-request";
 
@@ -17,9 +16,8 @@ interface VideoDownloadPanelProps {
 }
 
 /**
- * Saves a linked video as a video file on the computer: its quality, chosen from the ones the item is
- * offered in (each with its estimated size), where it is saved, the Save button, and how the download
- * goes.
+ * Saves a linked video as a video file: its quality, chosen from the ones the item is offered in (each
+ * with its estimated size), where it is saved, the Download button, and how the download goes.
  */
 export function VideoDownloadPanel({ item }: VideoDownloadPanelProps) {
   const [qualityId, setQualityId] = useState(item.videoQualities[0]?.id ?? "");
@@ -30,6 +28,7 @@ export function VideoDownloadPanel({ item }: VideoDownloadPanelProps) {
     channelId: null,
   });
   const videosFolderPath = useAppFolders()?.videosFolderPath;
+  const chosenQuality = item.videoQualities.find((quality) => quality.id === qualityId);
 
   return (
     <div className="flex animate-in flex-col gap-3 duration-standard fade-in">
@@ -40,18 +39,14 @@ export function VideoDownloadPanel({ item }: VideoDownloadPanelProps) {
         onChange={setQualityId}
       />
       <p className="text-xs text-muted-foreground">
-        Saved as an MP4 file in {videosFolderPath ?? "the videos folder"}. It is not sent to the
-        player.
+        Saved as an MP4 file in {videosFolderPath ?? "the videos folder"}.
       </p>
-      <div>
-        <Button
-          disabled={qualityId === "" || state.step === "asking"}
-          onClick={() => ask(() => downloadLinkedVideo(item.link, qualityId))}
-        >
-          <Video />
-          Save the video
-        </Button>
-      </div>
+      <DownloadButtonRow
+        label="Download the video"
+        isDisabled={chosenQuality === undefined || state.step === "asking"}
+        estimatedSizeBytes={chosenQuality?.estimatedSizeBytes ?? null}
+        onClick={() => ask(() => downloadLinkedVideo(item.link, qualityId))}
+      />
       <QueueRequestNote state={state} download={download} />
     </div>
   );

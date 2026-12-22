@@ -7,7 +7,7 @@ import { downloadsApi } from "./downloads-api";
 import { episodesApi } from "./episodes-api";
 import { foldersApi } from "./folders-api";
 import { helperProgramsApi } from "./helper-programs-api";
-import { playerApi } from "./player-api";
+import { mp3LibraryApi } from "./mp3-library-api";
 import { settingsApi } from "./settings-api";
 import { singleLinkApi } from "./single-link-api";
 
@@ -22,7 +22,7 @@ const preloadApi: PreloadApi = {
   episodes: episodesApi,
   folders: foldersApi,
   helperPrograms: helperProgramsApi,
-  player: playerApi,
+  mp3Library: mp3LibraryApi,
   settings: settingsApi,
   singleLink: singleLinkApi,
 };

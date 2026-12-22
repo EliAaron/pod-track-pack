@@ -27,7 +27,7 @@ export function ChannelSettingsFields({ draft }: ChannelDraftProps) {
         />
       </LabeledField>
       <LabeledField
-        label="Album on the player"
+        label="Album in the MP3 library"
         note="What its MP3 files are tagged with. Empty for the channel's name."
       >
         <Input

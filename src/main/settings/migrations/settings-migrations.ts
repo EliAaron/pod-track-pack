@@ -1,15 +1,11 @@
-/** One step of the settings file's layout: from the version before to `toVersion`. */
-interface SettingsMigration {
-  toVersion: number;
-  /** Takes the sections of the version before to this one (the stored values, still unchecked). */
-  migrate: (sections: Record<string, unknown>) => Record<string, unknown>;
-}
+import { MP3_LIBRARY_NAMES_MIGRATION } from "./mp3-library-names-migration";
+import type { SettingsMigration } from "./settings-migration";
 
 /**
- * Every step of the settings file's layout, in order (version 1 is the first layout, so there is none
- * yet). When the layout changes, add a file with the step beside this one and its entry at the end.
+ * Every step of the settings file's layout, in order (version 1 is the first layout). When the layout
+ * changes, add a file with the step beside this one and its entry at the end.
  */
-const SETTINGS_MIGRATIONS: readonly SettingsMigration[] = [];
+const SETTINGS_MIGRATIONS: readonly SettingsMigration[] = [MP3_LIBRARY_NAMES_MIGRATION];
 
 /** Version of the settings file layout: the one the last step leads to. */
 export const SETTINGS_SCHEMA_VERSION = SETTINGS_MIGRATIONS.at(-1)?.toVersion ?? 1;

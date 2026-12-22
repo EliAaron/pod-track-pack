@@ -12,5 +12,7 @@ export const downloadsApi: DownloadsApi = {
     ipcRenderer.invoke(DOWNLOADS_CHANNELS.cancelDownload, downloadId) as Promise<void>,
   retryDownload: (downloadId) =>
     ipcRenderer.invoke(DOWNLOADS_CHANNELS.retryDownload, downloadId) as Promise<void>,
+  retryHeldDownloads: () =>
+    ipcRenderer.invoke(DOWNLOADS_CHANNELS.retryHeldDownloads) as Promise<void>,
   clearEnded: () => ipcRenderer.invoke(DOWNLOADS_CHANNELS.clearEnded) as Promise<void>,
 };

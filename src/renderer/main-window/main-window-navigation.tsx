@@ -16,7 +16,7 @@ const SCREEN_ICONS: Readonly<Record<MainWindowScreen, OptionIcon>> = {
   channels: Podcast,
   singleLink: Link,
   downloads: Download,
-  player: Headphones,
+  mp3Library: Headphones,
   settings: Settings,
 };
 

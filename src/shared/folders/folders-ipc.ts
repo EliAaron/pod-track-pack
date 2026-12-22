@@ -8,10 +8,12 @@ export const FOLDERS_CHANNELS = {
 
 /** The folders the app writes the user's files to. */
 export interface AppFolderPaths {
-  /** Where finished MP3 files wait for the player. */
+  /** Where finished MP3 files wait for the MP3 library. */
   waitingFolderPath: string;
   /** Where video files are saved. */
   videosFolderPath: string;
+  /** Where audio files of their own are saved (they are not sent to the MP3 library). */
+  audioFolderPath: string;
 }
 
 /** API of the folders feature, exposed to the renderer by the preload script. */

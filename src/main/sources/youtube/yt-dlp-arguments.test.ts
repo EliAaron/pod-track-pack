@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   createCommonArguments,
   createEntryLinesArguments,
+  createFetchedPageArguments,
   createListDescriptionArguments,
+  createSignInArguments,
   createSoundFetchArguments,
   createVideoDescriptionArguments,
   createVideoFetchArguments,
@@ -69,6 +71,18 @@ describe("the arguments of listing", () => {
     expect(listArguments.at(-1)).toBe(TAB_LINK);
   });
 
+  it("tells YouTube's player the fetched page's visitor token, unless the run uses Firefox's sign-in", () => {
+    expect(createFetchedPageArguments("Cgt4eHh4", false)).toEqual([
+      "--extractor-args",
+      "youtube:player_skip=webpage;visitor_data=Cgt4eHh4",
+    ]);
+    expect(createFetchedPageArguments("Cgt4eHh4", true)).toEqual([
+      "--extractor-args",
+      "youtube:player_skip=webpage",
+    ]);
+    expect(createSignInArguments()).toEqual(["--cookies-from-browser", "firefox"]);
+  });
+
   it("describes one video, also when its link names a playlist", () => {
     expect(createVideoDescriptionArguments(VIDEO_LINK)).toEqual([
       "--no-playlist",
@@ -88,6 +102,21 @@ describe("the arguments of fetching", () => {
     expect(valueOf(fetchArguments, "--match-filters")).toBe("!is_live");
     expect(fetchArguments).toContain("--no-playlist");
     expect(fetchArguments).not.toContain("--ffmpeg-location");
+    expect(fetchArguments.at(-1)).toBe(VIDEO_LINK);
+  });
+
+  it("fetches a kept sound stream by its id, its container repaired by the given ffmpeg", () => {
+    const ffmpegPath = String.raw`C:\data\programs\ffmpeg.exe`;
+
+    const fetchArguments = createSoundFetchArguments(VIDEO_LINK, TARGET_FOLDER, {
+      formatId: "251",
+      ffmpegPath,
+    });
+
+    expect(valueOf(fetchArguments, "--format")).toBe("251");
+    expect(valueOf(fetchArguments, "--ffmpeg-location")).toBe(ffmpegPath);
+    expect(fetchArguments).not.toContain("--fixup");
+    expect(valueOf(fetchArguments, "--paths")).toBe(TARGET_FOLDER);
     expect(fetchArguments.at(-1)).toBe(VIDEO_LINK);
   });
 
@@ -121,5 +150,19 @@ describe("the arguments of fetching", () => {
     expect(valueOf(fetchArguments, "--ffmpeg-location")).toBe(ffmpegPath);
     expect(valueOf(fetchArguments, "--paths")).toBe(TARGET_FOLDER);
     expect(fetchArguments.at(-1)).toBe(VIDEO_LINK);
+  });
+
+  it("joins a video without the second pass that moves its index, and tells the file it joins into", () => {
+    const fetchArguments = createVideoFetchArguments(VIDEO_LINK, 720, TARGET_FOLDER, "ffmpeg.exe");
+
+    expect(valueOf(fetchArguments, "--postprocessor-args")).toBe(
+      "Merger+ffmpeg_o:-movflags -faststart",
+    );
+    expect(fetchArguments).toContain(
+      "post_process:[joining]%(requested_formats.0.format_id|)s|%(filepath)s",
+    );
+    expect(createSoundFetchArguments(VIDEO_LINK, TARGET_FOLDER)).not.toContain(
+      "--postprocessor-args",
+    );
   });
 });

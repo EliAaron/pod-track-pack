@@ -5,7 +5,7 @@ import type { DownloadsApi } from "@shared/downloads/downloads-ipc";
 import type { EpisodesApi } from "@shared/episodes/episodes-ipc";
 import type { FoldersApi } from "@shared/folders/folders-ipc";
 import type { HelperProgramsApi } from "@shared/helper-programs/helper-programs-ipc";
-import type { PlayerApi } from "@shared/player/player-ipc";
+import type { Mp3LibraryApi } from "@shared/mp3-library/mp3-library-ipc";
 import type { SettingsApi } from "@shared/settings/settings-ipc";
 import type { SingleLinkApi } from "@shared/single-link/single-link-ipc";
 
@@ -24,7 +24,7 @@ export interface PreloadApi {
   episodes: EpisodesApi;
   folders: FoldersApi;
   helperPrograms: HelperProgramsApi;
-  player: PlayerApi;
+  mp3Library: Mp3LibraryApi;
   settings: SettingsApi;
   singleLink: SingleLinkApi;
 }

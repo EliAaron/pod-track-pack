@@ -15,7 +15,7 @@ interface ProgressBarProps {
   className?: string;
 }
 
-/** A thin bar that fills smoothly as work goes on. */
+/** A thin bar that fills smoothly as work goes on; text beside it never squeezes it. */
 export function ProgressBar({ fraction, bufferedFraction, label, className }: ProgressBarProps) {
   const percent = toPercent(fraction);
   const bufferedPercent = toPercent(bufferedFraction ?? null);
@@ -26,7 +26,10 @@ export function ProgressBar({ fraction, bufferedFraction, label, className }: Pr
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={percent === null ? undefined : Math.round(percent)}
-      className={cn("relative block h-1 overflow-hidden rounded-full bg-white/10", className)}
+      className={cn(
+        "relative block h-1 shrink-0 overflow-hidden rounded-full bg-white/10",
+        className,
+      )}
     >
       {percent !== null && bufferedPercent !== null && (
         <span

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DownloadProgress } from "../../network/web-requests";
 import type { ArrivingSound } from "../source-kind";
-import { FetchOutputReader } from "./yt-dlp-fetch-output";
+import { FetchOutputReader, type JoiningFiles } from "./yt-dlp-fetch-output";
 
 /** Gives a reader the lines of a fetch's output, and returns the progress each line told (null: none). */
 function readLines(
@@ -136,7 +136,7 @@ describe("FetchOutputReader", () => {
 
   it("tells of the file a sound is about to arrive in, under the name it has until it is complete", () => {
     const arrivingSounds: ArrivingSound[] = [];
-    const reader = new FetchOutputReader((sound) => arrivingSounds.push(sound));
+    const reader = new FetchOutputReader({ onArriving: (sound) => arrivingSounds.push(sound) });
 
     const progress = reader.readLine(
       String.raw`[arriving]1114313512|C:\downloads\שומר סף\fetched.webm`,
@@ -154,7 +154,7 @@ describe("FetchOutputReader", () => {
 
   it("tells of an arriving sound whose upload time yt-dlp doesn't know, and of none where no file is named", () => {
     const arrivingSounds: ArrivingSound[] = [];
-    const reader = new FetchOutputReader((sound) => arrivingSounds.push(sound));
+    const reader = new FetchOutputReader({ onArriving: (sound) => arrivingSounds.push(sound) });
 
     readLines(reader, [
       String.raw`[arriving]NA|C:\downloads\fetched.webm`,
@@ -165,5 +165,37 @@ describe("FetchOutputReader", () => {
     expect(arrivingSounds).toEqual([
       { filePath: String.raw`C:\downloads\fetched.webm.part`, publishedAt: null },
     ]);
+  });
+
+  it("tells of the joining of a video's picture and sound, with the file they go into and their size", () => {
+    const joinings: JoiningFiles[] = [];
+    const reader = new FetchOutputReader({ onJoining: (joining) => joinings.push(joining) });
+
+    readLines(reader, [
+      "[size]742369",
+      "[fetching]433081|433081|NA",
+      "[fetching]309288|309288|NA",
+      String.raw`[joining]137|C:\downloads\שומר סף\fetched.mp4`,
+    ]);
+
+    expect(joinings).toEqual([
+      {
+        unfinishedFilePath: String.raw`C:\downloads\שומר סף\fetched.temp.mp4`,
+        fetchedBytes: 742369,
+      },
+    ]);
+  });
+
+  it("tells of no joining for a video that came as one file", () => {
+    const joinings: JoiningFiles[] = [];
+    const reader = new FetchOutputReader({ onJoining: (joining) => joinings.push(joining) });
+
+    readLines(reader, [
+      String.raw`[joining]|C:\downloads\fetched.mp4`,
+      String.raw`[joining]NA|C:\downloads\fetched.mp4`,
+      "[joining]137|",
+    ]);
+
+    expect(joinings).toEqual([]);
   });
 });

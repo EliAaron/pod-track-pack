@@ -29,6 +29,7 @@ export function useAppFolders(): AppFolderPaths | undefined {
     defaultFolders && {
       waitingFolderPath: values.waitingFolderPath || defaultFolders.waitingFolderPath,
       videosFolderPath: values.videosFolderPath || defaultFolders.videosFolderPath,
+      audioFolderPath: values.audioFolderPath || defaultFolders.audioFolderPath,
     }
   );
 }

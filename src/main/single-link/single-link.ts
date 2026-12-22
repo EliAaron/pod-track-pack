@@ -1,8 +1,9 @@
 import { getSoundQuality, type DownloadSettings } from "@shared/downloads/download-settings";
 import { createEpisodeKey } from "@shared/episodes/episode";
 import { estimateSoundSizeBytes } from "@shared/episodes/size-estimate";
-import type { LinkedItem } from "@shared/single-link/linked-item";
+import type { LinkedItem, Mp3FileTags } from "@shared/single-link/linked-item";
 import { SOURCE_KINDS } from "@shared/sources/source-kinds";
+import type { OriginalAudioDownloadRequest } from "../downloads/original-audio-download-task";
 import type { SoundDownloadRequest } from "../downloads/sound-download-request";
 import type { VideoDownloadRequest } from "../downloads/video-download-task";
 import { PlainFailure } from "../failures/plain-failure";
@@ -26,14 +27,17 @@ interface SingleLinkDependencies {
   getDownloadSettings: () => DownloadSettings;
   /** Puts sound downloads into the download queue. */
   queueSoundDownloads: (requests: SoundDownloadRequest[]) => void;
+  /** Puts a download of an item's sound as its source has it into the download queue. */
+  queueOriginalAudioDownload: (request: OriginalAudioDownloadRequest) => void;
   /** Puts a video download into the download queue. */
   queueVideoDownload: (request: VideoDownloadRequest) => void;
 }
 
 /**
  * Downloads one episode or video from its pasted link, without a channel: describes what the link is of
- * through its kind of source, then queues it as sound for the player or as a video file. Every request
- * fails with a `PlainFailure` whose reason the user can read.
+ * through its kind of source, then queues it as an MP3 file for the MP3 library, as an MP3 file of its
+ * own, as its source's own sound, or as a video file. Every request fails with a `PlainFailure` whose
+ * reason the user can read.
  */
 export class SingleLink {
   /** The latest described items, by their tidy links, so downloading one doesn't ask its source again. */
@@ -63,10 +67,11 @@ export class SingleLink {
         getSoundQuality(soundQualityId),
       ),
       videoQualities: description.videoQualities,
+      audioFormats: description.audioFormats,
     };
   }
 
-  /** Queues a link's item for downloading as an MP3 file tagged with the given album. */
+  /** Queues a link's item for downloading as an MP3 file for the MP3 library, tagged with the album. */
   async downloadSound(link: string, albumName: string): Promise<void> {
     const tidyAlbumName = albumName.trim();
     if (tidyAlbumName === "") {
@@ -74,15 +79,35 @@ export class SingleLink {
     }
     const description = await this.getDescription(link);
     this.dependencies.queueSoundDownloads([
-      {
-        episodeKey: createItemKey(description),
-        channelId: null,
-        kindId: description.kindId,
-        episode: description.episode,
-        albumName: tidyAlbumName,
-        pictureUrl: description.pictureUrl,
-      },
+      createSoundRequest(description, { albumName: tidyAlbumName, ownFileTags: null }),
     ]);
+  }
+
+  /** Queues a link's item for downloading as an MP3 file of its own, tagged as the user gave the tags. */
+  async downloadMp3File(link: string, tags: Mp3FileTags): Promise<void> {
+    const tidyTags = { ...tags, title: tags.title.trim() };
+    if (tidyTags.title === "") {
+      throw new PlainFailure("Give the file a title first: it is named by it.");
+    }
+    const description = await this.getDescription(link);
+    this.dependencies.queueSoundDownloads([
+      createSoundRequest(description, { albumName: tidyTags.album, ownFileTags: tidyTags }),
+    ]);
+  }
+
+  /** Queues a link's item for saving as its source has its sound, in the stream with the given id. */
+  async downloadOriginalAudio(link: string, audioFormatId: string): Promise<void> {
+    const description = await this.getDescription(link);
+    const audioFormat = description.audioFormats.find((format) => format.id === audioFormatId);
+    if (!audioFormat) {
+      throw new PlainFailure("This sound is not one of the item's.");
+    }
+    this.dependencies.queueOriginalAudioDownload({
+      episodeKey: createItemKey(description),
+      kindId: description.kindId,
+      episode: description.episode,
+      audioFormat,
+    });
   }
 
   /** Queues a link's item for saving as a video file, in the one of its qualities with the given id. */
@@ -137,4 +162,19 @@ export class SingleLink {
 /** Returns the key an item is known by: the same as an episode's of its kind of source. */
 function createItemKey(description: LinkedItemDescription): string {
   return createEpisodeKey(SOURCE_KINDS[description.kindId].episodeFamily, description.episode.id);
+}
+
+/** Returns the request of an item's download as an MP3 file, for the MP3 library or of its own. */
+function createSoundRequest(
+  description: LinkedItemDescription,
+  file: Pick<SoundDownloadRequest, "albumName" | "ownFileTags">,
+): SoundDownloadRequest {
+  return {
+    episodeKey: createItemKey(description),
+    channelId: null,
+    kindId: description.kindId,
+    episode: description.episode,
+    pictureUrl: description.pictureUrl,
+    ...file,
+  };
 }

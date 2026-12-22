@@ -1,8 +1,10 @@
 import {
   isDownloadActive,
   type Download,
+  type DownloadBatchProgress,
   type DownloadForm,
   type DownloadsStatus,
+  type DownloadTraffic,
 } from "@shared/downloads/download";
 import type { EpisodeRef } from "@shared/episodes/channel-episode";
 import { subscribeToDownloadsStatus } from "@/platform/downloads";
@@ -10,7 +12,8 @@ import { createFollowedStatus } from "@/state/followed-status";
 
 const downloadsStatus = createFollowedStatus<DownloadsStatus>(subscribeToDownloadsStatus, {
   downloads: [],
-  batchDoneFraction: null,
+  batch: null,
+  traffic: { bytesPerSecond: 0, lastMinuteBytesBySecond: [] },
 });
 
 /** Returns every download of this run of the app, in the order they were asked for. */
@@ -19,11 +22,16 @@ export function useDownloads(): Download[] {
 }
 
 /**
- * Returns how far the downloads asked for together are (0 to 1), only growing as they go on; null while
- * none is waiting or running.
+ * Returns how far the downloads asked for together are (0 to 1, only growing as they go on) and their
+ * times; null while none is waiting or running.
  */
-export function useBatchDoneFraction(): number | null {
-  return downloadsStatus.useStatus((status) => status.batchDoneFraction);
+export function useDownloadBatch(): DownloadBatchProgress | null {
+  return downloadsStatus.useStatus((status) => status.batch);
+}
+
+/** Returns how much all the downloads fetch: now, and in each second of the last minute. */
+export function useDownloadTraffic(): DownloadTraffic {
+  return downloadsStatus.useStatus((status) => status.traffic);
 }
 
 /** Which downloads are meant: what they make, of which episode, asked from which channel. */
@@ -65,6 +73,8 @@ export function useEpisodeSoundDownload(episodeRef: EpisodeRef): Download | unde
 export interface DownloadsSummary {
   /** How many are waiting or running. */
   activeCount: number;
+  /** How many wait to be tried again by themselves (see `DownloadState`). */
+  heldCount: number;
   failedCount: number;
 }
 
@@ -72,6 +82,7 @@ export interface DownloadsSummary {
 export function summarizeDownloads(downloads: readonly Download[]): DownloadsSummary {
   return {
     activeCount: downloads.filter(isDownloadActive).length,
+    heldCount: downloads.filter((download) => download.state === "held").length,
     failedCount: downloads.filter((download) => download.state === "failed").length,
   };
 }

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { CheckButton } from "@/episodes/check-button";
 import { useHasWhatsNewArrived, useWhatsNewStatus } from "@/episodes/whats-new-status";
 import { formatTimeAgo } from "@/format/formats";
+import { HeldDownloadsNotice } from "@/held-downloads/held-downloads-notice";
 import { useNow } from "@/hooks/use-now";
 import { showMainWindowScreen } from "@/main-window-state/main-window-screens";
 import { checkAllSources } from "@/platform/episodes";
@@ -32,6 +33,7 @@ export function WhatsNewScreen() {
       }
       contentClassName="gap-3"
     >
+      <HeldDownloadsNotice />
       <SourceFailuresNote failures={status.failures} />
       {hasArrived && <WhatsNewContent status={status} />}
     </ScreenPage>

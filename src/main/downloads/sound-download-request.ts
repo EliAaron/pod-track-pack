@@ -1,3 +1,4 @@
+import type { Mp3FileTags } from "@shared/single-link/linked-item";
 import type { ListedEpisode } from "@shared/sources/listed-episode";
 import type { SourceKindId } from "@shared/sources/source-kinds";
 
@@ -15,9 +16,15 @@ export interface SoundDownloadRequest {
   albumName: string;
   /** The picture a small copy of which goes into the file's tags; null for none. */
   pictureUrl: string | null;
+  /**
+   * The tags the user gave a file of its own, which is saved in the audio folder under its title; null
+   * for a file for the MP3 library, tagged with its album and put in the album's folder inside the
+   * waiting folder.
+   */
+  ownFileTags: Mp3FileTags | null;
 }
 
-/** A sound download that ended well. */
+/** A download of a file for the MP3 library that ended well. */
 export interface FinishedSoundDownload {
   request: SoundDownloadRequest;
   /** The tagged MP3 file, in its album's folder inside the waiting folder. */

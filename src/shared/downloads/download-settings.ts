@@ -93,16 +93,18 @@ export function getSoundQuality(soundQualityId: SoundQualityId): SoundQuality {
 }
 
 /**
- * The download settings: where finished files wait, where videos go, and how sound is converted. An
- * empty folder path stands for the app's default folder (see the folders feature).
+ * The download settings: where finished files wait, where videos and audio files go, and how sound is
+ * converted. An empty folder path stands for the app's default folder (see the folders feature).
  */
 export const downloadSettingsSection = defineSettingsSection(
   "downloads",
   completeObject({
-    /** The folder finished MP3 files wait in for the player; empty for the default. */
+    /** The folder finished MP3 files wait in for the MP3 library; empty for the default. */
     waitingFolderPath: z.string().catch(""),
     /** The folder video files are saved in; empty for the default. */
     videosFolderPath: z.string().catch(""),
+    /** The folder audio files of their own are saved in (not sent to the MP3 library); empty for the default. */
+    audioFolderPath: z.string().catch(""),
     soundQualityId: oneOfSetting(
       SOUND_QUALITIES.map((quality) => quality.id),
       DEFAULT_SOUND_QUALITY_ID,

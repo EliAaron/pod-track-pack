@@ -69,6 +69,7 @@ export class EpisodeActions {
       },
       albumName: getChannelTagName(channel),
       pictureUrl: findChannelPictureUrl(channel),
+      ownFileTags: null,
     };
   }
 }

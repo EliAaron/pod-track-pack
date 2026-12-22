@@ -9,7 +9,7 @@ export const MAIN_WINDOW_SCREENS = [
   { screen: "channels", label: "Channels" },
   { screen: "singleLink", label: "Single link" },
   { screen: "downloads", label: "Downloads" },
-  { screen: "player", label: "Player" },
+  { screen: "mp3Library", label: "MP3 library" },
   { screen: "settings", label: "Settings" },
 ] as const;
 

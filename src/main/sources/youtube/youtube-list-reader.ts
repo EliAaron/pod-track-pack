@@ -9,6 +9,7 @@ import {
   failed,
   failedToRead,
   runWithRecovery,
+  type RunAttempt,
   type RunOutcome,
   type RunSubject,
 } from "./yt-dlp-run-recovery";
@@ -20,6 +21,15 @@ interface EntriesReading<Collector> {
   collector: Collector;
   /** True when the list was read to its end (not only until the collector had enough, or to a limit). */
   hasReachedListEnd: boolean;
+}
+
+/** What a run that writes a list's entries as lines reads, and how it is made. */
+interface EntryLinesRequest {
+  list: YoutubeList;
+  /** How many entries to read at most; null for no limit. */
+  entryLimit: number | null;
+  collector: EntryCollector;
+  attempt: RunAttempt;
 }
 
 /** How a run that wrote a list's entries as lines ended. */
@@ -45,10 +55,11 @@ export class YoutubeListReader {
     signal: AbortSignal,
   ): Promise<ListFacts | null> {
     return runWithRecovery(
-      async () => {
+      async (attempt) => {
         const run = await this.runner.run({
           runArguments: createListDescriptionArguments(list.address, entryLimit),
           signal,
+          isSignedIn: attempt.isSignedIn,
         });
         if (run.exitCode !== 0) {
           return isOfMissingTab(failed(run)) ? done(null) : failed(run);
@@ -78,7 +89,7 @@ export class YoutubeListReader {
     signal: AbortSignal,
   ): Promise<EntriesReading<Collector>> {
     return runWithRecovery(
-      () => this.tryReadingEntries(list, entryLimit, createCollector(), signal),
+      (attempt) => this.tryReadingEntries(list, entryLimit, createCollector(), signal, attempt),
       toRunSubject(list),
       this.runner,
       signal,
@@ -90,8 +101,12 @@ export class YoutubeListReader {
     entryLimit: number | null,
     collector: Collector,
     signal: AbortSignal,
+    attempt: RunAttempt,
   ): Promise<RunOutcome<EntriesReading<Collector>>> {
-    const { run, readEntryCount } = await this.runEntryLines(list, entryLimit, collector, signal);
+    const { run, readEntryCount } = await this.runEntryLines(
+      { list, entryLimit, collector, attempt },
+      signal,
+    );
     if (run === null) {
       return done({ collector, hasReachedListEnd: false });
     }
@@ -108,9 +123,7 @@ export class YoutubeListReader {
 
   /** Runs yt-dlp so that it writes each entry as a line, and stops it once the collector has enough. */
   private async runEntryLines(
-    list: YoutubeList,
-    entryLimit: number | null,
-    collector: EntryCollector,
+    { list, entryLimit, collector, attempt }: EntryLinesRequest,
     signal: AbortSignal,
   ): Promise<EntryLinesRun> {
     const enoughRead = new AbortController();
@@ -131,6 +144,7 @@ export class YoutubeListReader {
         signal: AbortSignal.any([signal, enoughRead.signal]),
         onStandardOutputLine: takeLine,
         isStandardOutputKept: false,
+        isSignedIn: attempt.isSignedIn,
       });
       return { run, readEntryCount };
     } catch (error) {

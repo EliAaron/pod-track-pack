@@ -77,6 +77,31 @@ describe("readYtDlpFailure", () => {
     ).toEqual({ cause: "missingTab" });
   });
 
+  it("tells plainly that Windows refused to let Firefox's cookies be read", () => {
+    const failure = readYtDlpFailure(
+      String.raw`ERROR: [Errno 13] Permission denied: 'C:\Users\someone\AppData\Roaming\Mozilla\Firefox\Profiles\abc.default-release\cookies.sqlite'`,
+    );
+
+    expect(failure).toEqual({
+      cause: "plain",
+      reason:
+        "Firefox's sign-in to YouTube couldn't be read: Windows refused to let its cookies be " +
+        "read. Closing Firefox may help.",
+    });
+  });
+
+  it("tells plainly that Firefox's sign-in couldn't be read", () => {
+    const failure = readYtDlpFailure(
+      String.raw`ERROR: could not find firefox cookies database in C:\Users\someone\AppData\Roaming\Mozilla\Firefox\Profiles`,
+    );
+
+    expect(failure).toEqual({
+      cause: "plain",
+      reason:
+        "Firefox's sign-in to YouTube couldn't be read: Firefox may not be set up on this computer.",
+    });
+  });
+
   it("tells that YouTube asks to sign in, written with either apostrophe", () => {
     const errorLines = [
       "ERROR: [youtube] o2IxgkQ2HzE: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication.",
@@ -151,7 +176,7 @@ describe("describeYtDlpFailure", () => {
 
   it("names what YouTube refused, and what waits for yt-dlp's next version", () => {
     expect(describeYtDlpFailure({ cause: "refused" }, "channel")).toBe(
-      "YouTube asks to sign in before it gives this channel, which the app doesn't do.",
+      "YouTube asks this computer to sign in before it gives this channel.",
     );
     expect(describeYtDlpFailure({ cause: "outdated" }, "video")).toBe(
       "YouTube changed, and yt-dlp can't read it yet: YouTube downloads wait for yt-dlp's next version.",

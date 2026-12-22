@@ -1,13 +1,15 @@
 import { isStoppedOnRequest, PlainFailure } from "../../failures/plain-failure";
 import type { HelperProgramProvider } from "../../helper-programs/helper-program-provider";
 import { runProgram, type ProgramRunResult } from "../../processes/run-program";
-import { createCommonArguments } from "./yt-dlp-arguments";
+import { createCommonArguments, createSignInArguments } from "./yt-dlp-arguments";
 
 /** What running yt-dlp needs. */
 export interface YtDlpRunnerDependencies {
   helperPrograms: HelperProgramProvider;
   /** The folder yt-dlp keeps what it can use again in. */
   cacheFolderPath: string;
+  /** True where a run that YouTube refused may be made again with the browser's sign-in (a setting). */
+  isSignInAllowed: () => boolean;
 }
 
 /** One run of yt-dlp. */
@@ -19,6 +21,8 @@ interface YtDlpRun {
   onStandardOutputLine?: (line: string) => void;
   /** False for a run whose standard output is read line by line and not needed afterwards. */
   isStandardOutputKept?: boolean;
+  /** True for a run with the sign-in to YouTube of the user's browser (see `createSignInArguments`). */
+  isSignedIn?: boolean;
 }
 
 /**
@@ -42,22 +46,32 @@ export class YtDlpRunner {
       cacheFolderPath: this.dependencies.cacheFolderPath,
     });
     try {
-      return await runProgram(programPath, [...commonArguments, ...run.runArguments], {
-        signal: run.signal,
-        environment: { [RUN_AS_NODE_VARIABLE_NAME]: "1" },
-        isStandardOutputKept: run.isStandardOutputKept,
-        onOutputLine: (line, output) => {
-          if (output === "standard") {
-            run.onStandardOutputLine?.(line);
-          }
+      const signInArguments = run.isSignedIn ? createSignInArguments() : [];
+      return await runProgram(
+        programPath,
+        [...commonArguments, ...signInArguments, ...run.runArguments],
+        {
+          signal: run.signal,
+          environment: { [RUN_AS_NODE_VARIABLE_NAME]: "1" },
+          isStandardOutputKept: run.isStandardOutputKept,
+          onOutputLine: (line, output) => {
+            if (output === "standard") {
+              run.onStandardOutputLine?.(line);
+            }
+          },
         },
-      });
+      );
     } catch (error) {
       if (isStoppedOnRequest(error)) {
         throw error;
       }
       throw new PlainFailure("yt-dlp couldn't be started.", { cause: error });
     }
+  }
+
+  /** True where a run that YouTube refused may be made again with the browser's sign-in. */
+  isSignInAllowed(): boolean {
+    return this.dependencies.isSignInAllowed();
   }
 
   /** Replaces yt-dlp with its newest version when there is a newer one. Returns true when it did. */

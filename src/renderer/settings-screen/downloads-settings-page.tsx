@@ -17,6 +17,7 @@ import type { SettingOption } from "@/settings/setting-options";
 import { usePersistentSettingsSection } from "@/settings/use-persistent-settings-section";
 import { FolderSetting } from "./folder-setting";
 import { SettingsGroup, SettingsPage } from "./settings-page";
+import { YoutubeSignInGroup } from "./youtube-sign-in-group";
 
 const SOUND_QUALITY_OPTIONS: readonly SettingOption<SoundQualityId>[] = SOUND_QUALITIES.map(
   ({ id, label, description }) => ({ value: id, label, description }),
@@ -67,7 +68,8 @@ function useDownloadSettings(): DownloadSettingsChanger {
 
 /**
  * The Downloads page: the quality files are kept in, even loudness, how files are named, the folders
- * finished files and videos go to, and how many downloads run at a time.
+ * finished files, audio files, and videos go to, how many downloads run at a time, and whether YouTube
+ * downloads may use Firefox's sign-in.
  */
 export function DownloadsSettingsPage() {
   const settings = useDownloadSettings();
@@ -78,6 +80,7 @@ export function DownloadsSettingsPage() {
       <NamesGroup {...settings} />
       <FoldersGroup {...settings} />
       <DownloadingGroup {...settings} />
+      <YoutubeSignInGroup />
     </SettingsPage>
   );
 }
@@ -139,23 +142,33 @@ function NamesGroup({ values, change }: DownloadSettingsChanger) {
       />
       <SettingNote>
         An episode&apos;s file is named by the day it came out and its title, and its title tag is
-        the same name, so the player shows what the file is called.
+        the same name, so an MP3 player shows what the file is called.
       </SettingNote>
     </SettingsGroup>
   );
 }
 
-/** Where finished files wait for the player, and where videos are saved. */
+/** Where finished files wait for the MP3 library, and where audio files and videos are saved. */
 function FoldersGroup({ values, change }: DownloadSettingsChanger) {
   const defaultFolders = useDefaultFolders();
   return (
     <SettingsGroup title="Folders">
       <FolderSetting
-        label="Finished files wait for the player in"
+        label="Finished files wait for the MP3 library in"
         chosenFolderPath={values.waitingFolderPath}
         defaultFolderPath={defaultFolders?.waitingFolderPath}
         onChange={(waitingFolderPath) => change({ waitingFolderPath })}
       />
+      <FolderSetting
+        label="Audio files are saved in"
+        chosenFolderPath={values.audioFolderPath}
+        defaultFolderPath={defaultFolders?.audioFolderPath}
+        onChange={(audioFolderPath) => change({ audioFolderPath })}
+      />
+      <SettingNote>
+        The MP3 files and original audio saved from a single link, which aren&apos;t sent to the MP3
+        library; so this folder can&apos;t be inside the waiting folder.
+      </SettingNote>
       <FolderSetting
         label="Videos are saved in"
         chosenFolderPath={values.videosFolderPath}

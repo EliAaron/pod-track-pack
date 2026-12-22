@@ -1,14 +1,12 @@
 import { useState } from "react";
-import { Download } from "lucide-react";
 import { getChannelTagName } from "@shared/channels/channel";
 import type { LinkedItem } from "@shared/single-link/linked-item";
 import { useChannelOverviews } from "@/channels/channels-status";
 import { LabeledField } from "@/components/labeled-field";
 import { useLatestDownload } from "@/downloads/downloads-status";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatSize } from "@/format/formats";
 import { downloadLinkedSound } from "@/platform/single-link";
+import { DownloadButtonRow } from "./download-button-row";
 import { QueueRequestNote } from "./queue-request-note";
 import { useQueueRequest } from "./use-queue-request";
 
@@ -18,9 +16,9 @@ interface SoundDownloadPanelProps {
 }
 
 /**
- * Downloads a linked item as an MP3 file for the player: the album it is tagged with (one of the
- * channels' albums at a click, or a name typed in), its estimated size, the Download button, and how the
- * download goes.
+ * Downloads a linked item as an MP3 file for the MP3 library: the album it is tagged with (one of the
+ * channels' albums at a click, or a name typed in), the Download button with the file's estimated size,
+ * and how the download goes.
  */
 export function SoundDownloadPanel({ item }: SoundDownloadPanelProps) {
   const [albumName, setAlbumName] = useState(item.sourceName);
@@ -34,7 +32,7 @@ export function SoundDownloadPanel({ item }: SoundDownloadPanelProps) {
 
   return (
     <div className="flex animate-in flex-col gap-3 duration-standard fade-in">
-      <LabeledField label="Album on the player">
+      <LabeledField label="Album in the MP3 library">
         <Input
           dir="auto"
           value={albumName}
@@ -42,20 +40,16 @@ export function SoundDownloadPanel({ item }: SoundDownloadPanelProps) {
         />
       </LabeledField>
       <ChannelAlbumChoices onChoose={setAlbumName} />
-      <div className="flex items-center gap-3">
-        <Button
-          disabled={!canDownload}
-          onClick={() => ask(() => downloadLinkedSound(item.link, albumName.trim()))}
-        >
-          <Download />
-          Download as MP3
-        </Button>
-        {item.estimatedSoundSizeBytes !== null && (
-          <span className="text-sm text-muted-foreground">
-            about {formatSize(item.estimatedSoundSizeBytes)}
-          </span>
-        )}
-      </div>
+      <p className="text-xs text-muted-foreground">
+        It waits in the waiting folder with the channels&apos; episodes, and is sent to the MP3
+        library with them.
+      </p>
+      <DownloadButtonRow
+        label="Download for the MP3 library"
+        isDisabled={!canDownload}
+        estimatedSizeBytes={item.estimatedSoundSizeBytes}
+        onClick={() => ask(() => downloadLinkedSound(item.link, albumName.trim()))}
+      />
       <QueueRequestNote state={state} download={download} />
     </div>
   );

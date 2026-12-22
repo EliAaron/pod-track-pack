@@ -7,7 +7,7 @@ import { usePersistentSettingsSection } from "@/settings/use-persistent-settings
 /** The Settings screen's categories in the order its list shows them. */
 const SETTINGS_CATEGORIES = [
   "downloads",
-  "player",
+  "mp3Library",
   "checking",
   "helperPrograms",
   "backup",
@@ -23,7 +23,7 @@ const CATEGORY_NAMES_AND_ICONS: Record<
   Omit<SettingOption<SettingsCategory>, "value">
 > = {
   downloads: { label: "Downloads", icon: Download },
-  player: { label: "Player", icon: Headphones },
+  mp3Library: { label: "MP3 library", icon: Headphones },
   checking: { label: "Checking", icon: RefreshCw },
   helperPrograms: { label: "Helper programs", icon: Wrench },
   backup: { label: "Backup", icon: Archive },

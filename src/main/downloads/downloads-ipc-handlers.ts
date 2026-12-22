@@ -13,5 +13,6 @@ export function registerDownloadsIpcHandlers(downloadQueue: DownloadQueue): void
   ipcMain.handle(DOWNLOADS_CHANNELS.retryDownload, (_event, downloadId: unknown) =>
     downloadQueue.retry(requireNonEmptyString(downloadId, "downloadId")),
   );
+  ipcMain.handle(DOWNLOADS_CHANNELS.retryHeldDownloads, () => downloadQueue.retryHeld());
   ipcMain.handle(DOWNLOADS_CHANNELS.clearEnded, () => downloadQueue.clearEnded());
 }

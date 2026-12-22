@@ -1,5 +1,7 @@
 import { open } from "node:fs/promises";
 import { join } from "node:path";
+import type { ListedEpisode } from "@shared/sources/listed-episode";
+import type { AudioFormat } from "@shared/single-link/linked-item";
 import { PlainFailure } from "../../failures/plain-failure";
 import { downloadWebFile } from "../../network/web-requests";
 import type { FetchedSound, SoundFetchRequest } from "../source-kind";
@@ -31,6 +33,28 @@ export async function fetchFeedEpisodeSound(request: SoundFetchRequest): Promise
     onProgress: request.onProgress,
   });
   return { filePath, isMp3: await isMp3File(filePath), publishedAt: null };
+}
+
+/** The id of the one sound stream a feed episode has: its own file. */
+const OWN_FILE_FORMAT_ID = "ownFile";
+
+/**
+ * Describes a feed episode's sound file as the one sound stream it can be saved in as it is; null for an
+ * episode without one.
+ */
+export function describeFeedSoundFormat(episode: ListedEpisode): AudioFormat | null {
+  if (episode.mediaUrl === null) {
+    return null;
+  }
+  const extension = readAddressExtension(episode.mediaUrl);
+  return {
+    id: OWN_FILE_FORMAT_ID,
+    label:
+      extension === UNKNOWN_SOUND_EXTENSION
+        ? "The show's own file"
+        : `${extension.toUpperCase()}, the show's own file`,
+    estimatedSizeBytes: episode.sizeBytes,
+  };
 }
 
 /** Returns the extension an address's file name ends with (e.g. "mp3"); a stand-in when it shows none. */

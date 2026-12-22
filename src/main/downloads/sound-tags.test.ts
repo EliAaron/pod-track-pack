@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toLocalDay } from "./local-day";
-import { createSoundTags, createTagArguments } from "./sound-tags";
+import { createGivenSoundTags, createSoundTags, createTagArguments } from "./sound-tags";
 
 const EPISODE = {
   albumName: "News",
@@ -34,6 +34,32 @@ describe("createSoundTags", () => {
   });
 });
 
+describe("createGivenSoundTags", () => {
+  it("tags a file of its own as the user gave the tags, each on one line, without a genre", () => {
+    const tags = createGivenSoundTags({
+      title: " Me at the zoo\n",
+      artist: "jawed",
+      album: "Early  videos",
+      date: "2005",
+    });
+
+    expect(tags).toEqual({
+      title: "Me at the zoo",
+      artist: "jawed",
+      album: "Early videos",
+      date: "2005",
+      genre: null,
+    });
+    expect(createTagArguments(tags).some((argument) => argument.startsWith("genre="))).toBe(false);
+  });
+
+  it("writes no date where the user gave none", () => {
+    const tags = createGivenSoundTags({ title: "Talk", artist: "", album: "", date: "  " });
+
+    expect(tags.date).toBeNull();
+  });
+});
+
 describe("createTagArguments", () => {
   it("drops the tags the sound came with and writes the new ones as ID3v2.3 alone", () => {
     expect(createTagArguments(createSoundTags(EPISODE))).toEqual([
@@ -43,6 +69,8 @@ describe("createTagArguments", () => {
       "-1",
       "-id3v2_version",
       "3",
+      "-metadata_header_padding",
+      "4096",
       "-write_id3v1",
       "0",
       "-metadata",

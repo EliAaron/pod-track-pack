@@ -13,57 +13,67 @@ const createDownload = (
   channelId: null,
   title: id,
   albumName: "Album",
-  videoQualityLabel: null,
+  qualityLabel: null,
   state,
   fetchedFraction,
   receivedBytes: 0,
   totalBytes: null,
   convertedFraction: null,
+  fetchSpeedBytesPerSecond: null,
+  times: null,
+  endedAtMilliseconds: null,
   failureReason: null,
+  retryAtMilliseconds: null,
   filePath: null,
 });
 
 describe("DownloadBatch", () => {
   it("averages its downloads, each fetched halfway", () => {
     const batch = new DownloadBatch();
-    batch.join("a", false);
-    batch.join("b", true);
-    expect(
-      batch.readDoneFraction([createDownload("a", "fetching", 1), createDownload("b", "waiting")]),
-    ).toBeCloseTo(0.25);
+    batch.join("a", false, 0);
+    batch.join("b", true, 0);
+    const progress = batch.readProgress(
+      [createDownload("a", "fetching", 1), createDownload("b", "waiting")],
+      1000,
+    );
+    expect(progress?.doneFraction).toBeCloseTo(0.25);
   });
 
   it("keeps a finished download counted as done, so the fraction doesn't drop", () => {
     const batch = new DownloadBatch();
-    batch.join("a", false);
-    batch.join("b", true);
-    const before = batch.readDoneFraction([
-      createDownload("a", "converting", 1),
-      createDownload("b", "fetching", 0.5),
-    ]);
+    batch.join("a", false, 0);
+    batch.join("b", true, 0);
+    const before = batch.readProgress(
+      [createDownload("a", "converting", 1), createDownload("b", "fetching", 0.5)],
+      1000,
+    );
     batch.noteEnded(createDownload("a", "finished", 1));
-    const after = batch.readDoneFraction([
-      createDownload("a", "finished", 1),
-      createDownload("b", "fetching", 0.5),
-    ]);
-    expect(before).toBeCloseTo(0.375);
-    expect(after).toBeCloseTo(0.625);
+    const after = batch.readProgress(
+      [createDownload("a", "finished", 1), createDownload("b", "fetching", 0.5)],
+      2000,
+    );
+    expect(before?.doneFraction).toBeCloseTo(0.375);
+    expect(after?.doneFraction).toBeCloseTo(0.625);
   });
 
   it("leaves out a download that failed or was cancelled", () => {
     const batch = new DownloadBatch();
-    batch.join("a", false);
-    batch.join("b", true);
+    batch.join("a", false, 0);
+    batch.join("b", true, 0);
     batch.noteEnded(createDownload("a", "failed"));
-    expect(batch.readDoneFraction([createDownload("b", "fetching", 0.4)])).toBeCloseTo(0.2);
+    const progress = batch.readProgress([createDownload("b", "fetching", 0.4)], 1000);
+    expect(progress?.doneFraction).toBeCloseTo(0.2);
   });
 
-  it("starts over with a download asked for while none was going", () => {
+  it("starts over with a download asked for while none was going, and its times with it", () => {
     const batch = new DownloadBatch();
-    batch.join("a", false);
+    batch.join("a", false, 0);
     batch.noteEnded(createDownload("a", "finished", 1));
-    expect(batch.readDoneFraction([createDownload("a", "finished", 1)])).toBeNull();
-    batch.join("b", false);
-    expect(batch.readDoneFraction([createDownload("b", "waiting")])).toBe(0);
+    expect(batch.readProgress([createDownload("a", "finished", 1)], 1000)).toBeNull();
+    batch.join("b", false, 5000);
+    expect(batch.readProgress([createDownload("b", "waiting")], 6000)).toEqual({
+      doneFraction: 0,
+      times: { startedAtMilliseconds: 5000, expectedEndAtMilliseconds: null },
+    });
   });
 });

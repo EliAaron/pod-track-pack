@@ -1,4 +1,6 @@
-// How the pages write sizes, lengths, and dates.
+// How the pages write sizes, lengths, times, and dates.
+
+import type { WorkTimes } from "@shared/timing/work-times";
 
 const BYTES_PER_KILOBYTE = 1024;
 const BYTES_PER_MEGABYTE = 1024 * 1024;
@@ -27,6 +29,61 @@ export function formatLength(lengthSeconds: number): string {
   return hours > 0
     ? `${hours}:${twoDigits(minutes)}:${twoDigits(seconds)}`
     : `${minutes}:${twoDigits(seconds)}`;
+}
+
+/** Writes a speed, e.g. "850 KB/s", "3.8 MB/s". */
+export function formatSpeed(bytesPerSecond: number): string {
+  if (bytesPerSecond >= BYTES_PER_MEGABYTE) {
+    return `${(bytesPerSecond / BYTES_PER_MEGABYTE).toFixed(1)} MB/s`;
+  }
+  return `${Math.round(bytesPerSecond / BYTES_PER_KILOBYTE)} KB/s`;
+}
+
+const MILLISECONDS_PER_SECOND = 1000;
+
+/**
+ * Writes how long a piece of work takes, as of now: how long is left of its whole expected time, e.g.
+ * "1:20 left of 3:05", or how long it has gone on, e.g. "0:04 so far", while its end can't be told yet.
+ */
+export function formatWorkTimes(times: WorkTimes, nowMilliseconds: number): string {
+  const elapsedSeconds =
+    Math.max(0, nowMilliseconds - times.startedAtMilliseconds) / MILLISECONDS_PER_SECOND;
+  if (times.expectedEndAtMilliseconds === null) {
+    return `${formatLength(elapsedSeconds)} so far`;
+  }
+  const leftSeconds =
+    Math.max(0, times.expectedEndAtMilliseconds - nowMilliseconds) / MILLISECONDS_PER_SECOND;
+  return `${formatLength(leftSeconds)} left of ${formatLength(elapsedSeconds + leftSeconds)}`;
+}
+
+/** Writes how long a piece of work took, e.g. "Took 2:05". */
+export function formatTimeTaken(
+  startedAtMilliseconds: number,
+  endedAtMilliseconds: number,
+): string {
+  const takenSeconds =
+    Math.max(0, endedAtMilliseconds - startedAtMilliseconds) / MILLISECONDS_PER_SECOND;
+  return `Took ${formatLength(takenSeconds)}`;
+}
+
+/** Writes a time of day in the local time, e.g. "11:40". */
+export function formatTimeOfDay(atMilliseconds: number): string {
+  const time = new Date(atMilliseconds);
+  return `${time.getHours()}:${String(time.getMinutes()).padStart(2, "0")}`;
+}
+
+/**
+ * Writes the day a time falls on in the local time as tags store a date, e.g. "2026-12-19"; empty for
+ * a time that can't be read.
+ */
+export function formatSortableDate(isoTime: string): string {
+  const date = new Date(isoTime);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
 }
 
 /** Writes a day in the local time, e.g. "19.12.2026". */

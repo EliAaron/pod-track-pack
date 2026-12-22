@@ -44,7 +44,10 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - The channel is edited here: name, tag name, relevance, length filter, automatic download, sources, their order, and their title filters. A channel or a source can be removed; what was downloaded from it stays remembered.
 
 ## 6. Downloading
-- Downloads run in the background, a few at a time, while the app stays usable. Each shows its progress as one bar that only grows, through fetching and converting alike (what has arrived of the sound shows lighter behind it); the strip along the bottom shows the downloads asked for together the same way. Any can be cancelled. Only Cancel stops a download: a slow one goes on as long as its file keeps arriving. A failed one (e.g. its connection was cut off, or nothing arrived for a minute) shows a plain reason and a Try again button, and the others go on.
+- Downloads run in the background, a few at a time, while the app stays usable. Each shows its progress as one bar that only grows, through fetching and converting alike (what has arrived of the sound shows lighter behind it), with how long is left of its whole time, e.g. "1:20 left of 3:05". A finished one shows how long it took. The strip along the bottom shows the downloads asked for together the same way. Any can be cancelled. Only Cancel stops a download: a slow one goes on as long as its file keeps arriving. A failed one (e.g. its connection was cut off, or nothing arrived for a minute) shows a plain reason and a Try again button, and the others go on.
+- The Downloads screen shows how fast the downloads fetch together, with a small graph of the last minute beside it, and each running download's own speed.
+- A YouTube video's picture and sound arrive apart and are then joined: that step shows as "Merging video and audio", with its own bar.
+- **When YouTube asks to sign in** (at times it does, before every video, for some hours), its downloads are held, not failed. A notice on What's new and Downloads says so. Held downloads are tried again by themselves every 30 minutes for a day, or at once on Try again now. A setting, off unless switched on, lets the app use Firefox's sign-in to YouTube when YouTube asks for one (9).
 - Every file ends up an MP3. A podcast's own MP3 is kept as it is (no loss of quality) unless it is above the **highest quality** (a setting, 128 kbps unless changed, or no limit): then it is made smaller to that quality. YouTube sound and other formats are converted, at a quality chosen in Settings (128 kbps stereo unless changed), never above the highest quality.
 - **Converted as it arrives:** a file is converted and tagged while it is still arriving, so it is done soon after the last of it arrives. A file that can't be read before it is complete (e.g. an M4A file whose index comes at its end) is converted once it is complete.
 - The tags are written fresh, the same way whatever the source, replacing any the file came with:
@@ -59,38 +62,44 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 
 ## 7. Single link
 - For downloading one item without adding a source: the user pastes the link of one YouTube video, or of one episode on Apple Podcasts or Podcast Addict (either form of Podcast Addict's episode links: the one its site shows in the address bar, and the one copied from an episode's link).
-- The app shows its title, length, and estimated size, and the user chooses the album it is tagged with: the show's name as found, one of the channels' tag names, or a name typed in.
-- It is then downloaded, converted, tagged, and sent to the player as any other episode (6, 8), and remembered as downloaded. How the download goes shows under its button, as on the Downloads screen.
-- **A YouTube video can be saved as a video file instead.** The user chooses Sound (an MP3 for the player, as above) or Video, and for a video its quality, from the ones YouTube offers for it (e.g. 360p, 720p, 1080p), each with its estimated size. The video is saved as an MP4 file named by its title, in a videos folder on the computer chosen in Settings; it is not sent to the player, and it never replaces a file that is there already.
+- The app shows its title, length, and estimated size. The user saves it as **Audio** or, for a YouTube video, as **Video**.
+- Audio is saved in one of three ways:
+  - **For the MP3 library:** the user chooses the album it is tagged with: the show's name as found, one of the channels' tag names, or a name typed in. It is then downloaded, converted, tagged, and sent to the MP3 library as any other episode (6, 8), and remembered as downloaded.
+  - **MP3 file:** an MP3 with the tags the user fills in: title (which also names the file), artist, album, date, and whether the item's picture is stored as its cover.
+  - **Original audio:** the source's own sound as it comes, without converting or new tags. For YouTube the user picks one of the forms it offers (e.g. Opus or M4A, at their qualities), each with its estimated size; for a podcast it is the show's own file.
+- **Video** is saved as an MP4 file in the quality chosen from the ones YouTube offers for it (e.g. 360p, 720p, 1080p), each with its estimated size.
+- The MP3 file and the original audio are saved in an audio folder on the computer, and a video in a videos folder; both folders are chosen in Settings. These files are named by their titles, aren't sent to the MP3 library or remembered as downloaded, and never replace a file that is there already. The audio folder can't be inside the folder where files wait for the MP3 library.
+- How the download goes shows under its button, as on the Downloads screen.
 
-## 8. The player
-- The user picks the player's folder once (e.g. its Podcasts folder). From then on the app knows the player when it is plugged in, whatever drive letter Windows gives it. Any folder will do: an MP3 player, a memory card, or a folder on the computer.
-- Finished downloads wait in a folder on the computer. **Send to player** copies what is waiting into the player's folder, then removes the computer's copies (a setting). A copy is removed from the computer only after its copy on the player was checked. Sending is the user's choice: files are sent when the user presses Send. A setting, off by default, sends finished downloads by themselves while the player is plugged in, as long as everything waiting fits.
-- A strip along the bottom of the window shows the downloads in progress and the player: plugged in or not, its free space, how many files wait, and how far a sending or an organizing is. The app warns before sending more than fits.
-- While files are sent to the player or organized on it, a panel at the top of the Player screen shows how far that is: a wide bar that fills as the files are copied (or rewritten for their tags), which file of how many, and for a sending how much of how much.
-- The **Player screen** lists the sound files in the player's folder (not its hidden or system files), by album, with sizes. The album is the one in a file's tags, as the player itself groups them; a file without one shows under its folder's name. Each album can be collapsed, and an album that is a channel's tag name shows the channel's picture. Ticked files are deleted from the player after a confirmation.
+## 8. The MP3 library
+- The **MP3 library** is the folder the MP3 files are sent to, which the app keeps in step with itself: e.g. an MP3 player's Podcasts folder, a memory card, or a folder on the computer. The user picks its folder once. From then on the app knows it when it is plugged in, whatever drive letter Windows gives it.
+- Finished downloads wait in a folder on the computer. **Send to MP3 library** copies what is waiting into the MP3 library's folder, then removes the computer's copies (a setting). A copy is removed from the computer only after its copy in the MP3 library was checked. Sending is the user's choice: files are sent when the user presses Send. A setting, off by default, sends finished downloads by themselves while the MP3 library is connected, as long as everything waiting fits.
+- A strip along the bottom of the window shows the downloads in progress and the MP3 library: connected or not, its free space, how many files wait, and how far a sending or an organizing is. The app warns before sending more than fits.
+- While files are sent to the MP3 library or organized in it, a panel at the top of the MP3 library screen shows how far that is: a wide bar that fills as the files are copied (or rewritten for their tags), how long is left of its whole time, which file of how many, and for a sending how much of how much.
+- The **MP3 library screen** lists the sound files in its folder (not hidden or system files), by album, with sizes. The album is the one in a file's tags, as a player itself groups them; a file without one shows under its folder's name. Each album can be collapsed, and an album that is a channel's tag name shows the channel's picture. Ticked files are deleted from the MP3 library after a confirmation.
 - **Folders match albums:** sending puts each file in the folder named after its album.
-- **Organize** on the Player screen brings the files in line with its rules, set in Settings. Each file it would change is marked beforehand with what it would do:
+- **Organize** on the MP3 library screen brings the files in line with its rules, set in Settings. Each file it would change is marked beforehand with what it would do:
   - a file whose folder and album differ (e.g. loose in the Podcasts folder) is moved into its album's folder, unless the rule says to tag it with its folder's name, or to leave it
-  - a file without an album, in a folder, is tagged with the folder's name (a switch, on unless switched off); one directly in the player's folder stays where it is
+  - a file without an album, in a folder, is tagged with the folder's name (a switch, on unless switched off); one directly in the MP3 library's folder stays where it is
   - a file whose title and name differ gets its name as title, unless the rule says to rename the file to its title, or to leave it
   - a file without a title gets its name as title (a switch, off unless switched on)
-- Only MP3 files' tags are changed. Changing them writes the file again, which takes about as long as sending it. Organize and sending wait for each other.
+- Only MP3 files' tags are changed. The app's MP3 files have room in their tags, so a title or an album is changed in place, in a moment. A file without that room is written again, with room, which takes about as long as sending it. Organize and sending wait for each other.
 - The app doesn't track what was heard on the player.
 
 ## 9. Limits
-- Only what is public is fetched; the app never signs in anywhere. Videos that need an account (members only, age-restricted) and shows that exist only inside Apple's app can't be downloaded.
+- Only what is public is fetched. The app signs in nowhere, except to YouTube with Firefox's sign-in, when that setting is on and YouTube asks for one. Videos that need an account (members only, age-restricted) and shows that exist only inside Apple's app can't be downloaded.
+- YouTube may restrict an account that programs like the app's helper use, so the YouTube sign-in setting is off unless switched on, and a spare account is safer for it. Firefox may have to be closed for its sign-in to be read.
 - Everything is fetched through this computer's network filter, as a browser does. What the filter blocks fails with a plain message.
 - YouTube videos are fetched as a browser opens them: the app reads the video's plain page first, so the filter sees the same requests as a browser's. A video the filter blocks fails with a plain message.
 - YouTube's lists give an older video's date only roughly ("3 weeks ago"); the exact date is known for a channel's latest videos and for anything downloaded.
 - YouTube changes its site often. The app keeps the helper program it downloads with up to date by itself, and says so plainly when YouTube downloads are broken until the next update.
-- The player must show in Windows as a drive with a letter (the owner's does).
+- An MP3 player used as the MP3 library must show in Windows as a drive with a letter (the owner's does).
 - Whether Hebrew shows correctly on the player's own screen depends on the player, not on the app.
 
 ## 10. Platform and look
 - A Windows desktop app on the same platform as Breather (Electron, React, TypeScript), with Breather's look: dark, simple, the same tables, lists, and settings pages.
-- Screens, as tabs in one window: What's new, Channels, Single link, Downloads, Player, Settings.
-- Settings, in categories down the screen's left side as in Breather (Downloads, Player, Checking, Helper programs, Backup, About): the folder downloads wait in, the videos folder, the player's folder, the highest quality, the quality of converted sound, even loudness, the date's form in names, how many downloads run at a time, checking at start, the two sending choices, and Organize's rules (8).
+- Screens, as tabs in one window: What's new, Channels, Single link, Downloads, MP3 library, Settings.
+- Settings, in categories down the screen's left side as in Breather (Downloads, MP3 library, Checking, Helper programs, Backup, About): the folder downloads wait in, the audio folder, the videos folder, the MP3 library's folder, the highest quality, the quality of converted sound, even loudness, the date's form in names, how many downloads run at a time, the YouTube sign-in through Firefox, checking at start, the two sending choices, and Organize's rules (8).
 - **Backup** (in Settings): the channels and the list of what was downloaded or hidden can be saved to a file and brought back. Bringing it back replaces the channels and adds to what is remembered. The settings are not part of it.
 - The app includes everything it needs; nothing else has to be installed.
 - **The installed app updates itself,** as Breather does: it looks for a newer version, downloads it in the background, and installs it when the app is closed, or at once on "Restart now". Settings shows the version in use and when a newer one is ready.

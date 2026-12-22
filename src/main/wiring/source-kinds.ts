@@ -15,6 +15,8 @@ interface SourceKindsDependencies {
   helperPrograms: HelperProgramProvider;
   /** The app's data folder. */
   appDataPath: string;
+  /** True where what YouTube refused may be tried again with Firefox's sign-in (a setting). */
+  isYoutubeSignInAllowed: () => boolean;
 }
 
 /**
@@ -26,6 +28,7 @@ export function createSourceKinds(dependencies: SourceKindsDependencies): Source
     createYoutubeKind({
       helperPrograms: dependencies.helperPrograms,
       cacheFolderPath: join(dependencies.appDataPath, YT_DLP_CACHE_FOLDER_NAME),
+      isSignInAllowed: dependencies.isYoutubeSignInAllowed,
     }),
     createApplePodcastsKind(),
     createPodcastAddictKind(),
