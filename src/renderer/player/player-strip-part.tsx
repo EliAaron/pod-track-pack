@@ -1,21 +1,23 @@
 import { TriangleAlert } from "lucide-react";
 import { cn } from "cn";
-import type { PlayerStatus, SendingProgress, WaitingFiles } from "@shared/player/player";
+import type { PlayerStatus, WaitingFiles } from "@shared/player/player";
 import { ProgressBar } from "@/components/progress-bar";
 import { WithTooltip } from "@/components/with-tooltip";
 import { formatCount, formatSize } from "@/format/formats";
 import { showMainWindowScreen } from "@/main-window-state/main-window-screens";
+import { usePlayerAction, type PlayerAction } from "./player-action";
 import { usePlayerStatus } from "./player-status";
 import { SendToPlayerButton } from "./send-to-player-button";
 
 /**
  * The player's half of the strip along the window's bottom: whether the player is plugged in and its free
  * space (a click shows the Player screen), how many files wait for it, the Send to player button (or how
- * far a sending is), and why the last sending didn't send everything. It fades in once the player was
- * looked for.
+ * far a sending or an organizing is), and why the last sending didn't send everything. It fades in once
+ * the player was looked for.
  */
 export function PlayerStripPart() {
   const status = usePlayerStatus();
+  const action = usePlayerAction();
   if (!status.isKnown) {
     return null;
   }
@@ -25,16 +27,12 @@ export function PlayerStripPart() {
       {status.sendingFailureReason && <FailureNote reason={status.sendingFailureReason} />}
       <PlayerPresenceButton status={status} />
       <span className="shrink-0">{describeWaitingFiles(status.waitingFiles)}</span>
-      {/* The button and the sending's progress share a place; each fades in when it takes it */}
+      {/* The button and the player's work share a place; each fades in when it takes it */}
       <span
-        key={status.sending ? "sending" : "button"}
+        key={action ? action.kind : "button"}
         className="flex min-w-36 shrink-0 animate-in items-center justify-end duration-standard fade-in"
       >
-        {status.sending ? (
-          <SendingNote sending={status.sending} />
-        ) : (
-          <SendToPlayerButton size="xs" />
-        )}
+        {action ? <PlayerActionNote action={action} /> : <SendToPlayerButton size="xs" />}
       </span>
     </div>
   );
@@ -102,18 +100,21 @@ function PlayerPresenceButton({ status }: { status: PlayerStatus }) {
   );
 }
 
-/** How far a sending is: a thin bar that fills as files arrive, and which file of how many is on its way. */
-function SendingNote({ sending }: { sending: SendingProgress }) {
-  const currentFileNumber = Math.min(sending.sentCount + 1, sending.totalCount);
+/**
+ * How far the player's work is, a sending or an organizing: a thin bar that fills as it goes, and which
+ * file of how many it is at (the file's name on hover).
+ */
+function PlayerActionNote({ action }: { action: PlayerAction }) {
+  const isSending = action.kind === "sending";
   return (
-    <WithTooltip text={sending.currentFileName} side="top">
+    <WithTooltip text={action.currentFileName || undefined} side="top">
       <span className="flex items-center gap-2 text-sky-200 tabular-nums">
         <ProgressBar
-          fraction={sending.sentCount / Math.max(1, sending.totalCount)}
-          label="Sending to the player"
-          className="w-10"
+          fraction={action.doneFraction}
+          label={isSending ? "Sending to the player" : "Organizing the player's files"}
+          className="w-16"
         />
-        Sending {currentFileNumber} of {sending.totalCount}
+        {isSending ? "Sending" : "Organizing"} {action.currentFileNumber} of {action.totalCount}
       </span>
     </WithTooltip>
   );

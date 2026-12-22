@@ -7,6 +7,9 @@ const LENGTH_PATTERN = /Duration: (\d+):(\d\d):(\d\d(?:\.\d+)?)/;
 /** The progress line that states how much sound a run has written so far, in microseconds. */
 const WRITTEN_TIME_PATTERN = /^out_time_us=(\d+)$/;
 
+/** The progress line that states how many bytes a run has written so far. */
+const WRITTEN_SIZE_PATTERN = /^total_size=(\d+)$/;
+
 const MICROSECONDS_PER_SECOND = 1_000_000;
 
 /** Reads a sound file's length from what ffmpeg reports of it; null when the report doesn't state it. */
@@ -33,4 +36,13 @@ export function readConvertedFraction(
     return null;
   }
   return Math.min(1, Number(writtenMicroseconds) / MICROSECONDS_PER_SECOND / lengthSeconds);
+}
+
+/**
+ * Reads how many bytes a run has written so far from one of the lines ffmpeg writes about its progress;
+ * null for a line that doesn't tell.
+ */
+export function readWrittenBytes(progressLine: string): number | null {
+  const writtenBytes = WRITTEN_SIZE_PATTERN.exec(progressLine.trim())?.[1];
+  return writtenBytes === undefined ? null : Number(writtenBytes);
 }

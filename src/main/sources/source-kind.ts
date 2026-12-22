@@ -66,7 +66,21 @@ export interface SoundFetchRequest {
   /** An existing, empty folder for the fetched file (the kind names the file). */
   targetFolderPath: string;
   onProgress: (progress: DownloadProgress) => void;
+  /**
+   * Called before the sound arrives, with the file it is written to as it arrives (it may not be there
+   * yet), so it can be read meanwhile; called again where the fetch starts over in another file. A kind
+   * that can't tell doesn't call it.
+   */
+  onArriving?: (sound: ArrivingSound) => void;
   signal: AbortSignal;
+}
+
+/** The file an episode's sound is being written to as it arrives. */
+export interface ArrivingSound {
+  /** The file as it is written; the kind may give it another name once it is complete. */
+  filePath: string;
+  /** The exact time the episode came out (ISO time), when the fetch told it; null otherwise. */
+  publishedAt: string | null;
 }
 
 /** An episode's sound, fetched into a file. */

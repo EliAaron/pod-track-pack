@@ -12,7 +12,9 @@ export function formatSize(sizeBytes: number): string {
   if (sizeBytes >= BYTES_PER_MEGABYTE) {
     return `${Math.round(sizeBytes / BYTES_PER_MEGABYTE)} MB`;
   }
-  return `${Math.max(1, Math.round(sizeBytes / BYTES_PER_KILOBYTE))} KB`;
+  // Nothing at all is 0; any other small size at least 1
+  const kilobytes = sizeBytes > 0 ? Math.max(1, Math.round(sizeBytes / BYTES_PER_KILOBYTE)) : 0;
+  return `${kilobytes} KB`;
 }
 
 /** Writes a length, e.g. "48:45", "1:07:12". */

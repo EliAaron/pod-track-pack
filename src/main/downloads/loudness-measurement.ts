@@ -9,18 +9,20 @@ export interface MeasuredLoudness {
 }
 
 /**
- * Returns ffmpeg's arguments for measuring a sound file's loudness: its sound is decoded and measured, and
+ * Returns ffmpeg's arguments for measuring a sound's loudness: its sound is decoded and measured, and
  * nothing is written. The run writes its progress on its standard output, and the measurement at the end
  * of its report.
+ *
+ * @param input What ffmpeg reads the sound from: a file's path, or ffmpeg's name of its standard input.
  */
-export function createLoudnessMeasurementArguments(inputFilePath: string): string[] {
+export function createLoudnessMeasurementArguments(input: string): string[] {
   return [
     "-hide_banner",
     "-nostdin",
     "-nostats",
     ...CONVERSION_PROGRESS_ARGUMENTS,
     "-i",
-    inputFilePath,
+    input,
     "-map",
     "0:a:0",
     "-af",

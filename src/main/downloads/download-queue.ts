@@ -6,6 +6,7 @@ import { isDownloadActive, type Download, type DownloadsStatus } from "@shared/d
 import { Listeners } from "../events/listeners";
 import { describeFailure, PlainFailure } from "../failures/plain-failure";
 import type { DownloadProgress } from "../network/web-requests";
+import { DownloadBatch } from "./download-batch";
 import type { DownloadTask, DownloadTaskContext } from "./download-task";
 
 /** The shortest time between two reports of the downloads' progress to the listeners. */
@@ -44,15 +45,17 @@ export class DownloadQueue {
   private readonly runEnds = new Set<Promise<void>>();
   private readonly statusListeners = new Listeners<DownloadsStatus>();
   private readonly finishedListeners = new Listeners<Download>();
+  private readonly batch = new DownloadBatch();
   private progressReportTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly options: DownloadQueueOptions) {
     removeLeftoverFolder(options.temporaryFolderPath);
   }
 
-  /** Returns every download, in the order they were asked for. */
+  /** Returns every download, in the order they were asked for, and how far those going together are. */
   getStatus(): DownloadsStatus {
-    return { downloads: this.entries.map((entry) => entry.download) };
+    const downloads = this.entries.map((entry) => entry.download);
+    return { downloads, batchDoneFraction: this.batch.readDoneFraction(downloads) };
   }
 
   /** Calls the listener with the status after every change (progress: a few times a second at most). */
@@ -73,7 +76,9 @@ export class DownloadQueue {
       this.entries = this.entries.filter(
         (entry) => !isOfSameEpisode(entry.task, task) || entry.runStopper !== null,
       );
-      this.entries.push(createEntry(task));
+      const entry = createEntry(task);
+      this.batch.join(entry.download.id, this.isAnyDownloadGoing());
+      this.entries.push(entry);
     }
     this.reportStatusNow();
     this.startWaitingDownloads();
@@ -106,6 +111,7 @@ export class DownloadQueue {
     if (!entry || !hasEndedBadly || this.hasActiveDownloadOf(entry.task)) {
       return;
     }
+    this.batch.join(entry.download.id, this.isAnyDownloadGoing());
     this.changeDownload(entry, {
       state: "waiting",
       fetchedFraction: null,
@@ -197,6 +203,7 @@ export class DownloadQueue {
     };
   }
 
+  /** Notes how far fetching is; the fraction never goes back (e.g. where the expected size grows). */
   private noteFetchProgress(entry: QueueEntry, progress: DownloadProgress): void {
     if (entry.download.state !== "fetching") {
       return;
@@ -206,16 +213,26 @@ export class DownloadQueue {
       ...entry.download,
       receivedBytes,
       totalBytes,
-      fetchedFraction: totalBytes === null ? null : Math.min(1, receivedBytes / totalBytes),
+      fetchedFraction:
+        totalBytes === null
+          ? null
+          : keepGrowing(entry.download.fetchedFraction, receivedBytes / totalBytes),
     };
     this.reportStatusSoon();
   }
 
+  /**
+   * Notes how far converting is; it may go on while fetching does (the sound is converted as it arrives),
+   * and never goes back (e.g. where converting starts over from the complete file).
+   */
   private noteConversionProgress(entry: QueueEntry, convertedFraction: number): void {
-    if (entry.download.state !== "converting") {
+    if (entry.download.state !== "fetching" && entry.download.state !== "converting") {
       return;
     }
-    entry.download = { ...entry.download, convertedFraction };
+    entry.download = {
+      ...entry.download,
+      convertedFraction: keepGrowing(entry.download.convertedFraction, convertedFraction),
+    };
     this.reportStatusSoon();
   }
 
@@ -243,6 +260,9 @@ export class DownloadQueue {
 
   private changeDownload(entry: QueueEntry, changes: Partial<Download>): void {
     entry.download = { ...entry.download, ...changes };
+    if (!isDownloadActive(entry.download)) {
+      this.batch.noteEnded(entry.download);
+    }
     this.reportStatusNow();
   }
 
@@ -264,6 +284,11 @@ export class DownloadQueue {
     return this.entries.some(
       (entry) => isOfSameEpisode(entry.task, task) && isDownloadActive(entry.download),
     );
+  }
+
+  /** True while any download is waiting or running. */
+  private isAnyDownloadGoing(): boolean {
+    return this.entries.some((entry) => isDownloadActive(entry.download));
   }
 
   private findEntry(downloadId: string): QueueEntry | undefined {
@@ -288,6 +313,11 @@ function createEntry(task: DownloadTask): QueueEntry {
       filePath: null,
     },
   };
+}
+
+/** Returns a fraction (at most 1) that is never below the one before it, where there was one. */
+function keepGrowing(previousFraction: number | null, fraction: number): number {
+  return Math.min(1, Math.max(previousFraction ?? 0, fraction));
 }
 
 /** True for two tasks that make the same thing: the same episode in the same form (and video quality). */

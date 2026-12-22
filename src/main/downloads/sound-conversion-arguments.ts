@@ -28,6 +28,12 @@ const EVEN_LOUDNESS_LUFS = { stereo: -16, mono: -19 } as const;
 /** The loudest a sample may become when a file is made louder, in dB below full scale. */
 const HIGHEST_PEAK_DECIBELS = -1;
 
+/**
+ * How many pieces of the sound ffmpeg may hold read ahead. With its default (8), a run with the cover as
+ * a second input reads sound that comes through a pipe about 80 times slower than it copies it.
+ */
+const SOUND_INPUT_QUEUE_PACKETS = 4096;
+
 /** How sound is encoded to MP3 when it isn't kept as it is. */
 export interface SoundEncoding {
   bitrateKilobitsPerSecond: number;
@@ -119,13 +125,13 @@ function findEvenLoudnessChange(loudness: MeasuredLoudness, soundChannelCount: 1
   }
   return Math.max(0, Math.min(change, HIGHEST_PEAK_DECIBELS - loudness.samplePeakDecibels));
 }
-/** One run of ffmpeg that writes a final MP3 file. */
-interface SoundConversion {
-  inputFilePath: string;
-  /** A JPEG to store as the file's cover; null for none. */
-  coverFilePath: string | null;
+
+/** The final MP3 file one run of ffmpeg writes: where, and with what besides the sound. */
+export interface Mp3FileContents {
   /** Any name will do: the file is written as MP3 whatever its extension. */
   outputFilePath: string;
+  /** A JPEG to store as the file's cover; null for none. */
+  coverFilePath: string | null;
   /** Null keeps the input's MP3 sound as it is. */
   encoding: SoundEncoding | null;
   tags: SoundTags;
@@ -135,9 +141,11 @@ interface SoundConversion {
  * Returns ffmpeg's arguments for writing a final MP3 file in one run: the input's sound (kept or
  * encoded), the cover if there is one, and the tags, written fresh. The run writes its progress on its
  * standard output.
+ *
+ * @param input What ffmpeg reads the sound from: a file's path, or ffmpeg's name of its standard input.
  */
-export function createSoundConversionArguments(conversion: SoundConversion): string[] {
-  const { coverFilePath } = conversion;
+export function createSoundConversionArguments(input: string, file: Mp3FileContents): string[] {
+  const { coverFilePath } = file;
   return [
     "-hide_banner",
     "-nostdin",
@@ -146,18 +154,20 @@ export function createSoundConversionArguments(conversion: SoundConversion): str
     "error",
     ...CONVERSION_PROGRESS_ARGUMENTS,
     "-y",
+    "-thread_queue_size",
+    String(SOUND_INPUT_QUEUE_PACKETS),
     "-i",
-    conversion.inputFilePath,
+    input,
     ...(coverFilePath === null ? [] : ["-i", coverFilePath]),
     "-map",
     "0:a:0",
     ...(coverFilePath === null ? [] : ["-map", "1:v:0"]),
-    ...createSoundArguments(conversion.encoding),
+    ...createSoundArguments(file.encoding),
     ...(coverFilePath === null ? [] : createCoverArguments()),
-    ...createTagArguments(conversion.tags),
+    ...createTagArguments(file.tags),
     "-f",
     "mp3",
-    conversion.outputFilePath,
+    file.outputFilePath,
   ];
 }
 

@@ -3,14 +3,15 @@ import { ProgressBar } from "@/components/progress-bar";
 import { WithTooltip } from "@/components/with-tooltip";
 import { formatCount } from "@/format/formats";
 import { showMainWindowScreen } from "@/main-window-state/main-window-screens";
-import { summarizeDownloads, useDownloads } from "./downloads-status";
+import { summarizeDownloads, useBatchDoneFraction, useDownloads } from "./downloads-status";
 
 /**
  * The downloads' half of the strip along the window's bottom: how many downloads run and how far they
  * are together, and how many failed. A click shows the Downloads screen.
  */
 export function DownloadsStripPart() {
-  const { activeCount, failedCount, activeFraction } = summarizeDownloads(useDownloads());
+  const { activeCount, failedCount } = summarizeDownloads(useDownloads());
+  const activeFraction = useBatchDoneFraction();
   return (
     <WithTooltip text="Show the downloads" side="top">
       <button

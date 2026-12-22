@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { createInterface } from "node:readline";
+import type { Readable } from "node:stream";
 import { StoppedOnRequest } from "../failures/plain-failure";
 
 /** Which of a program's two outputs a line came from. */
@@ -19,6 +20,11 @@ interface ProgramRunOptions {
    * line instead (the error output is always kept).
    */
   isStandardOutputKept?: boolean;
+  /**
+   * What the program reads on its standard input, to its end; none when not given. Where it fails, the
+   * program is stopped, so a broken input never passes for a complete one.
+   */
+  standardInput?: Readable;
 }
 
 /** How a program's run ended. */
@@ -48,8 +54,11 @@ export function runProgram(
       cwd: options.workingFolderPath,
       env: { ...process.env, ...options.environment },
       windowsHide: true,
-      stdio: ["ignore", "pipe", "pipe"],
+      stdio: [options.standardInput ? "pipe" : "ignore", "pipe", "pipe"],
     });
+    if (options.standardInput) {
+      feedStandardInput(program, options.standardInput);
+    }
     const outputLines: Record<ProgramOutput, string[]> = { standard: [], error: [] };
     const collectLine = (line: string, output: ProgramOutput) => {
       if (output === "error" || isStandardOutputKept) {
@@ -79,6 +88,24 @@ export function runProgram(
       }
     });
   });
+}
+
+/**
+ * Passes what the input brings to the program's standard input, ending it with the input's end. A failed
+ * input stops the program; a program that ends first leaves the rest of the input unread.
+ */
+function feedStandardInput(program: ChildProcess, input: Readable): void {
+  const programInput = program.stdin;
+  if (!programInput) {
+    return;
+  }
+  // Writing to a program that has ended fails; what it didn't read is no longer wanted
+  programInput.on("error", () => undefined);
+  input.on("error", () => stopProcessTree(program));
+  const stopReading = () => input.destroy();
+  program.once("close", stopReading);
+  program.once("error", stopReading);
+  input.pipe(programInput);
 }
 
 /** Calls the listener with every line of a program's output. */

@@ -257,9 +257,9 @@ export class Player {
     const files = await listPlayerFiles(folderPath, this.createFileReading());
     return organizePlayerFiles(files, {
       playerFolderPath: folderPath,
-      changeTags: async (filePath, changes) => {
+      changeTags: async (filePath, changes, onWrittenBytes) => {
         const ffmpegPath = await this.dependencies.helperPrograms.getProgramPath("ffmpeg");
-        await changeMp3Tags(ffmpegPath, filePath, changes);
+        await changeMp3Tags(ffmpegPath, filePath, { changes, onWrittenBytes });
       },
       onProgress: (organizing) => this.changeStatus({ organizing }),
     });

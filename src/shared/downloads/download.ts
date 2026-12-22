@@ -19,11 +19,17 @@ export interface Download {
   /** The quality a video file is saved in, e.g. "720p"; null for sound. */
   videoQualityLabel: string | null;
   state: DownloadState;
-  /** How far fetching is (0 to 1); null while not known (e.g. the source doesn't state a size). */
+  /**
+   * How far fetching is (0 to 1), never going back; null while not known (e.g. the source doesn't state a
+   * size).
+   */
   fetchedFraction: number | null;
   receivedBytes: number;
   totalBytes: number | null;
-  /** How far converting is (0 to 1); null while not known (e.g. before it starts). */
+  /**
+   * How far converting is (0 to 1), never going back; it may start while fetching still goes on (the
+   * sound is converted as it arrives). Null while not known (e.g. before it starts).
+   */
   convertedFraction: number | null;
   /** Why it failed, in plain words; null unless it failed. */
   failureReason: string | null;
@@ -34,6 +40,11 @@ export interface Download {
 /** Every download of this run of the app, in the order they were asked for. */
 export interface DownloadsStatus {
   downloads: Download[];
+  /**
+   * How far the downloads asked for together are, as one fraction (0 to 1) that only grows as they go on
+   * (more asked for meanwhile join them); null while none is waiting or running.
+   */
+  batchDoneFraction: number | null;
 }
 
 /** Returns true while a download is waiting its turn or being worked on. */

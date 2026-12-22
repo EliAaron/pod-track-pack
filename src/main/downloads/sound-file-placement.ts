@@ -33,7 +33,7 @@ const FILE_IN_USE_ERROR_CODES = new Set(["EPERM", "EACCES", "EBUSY"]);
 const FOLDER_GOING_ERROR_CODES = new Set(["ENOENT", ...FILE_IN_USE_ERROR_CODES]);
 
 /** Where an episode's MP3 file goes. */
-interface SoundFilePlace {
+export interface SoundFilePlace {
   /** The finished file: in its album's folder inside the waiting folder. */
   finalFilePath: string;
   /** The name it is written under, in the same folder, until it is complete. */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DownloadProgress } from "../../network/web-requests";
+import type { ArrivingSound } from "../source-kind";
 import { FetchOutputReader } from "./yt-dlp-fetch-output";
 
 /** Gives a reader the lines of a fetch's output, and returns the progress each line told (null: none). */
@@ -131,5 +132,38 @@ describe("FetchOutputReader", () => {
 
     reader.readLine("[fetched]1114313512");
     expect(reader.getFetchedFile()).toBeNull();
+  });
+
+  it("tells of the file a sound is about to arrive in, under the name it has until it is complete", () => {
+    const arrivingSounds: ArrivingSound[] = [];
+    const reader = new FetchOutputReader((sound) => arrivingSounds.push(sound));
+
+    const progress = reader.readLine(
+      String.raw`[arriving]1114313512|C:\downloads\שומר סף\fetched.webm`,
+    );
+
+    expect(progress).toBeNull();
+    expect(arrivingSounds).toEqual([
+      {
+        filePath: String.raw`C:\downloads\שומר סף\fetched.webm.part`,
+        publishedAt: "2005-04-24T03:31:52.000Z",
+      },
+    ]);
+    expect(reader.getFetchedFile()).toBeNull();
+  });
+
+  it("tells of an arriving sound whose upload time yt-dlp doesn't know, and of none where no file is named", () => {
+    const arrivingSounds: ArrivingSound[] = [];
+    const reader = new FetchOutputReader((sound) => arrivingSounds.push(sound));
+
+    readLines(reader, [
+      String.raw`[arriving]NA|C:\downloads\fetched.webm`,
+      "[arriving]1114313512|",
+      "[arriving]",
+    ]);
+
+    expect(arrivingSounds).toEqual([
+      { filePath: String.raw`C:\downloads\fetched.webm.part`, publishedAt: null },
+    ]);
   });
 });

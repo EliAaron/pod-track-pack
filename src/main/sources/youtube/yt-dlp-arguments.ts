@@ -9,6 +9,15 @@ export const PROGRESS_LINE_MARK = "[fetching]";
 /** What yt-dlp's line about the finished file starts with. */
 export const FETCHED_LINE_MARK = "[fetched]";
 
+/** What yt-dlp's line about the file it is about to write starts with (fetches of sound only). */
+export const ARRIVING_LINE_MARK = "[arriving]";
+
+/**
+ * What yt-dlp adds to a file's name while it writes it; it renames the file once it is complete (it is
+ * not told otherwise, with `--no-part`).
+ */
+export const UNFINISHED_FILE_SUFFIX = ".part";
+
 /** Separates the values inside those lines. */
 export const LINE_VALUE_SEPARATOR = "|";
 
@@ -101,7 +110,9 @@ export function createVideoDescriptionArguments(videoLink: string): string[] {
 
 /**
  * Fetches a video's best sound alone, as YouTube has it (the app converts it itself). A broadcast still
- * running is left alone.
+ * running is left alone. Before fetching, yt-dlp writes one more line, "[arriving]upload time|file path":
+ * the file it is about to write (under `UNFINISHED_FILE_SUFFIX` until it is complete), so the sound can be
+ * read as it arrives.
  */
 export function createSoundFetchArguments(videoLink: string, targetFolderPath: string): string[] {
   return [
@@ -110,6 +121,8 @@ export function createSoundFetchArguments(videoLink: string, targetFolderPath: s
     // The file is converted afterwards anyway, so yt-dlp needn't repair its container (which needs ffmpeg)
     "--fixup",
     "never",
+    "--print",
+    `before_dl:${ARRIVING_LINE_MARK}%(timestamp)s${LINE_VALUE_SEPARATOR}%(filename)s`,
     ...createFetchArguments(videoLink, targetFolderPath),
   ];
 }

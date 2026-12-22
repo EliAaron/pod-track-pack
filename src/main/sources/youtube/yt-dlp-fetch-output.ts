@@ -1,10 +1,13 @@
 import type { DownloadProgress } from "../../network/web-requests";
+import type { ArrivingSound } from "../source-kind";
 import { toIsoTime } from "./json-fields";
 import {
+  ARRIVING_LINE_MARK,
   FETCHED_LINE_MARK,
   LINE_VALUE_SEPARATOR,
   PROGRESS_LINE_MARK,
   SIZE_LINE_MARK,
+  UNFINISHED_FILE_SUFFIX,
 } from "./yt-dlp-arguments";
 
 /** The file a fetch ended with. */
@@ -27,12 +30,17 @@ export class FetchOutputReader {
   private currentFileBytes = 0;
   private fetchedFile: FetchedFile | null = null;
 
+  /** @param onArriving Called with the file a fetch of sound is about to write. */
+  constructor(private readonly onArriving?: (sound: ArrivingSound) => void) {}
+
   /** Takes one line of the output. Returns how far the fetch is when the line tells; null otherwise. */
   readLine(line: string): DownloadProgress | null {
     if (line.startsWith(SIZE_LINE_MARK)) {
       this.expectedTotalBytes = readByteCount(line.slice(SIZE_LINE_MARK.length));
+    } else if (line.startsWith(ARRIVING_LINE_MARK)) {
+      this.tellArriving(line.slice(ARRIVING_LINE_MARK.length));
     } else if (line.startsWith(FETCHED_LINE_MARK)) {
-      this.fetchedFile = readFetchedFile(line.slice(FETCHED_LINE_MARK.length));
+      this.fetchedFile = readFileLine(line.slice(FETCHED_LINE_MARK.length));
     } else if (line.startsWith(PROGRESS_LINE_MARK)) {
       return this.readProgress(line.slice(PROGRESS_LINE_MARK.length));
     }
@@ -42,6 +50,16 @@ export class FetchOutputReader {
   /** Returns the finished file; null when the output told of none (yet). */
   getFetchedFile(): FetchedFile | null {
     return this.fetchedFile;
+  }
+
+  private tellArriving(arrivingValues: string): void {
+    const arrivingFile = readFileLine(arrivingValues);
+    if (arrivingFile) {
+      this.onArriving?.({
+        filePath: `${arrivingFile.filePath}${UNFINISHED_FILE_SUFFIX}`,
+        publishedAt: arrivingFile.publishedAt,
+      });
+    }
   }
 
   private readProgress(progressValues: string): DownloadProgress | null {
@@ -77,13 +95,13 @@ function readByteCount(text: string): number | null {
 }
 
 /** Reads "upload time|file path"; null when no file is named. */
-function readFetchedFile(fetchedValues: string): FetchedFile | null {
-  const separatorIndex = fetchedValues.indexOf(LINE_VALUE_SEPARATOR);
-  const filePath = fetchedValues.slice(separatorIndex + 1).trim();
+function readFileLine(lineValues: string): FetchedFile | null {
+  const separatorIndex = lineValues.indexOf(LINE_VALUE_SEPARATOR);
+  const filePath = lineValues.slice(separatorIndex + 1).trim();
   if (separatorIndex < 0 || filePath === "") {
     return null;
   }
-  const uploadSeconds = Number(fetchedValues.slice(0, separatorIndex));
+  const uploadSeconds = Number(lineValues.slice(0, separatorIndex));
   return {
     filePath,
     publishedAt:

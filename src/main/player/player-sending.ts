@@ -1,6 +1,10 @@
-import { copyFile, mkdir, open, rename, rm, rmdir, stat } from "node:fs/promises";
+import { createReadStream, createWriteStream } from "node:fs";
+import { mkdir, open, rename, rm, rmdir, stat, utimes } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import type { SendingProgress } from "@shared/player/player";
+import { throttle } from "@shared/timing/throttle";
 import { PlainFailure } from "../failures/plain-failure";
 import { readDriveSpace } from "./drive-space";
 import { readPlayerMarkerId } from "./player-marker";
@@ -9,11 +13,17 @@ import type { WaitingFile } from "./waiting-files";
 /** The ending of a copy's name while it is being written, so a broken copy never looks complete. */
 const UNFINISHED_COPY_SUFFIX = ".part";
 
+/** How much of a file is copied at a time. */
+const COPY_CHUNK_BYTES = 1024 * 1024;
+
+/** The shortest time between two reports of how far a file's copying is. */
+const PROGRESS_REPORT_INTERVAL_MILLISECONDS = 250;
+
 /** How a sending is done, and who hears of it. */
 interface SendingOptions {
   /** True removes a file's copy on the computer once its copy on the player was checked. */
   isComputerCopyRemoved: boolean;
-  /** Called before each file is copied. */
+  /** Called before each file is copied, and a few times a second while it is. */
   onProgress: (progress: SendingProgress) => void;
   /**
    * Called after each file was copied and checked. `isComputerCopyLeft` is true when its copy on the
@@ -35,18 +45,42 @@ export async function sendFilesToPlayer(
   playerFolderPath: string,
   options: SendingOptions,
 ): Promise<void> {
+  const totalBytes = files.reduce((sum, file) => sum + file.sizeBytes, 0);
+  const tellProgress = (sentCount: number, currentFileName: string, sentBytes: number) =>
+    options.onProgress({
+      sentCount,
+      totalCount: files.length,
+      currentFileName,
+      sentBytes,
+      totalBytes,
+    });
+  let sentFilesBytes = 0;
   for (const [index, file] of files.entries()) {
-    options.onProgress({ sentCount: index, totalCount: files.length, currentFileName: file.name });
+    const tellFileProgress = (copiedBytes: number) =>
+      tellProgress(index, file.name, sentFilesBytes + copiedBytes);
+    tellFileProgress(0);
     try {
       // A file removed from the waiting folder meanwhile (e.g. by hand) doesn't wait any more
       if (await isFileThere(file.path)) {
-        const isComputerCopyLeft = await sendFile(file, playerFolderPath, options);
+        const isComputerCopyLeft = await sendFile(file, playerFolderPath, {
+          ...options,
+          onCopiedBytes: throttle(tellFileProgress, PROGRESS_REPORT_INTERVAL_MILLISECONDS),
+        });
         options.onFileSent(file, isComputerCopyLeft);
       }
     } catch (error) {
       throw await describeStoppedSending(error, file, playerFolderPath, files.length - index);
     }
+    sentFilesBytes += file.sizeBytes;
   }
+  // Everything sent: the last file stays named, as the work it was last at
+  tellProgress(files.length, files.at(-1)?.name ?? "", totalBytes);
+}
+
+/** How one file is sent. */
+interface FileSending extends Pick<SendingOptions, "isComputerCopyRemoved"> {
+  /** Called as the file is copied, with how much of it is copied so far. */
+  onCopiedBytes: (copiedBytes: number) => void;
 }
 
 /**
@@ -56,12 +90,12 @@ export async function sendFilesToPlayer(
 async function sendFile(
   file: WaitingFile,
   playerFolderPath: string,
-  { isComputerCopyRemoved }: Pick<SendingOptions, "isComputerCopyRemoved">,
+  { isComputerCopyRemoved, onCopiedBytes }: FileSending,
 ): Promise<boolean> {
   const albumFolderPath = join(playerFolderPath, file.albumFolderName);
   await mkdir(albumFolderPath, { recursive: true });
   await requireRoomFor(file, playerFolderPath);
-  await copyChecked(file.path, join(albumFolderPath, file.name));
+  await copyChecked(file.path, join(albumFolderPath, file.name), onCopiedBytes);
   return !(isComputerCopyRemoved && (await removeComputerCopy(file.path)));
 }
 
@@ -84,10 +118,14 @@ async function requireRoomFor(file: WaitingFile, playerFolderPath: string): Prom
  * file, and only then gives it its name (replacing a file of that name). A copy that fails leaves nothing
  * behind.
  */
-async function copyChecked(sourcePath: string, targetPath: string): Promise<void> {
+async function copyChecked(
+  sourcePath: string,
+  targetPath: string,
+  onCopiedBytes: (copiedBytes: number) => void,
+): Promise<void> {
   const unfinishedCopyPath = `${targetPath}${UNFINISHED_COPY_SUFFIX}`;
   try {
-    await copyFile(sourcePath, unfinishedCopyPath);
+    await copyTellingProgress(sourcePath, unfinishedCopyPath, onCopiedBytes);
     await writeThroughToDrive(unfinishedCopyPath);
     const [source, copy] = await Promise.all([stat(sourcePath), stat(unfinishedCopyPath)]);
     if (copy.size !== source.size) {
@@ -98,6 +136,32 @@ async function copyChecked(sourcePath: string, targetPath: string): Promise<void
     await rm(unfinishedCopyPath, { force: true }).catch(() => undefined);
     throw error;
   }
+}
+
+/**
+ * Copies a file part by part (replacing a file of the copy's name), telling how much is copied as it goes.
+ * The copy keeps the file's times, as Windows' own copying does.
+ */
+async function copyTellingProgress(
+  sourcePath: string,
+  targetPath: string,
+  onCopiedBytes: (copiedBytes: number) => void,
+): Promise<void> {
+  let copiedBytes = 0;
+  const progressCounter = new Transform({
+    transform(chunk: Buffer, _encoding, passOn) {
+      copiedBytes += chunk.length;
+      onCopiedBytes(copiedBytes);
+      passOn(null, chunk);
+    },
+  });
+  await pipeline(
+    createReadStream(sourcePath, { highWaterMark: COPY_CHUNK_BYTES }),
+    progressCounter,
+    createWriteStream(targetPath),
+  );
+  const { atime, mtime } = await stat(sourcePath);
+  await utimes(targetPath, atime, mtime);
 }
 
 /** Waits until Windows has written a file out to its drive, so unplugging right after can't lose it. */

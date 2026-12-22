@@ -1,5 +1,7 @@
 import { Check, TriangleAlert } from "lucide-react";
+import { cn } from "cn";
 import type { Download } from "@shared/downloads/download";
+import { readDownloadDoneFraction } from "@shared/downloads/download-progress";
 import { ProgressBar } from "@/components/progress-bar";
 import { WithTooltip } from "@/components/with-tooltip";
 
@@ -11,16 +13,18 @@ interface DownloadStateNoteProps {
 }
 
 /**
- * Where a download stands, in a few words: waiting, how far fetching or converting is (with a small bar),
- * finished, cancelled, or failed (the reason on hover). Fades in when the state changes.
+ * Where a download stands, in a few words: waiting, how far it is (with a small bar, through fetching and
+ * converting alike), finished, cancelled, or failed (the reason on hover). Fades in when that changes.
  */
 export function DownloadStateNote({
   download,
   progressBarClassName = "w-14",
 }: DownloadStateNoteProps) {
+  const isWorkedOn = download.state === "fetching" || download.state === "converting";
   return (
     <span
-      key={download.state}
+      // One note through fetching and converting, so its bar goes on filling from one to the other
+      key={isWorkedOn ? "workedOn" : download.state}
       className="flex animate-in items-center gap-1.5 text-xs whitespace-nowrap duration-standard fade-in"
     >
       <DownloadStateContent download={download} progressBarClassName={progressBarClassName} />
@@ -36,19 +40,8 @@ function DownloadStateContent({
     case "waiting":
       return <span className="text-muted-foreground">Waiting</span>;
     case "fetching":
-      return (
-        <FetchingNote
-          fetchedFraction={download.fetchedFraction}
-          progressBarClassName={progressBarClassName}
-        />
-      );
     case "converting":
-      return (
-        <ConvertingNote
-          convertedFraction={download.convertedFraction}
-          progressBarClassName={progressBarClassName}
-        />
-      );
+      return <ProgressNote download={download} progressBarClassName={progressBarClassName} />;
     case "finished":
       return (
         <>
@@ -63,51 +56,45 @@ function DownloadStateContent({
   }
 }
 
-/** How far fetching is: a small bar and the percent, where the size is known. */
-function FetchingNote({
-  fetchedFraction,
-  progressBarClassName,
-}: {
-  fetchedFraction: number | null;
-  progressBarClassName: string;
-}) {
+/**
+ * How far a download is as a whole: a small bar that fills through fetching and converting (what has
+ * arrived of a sound shown lighter behind it, as it is converted while it arrives), and the percent. Once
+ * only converting is left, the percent says so; the word alone pulses while converting can't tell how
+ * far it is.
+ */
+function ProgressNote({ download, progressBarClassName }: Required<DownloadStateNoteProps>) {
+  const doneFraction = readDownloadDoneFraction(download);
+  const isConverting = download.state === "converting";
+  const isConvertingUntold = isConverting && download.convertedFraction === null;
   return (
     <>
       <ProgressBar
-        fraction={fetchedFraction}
-        label="Downloading"
+        fraction={doneFraction}
+        bufferedFraction={download.form === "sound" ? download.fetchedFraction : null}
+        label={isConverting ? "Converting" : "Downloading"}
         className={progressBarClassName}
       />
-      <span className="text-sky-200 tabular-nums">
-        {fetchedFraction === null ? "Downloading" : `${Math.round(fetchedFraction * 100)}%`}
+      <span className={cn("text-sky-200 tabular-nums", isConvertingUntold && "animate-pulse")}>
+        {describeProgress(doneFraction, isConverting, isConvertingUntold)}
       </span>
     </>
   );
 }
 
-/** Converting: the word alone until it is known how far it is, then a small bar and the percent. */
-function ConvertingNote({
-  convertedFraction,
-  progressBarClassName,
-}: {
-  convertedFraction: number | null;
-  progressBarClassName: string;
-}) {
-  if (convertedFraction === null) {
-    return <span className="animate-pulse text-sky-200">Converting</span>;
+/** Writes how far a download is, e.g. "45%", "Converting 80%"; the word alone where that isn't told. */
+function describeProgress(
+  doneFraction: number | null,
+  isConverting: boolean,
+  isConvertingUntold: boolean,
+): string {
+  if (isConvertingUntold) {
+    return "Converting";
   }
-  return (
-    <>
-      <ProgressBar
-        fraction={convertedFraction}
-        label="Converting"
-        className={progressBarClassName}
-      />
-      <span className="text-sky-200 tabular-nums">
-        Converting {Math.round(convertedFraction * 100)}%
-      </span>
-    </>
-  );
+  if (doneFraction === null) {
+    return "Downloading";
+  }
+  const percent = `${Math.round(doneFraction * 100)}%`;
+  return isConverting ? `Converting ${percent}` : percent;
 }
 
 /** A failed download: a warning sign and "Failed", the reason on hover. */

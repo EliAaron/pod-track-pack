@@ -11,6 +11,10 @@ export interface SendingProgress {
   totalCount: number;
   /** The file being copied now. */
   currentFileName: string;
+  /** How much has been copied so far, of the file being copied too. */
+  sentBytes: number;
+  /** How much the sending copies in all. */
+  totalBytes: number;
 }
 
 /** How far an organizing of the player's files is. */
@@ -18,6 +22,13 @@ export interface OrganizingProgress {
   /** How many of the files to change are done. */
   organizedCount: number;
   totalCount: number;
+  /** The file being changed now; empty once all are done. */
+  currentFileName: string;
+  /**
+   * How far the whole organizing is (0 to 1), by how much work each file is: rewriting a file for its
+   * tags weighs as much as the file is large, moving one weighs little.
+   */
+  doneFraction: number;
 }
 
 /** The player as the pages show it. */

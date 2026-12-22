@@ -1,6 +1,6 @@
 import { PlainFailure } from "../../failures/plain-failure";
 import { NETWORK_FILTER_BLOCK_REASON } from "../../network/network-filter-block";
-import { fetchWebText, type DownloadProgress } from "../../network/web-requests";
+import { fetchWebText } from "../../network/web-requests";
 import type { FetchedSound, SoundFetchRequest, VideoFetchRequest } from "../source-kind";
 import { parseJsonText } from "./json-fields";
 import { createVideoPageLink } from "./youtube-links";
@@ -60,7 +60,10 @@ export class YoutubeVideos {
     return facts;
   }
 
-  /** Fetches a video's sound as YouTube has it, into a file in the request's folder. */
+  /**
+   * Fetches a video's sound as YouTube has it, into a file in the request's folder, telling which file it
+   * arrives in.
+   */
   async fetchSound(request: SoundFetchRequest): Promise<FetchedSound> {
     const videoId = request.episode.id;
     const fetchedFile = await this.fetchFile(
@@ -95,12 +98,12 @@ export class YoutubeVideos {
   private async fetchFile(
     videoId: string,
     fetchArguments: readonly string[],
-    request: { onProgress: (progress: DownloadProgress) => void; signal: AbortSignal },
+    request: Pick<SoundFetchRequest, "onProgress" | "onArriving" | "signal">,
   ): Promise<FetchedFile> {
     const pageArguments = await fetchVideoPageArguments(videoId, request.signal);
     return runWithRecovery(
       async () => {
-        const outputReader = new FetchOutputReader();
+        const outputReader = new FetchOutputReader(request.onArriving);
         const run = await this.runner.run({
           runArguments: [...pageArguments, ...fetchArguments],
           signal: request.signal,

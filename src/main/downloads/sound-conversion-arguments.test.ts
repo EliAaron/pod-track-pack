@@ -49,8 +49,7 @@ const UNKNOWN: SoundFacts = {
 describe("createSoundConversionArguments", () => {
   it("keeps an MP3's sound as it is, with fresh tags and the cover", () => {
     expect(
-      createSoundConversionArguments({
-        inputFilePath: "C:\\temp\\fetched.mp3",
+      createSoundConversionArguments("C:\\temp\\fetched.mp3", {
         coverFilePath: "C:\\pictures\\show.cover.jpg",
         outputFilePath: "D:\\waiting\\שומר סף\\file.mp3.part",
         encoding: null,
@@ -65,6 +64,8 @@ describe("createSoundConversionArguments", () => {
       "-progress",
       "pipe:1",
       "-y",
+      "-thread_queue_size",
+      "4096",
       "-i",
       "C:\\temp\\fetched.mp3",
       "-i",
@@ -92,8 +93,7 @@ describe("createSoundConversionArguments", () => {
 
   it("encodes other sound to MP3 at the chosen bitrate and channels, without a cover when there is none", () => {
     expect(
-      createSoundConversionArguments({
-        inputFilePath: "in.webm",
+      createSoundConversionArguments("in.webm", {
         coverFilePath: null,
         outputFilePath: "out.part",
         encoding: { bitrateKilobitsPerSecond: 64, soundChannelCount: 1, volumeChangeDecibels: 0 },
@@ -108,6 +108,8 @@ describe("createSoundConversionArguments", () => {
       "-progress",
       "pipe:1",
       "-y",
+      "-thread_queue_size",
+      "4096",
       "-i",
       "in.webm",
       "-map",
@@ -131,8 +133,7 @@ describe("createSoundConversionArguments", () => {
 
   it("makes the sound louder or quieter while encoding, by the planned change", () => {
     const createArguments = (volumeChangeDecibels: number) =>
-      createSoundConversionArguments({
-        inputFilePath: "in.mp3",
+      createSoundConversionArguments("in.mp3", {
         coverFilePath: null,
         outputFilePath: "out.part",
         encoding: { bitrateKilobitsPerSecond: 128, soundChannelCount: 2, volumeChangeDecibels },

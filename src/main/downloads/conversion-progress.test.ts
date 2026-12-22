@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { readConvertedFraction, readSoundLengthSeconds } from "./conversion-progress";
+import {
+  readConvertedFraction,
+  readSoundLengthSeconds,
+  readWrittenBytes,
+} from "./conversion-progress";
 
 describe("readSoundLengthSeconds", () => {
   it("reads the length from ffmpeg's report of a file", () => {
@@ -36,5 +40,16 @@ describe("readConvertedFraction", () => {
   it("tells nothing for sound whose length is not known", () => {
     expect(readConvertedFraction("out_time_us=900000000", null)).toBeNull();
     expect(readConvertedFraction("out_time_us=900000000", 0)).toBeNull();
+  });
+});
+
+describe("readWrittenBytes", () => {
+  it("reads how much the run has written from the line of the written size", () => {
+    expect(readWrittenBytes("total_size=1048576")).toBe(1048576);
+  });
+
+  it("tells nothing from other lines, or before anything is written", () => {
+    expect(readWrittenBytes("total_size=N/A")).toBeNull();
+    expect(readWrittenBytes("out_time_us=900000000")).toBeNull();
   });
 });

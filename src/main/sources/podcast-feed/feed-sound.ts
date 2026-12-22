@@ -12,7 +12,10 @@ const SOUND_FILE_STEM = "sound";
 /** The extension given to a sound file whose address shows none. */
 const UNKNOWN_SOUND_EXTENSION = "audio";
 
-/** Downloads a feed episode's sound file into the request's folder, and says whether it is an MP3. */
+/**
+ * Downloads a feed episode's sound file into the request's folder, and says whether it is an MP3. The
+ * file can be read as it arrives: it is written in order, under its own name.
+ */
 export async function fetchFeedEpisodeSound(request: SoundFetchRequest): Promise<FetchedSound> {
   const { mediaUrl } = request.episode;
   if (mediaUrl === null) {
@@ -22,6 +25,7 @@ export async function fetchFeedEpisodeSound(request: SoundFetchRequest): Promise
     request.targetFolderPath,
     `${SOUND_FILE_STEM}.${readAddressExtension(mediaUrl)}`,
   );
+  request.onArriving?.({ filePath, publishedAt: null });
   await downloadWebFile(mediaUrl, filePath, {
     signal: request.signal,
     onProgress: request.onProgress,

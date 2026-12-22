@@ -1,4 +1,5 @@
 import { rename, rm } from "node:fs/promises";
+import { CONVERSION_PROGRESS_ARGUMENTS, readWrittenBytes } from "../downloads/conversion-progress";
 import { createTagChangeArguments, type SoundTagChanges } from "../downloads/sound-tags";
 import { PlainFailure } from "../failures/plain-failure";
 import { runFfmpeg } from "../helper-programs/ffmpeg-runs";
@@ -9,6 +10,13 @@ import { runFfmpeg } from "../helper-programs/ffmpeg-runs";
  */
 const CHANGED_COPY_SUFFIX = ".organizing";
 
+/** One change of an MP3 file's tags. */
+interface Mp3TagChange {
+  changes: SoundTagChanges;
+  /** Called as the changed copy is written, with how much of it is written so far. */
+  onWrittenBytes?: (writtenBytes: number) => void;
+}
+
 /**
  * Changes some tags of an MP3 file, keeping its sound, its cover, and its other tags as they are: ffmpeg
  * writes a changed copy beside the file, which then takes the file's place (a tag that grows moves the
@@ -18,11 +26,11 @@ const CHANGED_COPY_SUFFIX = ".organizing";
 export async function changeMp3Tags(
   ffmpegPath: string,
   filePath: string,
-  changes: SoundTagChanges,
+  change: Mp3TagChange,
 ): Promise<void> {
   const changedCopyPath = `${filePath}${CHANGED_COPY_SUFFIX}`;
   try {
-    await writeChangedCopy(ffmpegPath, filePath, changedCopyPath, changes);
+    await writeChangedCopy(ffmpegPath, filePath, changedCopyPath, change);
     await rename(changedCopyPath, filePath).catch((error: unknown) => {
       throw new PlainFailure("The file with its new tags couldn't take the old one's place.", {
         cause: error,
@@ -39,11 +47,13 @@ async function writeChangedCopy(
   ffmpegPath: string,
   filePath: string,
   changedCopyPath: string,
-  changes: SoundTagChanges,
+  { changes, onWrittenBytes }: Mp3TagChange,
 ): Promise<void> {
-  const result = await runFfmpeg(ffmpegPath, [
+  const ffmpegArguments = [
     "-hide_banner",
     "-nostdin",
+    "-nostats",
+    ...CONVERSION_PROGRESS_ARGUMENTS,
     "-y",
     "-i",
     filePath,
@@ -58,7 +68,15 @@ async function writeChangedCopy(
     "-f",
     "mp3",
     changedCopyPath,
-  ]);
+  ];
+  const result = await runFfmpeg(ffmpegPath, ffmpegArguments, {
+    onStandardOutputLine: (progressLine) => {
+      const writtenBytes = readWrittenBytes(progressLine);
+      if (writtenBytes !== null) {
+        onWrittenBytes?.(writtenBytes);
+      }
+    },
+  });
   if (result.exitCode !== 0) {
     console.error(`ffmpeg could not change the tags of "${filePath}".`, result.errorOutput);
     throw new PlainFailure(

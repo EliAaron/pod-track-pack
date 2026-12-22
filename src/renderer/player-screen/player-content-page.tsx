@@ -7,6 +7,7 @@ import { usePlayerStatus } from "@/player/player-status";
 import { SendToPlayerButton } from "@/player/send-to-player-button";
 import { DeleteFilesButton } from "./delete-files-button";
 import { OrganizeFilesButton } from "./organize-files-button";
+import { PlayerActionPanel } from "./player-action-panel";
 import { PlayerAlbumList } from "./player-album-list";
 import { useFileDeletion } from "./use-file-deletion";
 import { useFileOrganizing } from "./use-file-organizing";
@@ -14,16 +15,15 @@ import { usePlayerAlbums } from "./use-player-albums";
 import { useTickedPlayerFiles } from "./use-ticked-player-files";
 
 /**
- * The Player screen while the player is plugged in: where it is and its room, what is on it by album, and
- * the buttons that organize the files (so folders and file names match the tags), delete the ticked
- * files, and send the waiting ones.
+ * The Player screen while the player is plugged in: where it is and its room, how far a sending to it or
+ * an organizing of its files is, what is on it by album, and the buttons that organize the files (so
+ * folders and file names match the tags), delete the ticked files, and send the waiting ones.
  */
 export function PlayerContentPage() {
   const { albums, reloadAlbums } = usePlayerAlbums();
   const ticks = useTickedPlayerFiles(albums);
   const deletion = useFileDeletion(reloadAlbums);
   const organizing = useFileOrganizing(reloadAlbums);
-  const organizingProgress = usePlayerStatus((status) => status.organizing);
   const isSending = usePlayerStatus((status) => status.sending !== null);
 
   const deleteTickedFiles = () => {
@@ -42,7 +42,6 @@ export function PlayerContentPage() {
           <OrganizeFilesButton
             fileCount={countFilesToOrganize(albums)}
             isOrganizing={organizing.isOrganizing}
-            progress={organizingProgress}
             isBlocked={isSending}
             onOrganize={() => void organizing.organizeFiles()}
           />
@@ -55,6 +54,7 @@ export function PlayerContentPage() {
         </>
       }
     >
+      <PlayerActionPanel />
       <PlayerAlbumsArea
         albums={albums}
         tickedPaths={ticks.tickedPaths}
