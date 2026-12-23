@@ -70,19 +70,19 @@ function toEpisodeRef(episode: ChannelEpisode): EpisodeRef {
 }
 
 /**
- * Writes how many episodes are ticked and how much they take, e.g. "3 ticked, about 210 MB" (and "2 of
+ * Writes how many episodes are ticked and how much they take, e.g. "3 selected · ~210 MB" (and "2 of
  * unknown size" where some sizes can't be estimated).
  */
 function describeTicked(tickedEpisodes: readonly ChannelEpisode[]): string {
   if (tickedEpisodes.length === 0) {
-    return "None ticked";
+    return "None selected";
   }
   const knownSizes = tickedEpisodes.flatMap((episode) => episode.estimatedSizeBytes ?? []);
   const unknownSizeCount = tickedEpisodes.length - knownSizes.length;
   if (knownSizes.length === 0) {
-    return `${tickedEpisodes.length} ticked, size unknown`;
+    return `${tickedEpisodes.length} selected · size unknown`;
   }
   const totalBytes = knownSizes.reduce((sum, sizeBytes) => sum + sizeBytes, 0);
-  const unknownPart = unknownSizeCount > 0 ? ` and ${unknownSizeCount} of unknown size` : "";
-  return `${tickedEpisodes.length} ticked, about ${formatSize(totalBytes)}${unknownPart}`;
+  const unknownPart = unknownSizeCount > 0 ? ` + ${unknownSizeCount} of unknown size` : "";
+  return `${tickedEpisodes.length} selected · ~${formatSize(totalBytes)}${unknownPart}`;
 }

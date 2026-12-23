@@ -27,24 +27,29 @@ export function Mp3LibraryStripPart() {
       {/* First, so that it comes and goes at the part's free end without moving the rest */}
       {status.sendingFailureReason && <FailureNote reason={status.sendingFailureReason} />}
       <Mp3LibraryPresenceButton status={status} />
-      <span className="shrink-0">{describeWaitingFiles(status.waitingFiles)}</span>
+      <span className="hidden shrink-0 @4xl:inline">
+        {describeWaitingFiles(status.waitingFiles)}
+      </span>
       {/* The button and the MP3 library's work share a place; each fades in when it takes it */}
       <span
         key={action ? action.kind : "button"}
         className="flex min-w-36 shrink-0 animate-in items-center justify-end duration-standard fade-in"
       >
-        {action ? <Mp3LibraryActionNote action={action} /> : <SendToMp3LibraryButton size="xs" />}
+        {action ? (
+          <Mp3LibraryActionNote action={action} />
+        ) : (
+          <SendToMp3LibraryButton label="Send to MP3 library" size="xs" />
+        )}
       </span>
     </div>
   );
 }
 
-/** Writes how many files wait and how much they take, e.g. "3 files wait (210 MB)". */
+/** Writes how many files wait and how much they take, e.g. "3 files to send · 210 MB". */
 function describeWaitingFiles({ count, sizeBytes }: WaitingFiles): string {
-  if (count === 0) {
-    return "No files wait";
-  }
-  return `${formatCount(count, "file")} ${count === 1 ? "waits" : "wait"} (${formatSize(sizeBytes)})`;
+  return count === 0
+    ? "No files to send"
+    : `${formatCount(count, "file")} to send · ${formatSize(sizeBytes)}`;
 }
 
 /** How the MP3 library stands: no folder chosen for it yet, not connected, or connected. */
@@ -61,7 +66,7 @@ function findPresence(status: Mp3LibraryStatus): Mp3LibraryPresence {
 function describePresence(presence: Mp3LibraryPresence, freeBytes: number | null): string {
   switch (presence) {
     case "notChosen":
-      return "No MP3 library chosen";
+      return "No MP3 library selected";
     case "disconnected":
       return "MP3 library not connected";
     case "connected":
@@ -79,7 +84,7 @@ function Mp3LibraryPresenceButton({ status }: { status: Mp3LibraryStatus }) {
   const presence = findPresence(status);
   const isConnected = presence === "connected";
   return (
-    <WithTooltip text="Show the MP3 library" side="top">
+    <WithTooltip text="Show MP3 library" side="top">
       <button
         type="button"
         onClick={() => showMainWindowScreen("mp3Library")}
@@ -105,22 +110,24 @@ function Mp3LibraryPresenceButton({ status }: { status: Mp3LibraryStatus }) {
 
 /**
  * How far the MP3 library's work is, a sending or an organizing: a thin bar that fills as it goes, which
- * file of how many it is at (the file's name on hover), and the time left of its whole time.
+ * file of how many it is at (the file's name on hover), and its time.
  */
 function Mp3LibraryActionNote({ action }: { action: Mp3LibraryAction }) {
   const isSending = action.kind === "sending";
   return (
-    <WithTooltip text={action.currentFileName || undefined} side="top">
-      <span className="flex items-center gap-2 text-sky-200 tabular-nums">
-        <ProgressBar
-          fraction={action.doneFraction}
-          label={isSending ? "Sending to the MP3 library" : "Organizing the MP3 library's files"}
-          className="w-16"
-        />
-        {isSending ? "Sending" : "Organizing"} {action.currentFileNumber} of {action.totalCount}
-        <WorkTimesNote times={action.times} />
-      </span>
-    </WithTooltip>
+    <span className="flex items-center gap-2">
+      <WithTooltip text={action.currentFileName || undefined} side="top">
+        <span className="flex items-center gap-2 text-sky-200 tabular-nums">
+          <ProgressBar
+            fraction={action.doneFraction}
+            label={isSending ? "Sending to MP3 library" : "Organizing MP3 library"}
+            className="hidden w-16 @5xl:block"
+          />
+          {isSending ? "Sending" : "Organizing"} {action.currentFileNumber} / {action.totalCount}
+        </span>
+      </WithTooltip>
+      <WorkTimesNote times={action.times} className="self-center" />
+    </span>
   );
 }
 

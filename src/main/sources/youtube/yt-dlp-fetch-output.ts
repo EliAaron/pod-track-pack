@@ -1,4 +1,4 @@
-import type { DownloadProgress } from "../../network/web-requests";
+import type { DownloadProgress } from "../../network/web-file-downloads";
 import type { ArrivingSound } from "../source-kind";
 import { toIsoTime } from "./json-fields";
 import {
@@ -103,10 +103,12 @@ export class FetchOutputReader {
   }
 
   private readProgress(progressValues: string): DownloadProgress | null {
-    const [receivedBytes, totalBytes, estimatedTotalBytes] = progressValues
+    const [arrivedBytes, totalBytes, estimatedTotalBytes] = progressValues
       .split(LINE_VALUE_SEPARATOR)
       .map(readByteCount);
-    if (receivedBytes === undefined || receivedBytes === null) {
+    // Of a file that was there in full already, only the total is told
+    const receivedBytes = arrivedBytes ?? totalBytes ?? null;
+    if (receivedBytes === null) {
       return null;
     }
     // The count starting over tells that the next file is being fetched

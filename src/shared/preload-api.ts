@@ -6,6 +6,8 @@ import type { EpisodesApi } from "@shared/episodes/episodes-ipc";
 import type { FoldersApi } from "@shared/folders/folders-ipc";
 import type { HelperProgramsApi } from "@shared/helper-programs/helper-programs-ipc";
 import type { Mp3LibraryApi } from "@shared/mp3-library/mp3-library-ipc";
+import type { NetworkTrafficApi } from "@shared/network-traffic/network-traffic-ipc";
+import type { SavedFilesApi } from "@shared/saved-files/saved-files-ipc";
 import type { SettingsApi } from "@shared/settings/settings-ipc";
 import type { SingleLinkApi } from "@shared/single-link/single-link-ipc";
 
@@ -25,6 +27,8 @@ export interface PreloadApi {
   folders: FoldersApi;
   helperPrograms: HelperProgramsApi;
   mp3Library: Mp3LibraryApi;
+  networkTraffic: NetworkTrafficApi;
+  savedFiles: SavedFilesApi;
   settings: SettingsApi;
   singleLink: SingleLinkApi;
 }

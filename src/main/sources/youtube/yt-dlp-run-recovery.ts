@@ -11,7 +11,7 @@ import {
 } from "./yt-dlp-failures";
 
 /** Added to the reason of a refusal that came with the browser's sign-in too. */
-const SIGNED_IN_REFUSAL_NOTE = "Firefox's sign-in to YouTube didn't change that.";
+const SIGNED_IN_REFUSAL_NOTE = "Signing in through Firefox didn't help.";
 
 /** What a run of yt-dlp was about. */
 export interface RunSubject {

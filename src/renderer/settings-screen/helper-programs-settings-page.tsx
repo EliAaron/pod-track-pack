@@ -14,13 +14,11 @@ export function HelperProgramsSettingsPage() {
   const programs = useHelperProgramsStatus();
   return (
     <SettingsPage category="helperPrograms">
-      <SettingsGroup title="Programs the app runs">
+      <SettingsGroup title="Installed programs">
         {programs.map((program) => (
           <HelperProgramRow key={program.id} program={program} />
         ))}
-        <SettingNote>
-          The app fetches these by itself when it first needs them, and keeps them up to date.
-        </SettingNote>
+        <SettingNote>Downloaded on first use and updated automatically.</SettingNote>
       </SettingsGroup>
     </SettingsPage>
   );
@@ -57,10 +55,10 @@ function HelperProgramState({ program }: HelperProgramRowProps) {
   if (program.state === "fetching") {
     return (
       <span className="flex shrink-0 animate-in items-center gap-2 text-xs text-sky-200 duration-standard fade-in">
-        Fetching
+        Downloading
         <ProgressBar
           fraction={program.fetchedFraction}
-          label={`Fetching ${program.name}`}
+          label={`Downloading ${program.name}`}
           className="w-20"
         />
       </span>
@@ -80,7 +78,7 @@ function HelperProgramState({ program }: HelperProgramRowProps) {
   };
   return (
     <Button variant="secondary" size="xs" className="shrink-0" onClick={fetchNow}>
-      {program.state === "failed" ? "Try again" : "Fetch now"}
+      {program.state === "failed" ? "Retry" : "Download now"}
     </Button>
   );
 }

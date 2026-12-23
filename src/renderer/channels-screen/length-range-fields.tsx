@@ -23,14 +23,14 @@ export function LengthRangeFields({ label, limits, note, onChange }: LengthRange
         <OptionalNumberInput
           value={limits.minimumLengthMinutes}
           minimum={0}
-          placeholder="From any"
+          placeholder="Min"
           onChange={(minimumLengthMinutes) => onChange({ minimumLengthMinutes })}
         />
         <span className="text-muted-foreground">to</span>
         <OptionalNumberInput
           value={limits.maximumLengthMinutes}
           minimum={1}
-          placeholder="Any"
+          placeholder="Max"
           onChange={(maximumLengthMinutes) => onChange({ maximumLengthMinutes })}
         />
       </div>

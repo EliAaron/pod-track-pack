@@ -27,7 +27,7 @@ export function registerBackupIpcHandlers(backup: Backup): void {
 /** Shows the Windows dialog for saving a file; returns the chosen path, or null when none was chosen. */
 async function chooseFileToSave(parentWindow: BrowserWindow | null): Promise<string | null> {
   const options: Electron.SaveDialogOptions = {
-    title: "Save a backup",
+    title: "Save backup",
     defaultPath: join(app.getPath("documents"), createDefaultFileName(new Date())),
     filters: BACKUP_FILE_FILTERS,
   };
@@ -40,7 +40,7 @@ async function chooseFileToSave(parentWindow: BrowserWindow | null): Promise<str
 /** Shows the Windows dialog for opening a file; returns the chosen path, or null when none was chosen. */
 async function chooseFileToOpen(parentWindow: BrowserWindow | null): Promise<string | null> {
   const options: Electron.OpenDialogOptions = {
-    title: "Bring a backup back",
+    title: "Restore backup",
     defaultPath: app.getPath("documents"),
     filters: BACKUP_FILE_FILTERS,
     properties: ["openFile"],

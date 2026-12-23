@@ -2,7 +2,7 @@ import { z } from "zod";
 import { completeObject, listOfValid } from "@shared/settings/setting-schemas";
 import { defineSettingsSection } from "@shared/settings/settings-section";
 import type { SettingsStore } from "../settings/settings-store";
-import type { WaitingFile } from "./waiting-files";
+import { getWaitingFileRelativePath, type WaitingFile } from "./waiting-files";
 
 /** A sent file as it is remembered: which file it was, and the size and time it had when sent. */
 const SENT_FILE_SCHEMA = z.object({
@@ -49,7 +49,7 @@ export class SentFilesRecord {
   noteSent(file: WaitingFile): void {
     const { files } = this.settingsStore.loadSection(SENT_FILES_SETTINGS);
     const sentFile = {
-      relativePath: createRelativePath(file),
+      relativePath: getWaitingFileRelativePath(file),
       sizeBytes: file.sizeBytes,
       modifiedAtMilliseconds: file.modifiedAtMilliseconds,
     };
@@ -57,13 +57,9 @@ export class SentFilesRecord {
   }
 }
 
-function createRelativePath(file: WaitingFile): string {
-  return `${file.albumFolderName}\\${file.name}`;
-}
-
 function createWaitingFileKey(file: WaitingFile): string {
   return createKey({
-    relativePath: createRelativePath(file),
+    relativePath: getWaitingFileRelativePath(file),
     sizeBytes: file.sizeBytes,
     modifiedAtMilliseconds: file.modifiedAtMilliseconds,
   });

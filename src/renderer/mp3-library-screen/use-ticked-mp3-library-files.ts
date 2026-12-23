@@ -3,7 +3,7 @@ import type { Mp3LibraryAlbum, Mp3LibraryFile } from "@shared/mp3-library/mp3-li
 import { useTickedKeys } from "@/state/ticked-keys";
 
 /** The ticked files of the MP3 library's list, with ways to change the ticks. */
-interface TickedMp3LibraryFiles {
+export interface TickedMp3LibraryFiles {
   /** The ticked files' paths below the MP3 library's folder. */
   tickedPaths: ReadonlySet<string>;
   /** The ticked files, in the list's order. */

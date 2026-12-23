@@ -18,7 +18,7 @@ export function createNewChannel(): Channel {
 /** Returns what keeps an edited channel from being saved, in plain words; null when nothing does. */
 export function findChannelDraftProblem(channel: Channel): string | null {
   if (channel.name.trim() === "") {
-    return "Give the channel a name.";
+    return "Enter a channel name.";
   }
   const { minimumLengthMinutes, maximumLengthMinutes } = channel;
   if (
@@ -26,7 +26,7 @@ export function findChannelDraftProblem(channel: Channel): string | null {
     maximumLengthMinutes !== null &&
     minimumLengthMinutes > maximumLengthMinutes
   ) {
-    return "The shortest length is above the longest.";
+    return "The minimum length is above the maximum.";
   }
   return channel.sources.length === 0 ? "Add at least one source." : null;
 }

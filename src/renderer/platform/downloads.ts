@@ -9,7 +9,27 @@ export function subscribeToDownloadsStatus(
   return getPreloadApi().downloads.subscribeToStatus(listener);
 }
 
-/** Cancels a download that is waiting, in progress, or held. */
+/** Pauses a download that is waiting, in progress, or held; what arrived of it is kept. */
+export function pauseDownload(downloadId: string): Promise<void> {
+  return getPreloadApi().downloads.pauseDownload(downloadId);
+}
+
+/** Lets a paused download carry on from where it was. */
+export function continueDownload(downloadId: string): Promise<void> {
+  return getPreloadApi().downloads.continueDownload(downloadId);
+}
+
+/** Pauses every download that is waiting, in progress, or held. */
+export function pauseAllDownloads(): Promise<void> {
+  return getPreloadApi().downloads.pauseAll();
+}
+
+/** Lets every paused download carry on. */
+export function continueAllDownloads(): Promise<void> {
+  return getPreloadApi().downloads.continueAll();
+}
+
+/** Cancels a download that is waiting, in progress, paused, or held. */
 export function cancelDownload(downloadId: string): Promise<void> {
   return getPreloadApi().downloads.cancelDownload(downloadId);
 }

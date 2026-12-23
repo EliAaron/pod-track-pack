@@ -30,18 +30,33 @@ interface ProgressPoint {
  * last 20 seconds, or, while it didn't move in that time, by its speed since it began to move, so the
  * expected end moves later while the work is stuck. The wait before anything is done (e.g. for a
  * server's answer) doesn't count in the speed. The estimate is smoothed, so it doesn't jump about, apart
- * from going at once to an end measured much earlier.
+ * from going at once to an end measured much earlier. Work that was interrupted carries on: how long it
+ * went on before counts in its time, not in its speed now.
  */
 export class WorkTimeEstimator {
+  /**
+   * When the work began, its earlier part counted: work that carries on seems to have begun that much
+   * before it did.
+   */
+  private readonly startedAtMilliseconds: number;
   /** The points of the last 20 seconds, and always the latest one. */
   private recentPoints: ProgressPoint[] = [];
-  /** When the work began to move: the last moment nothing of it was done. */
-  private movingSinceMilliseconds: number;
+  /**
+   * Where the work stood when it last began to move; null until the first note of work that carries on
+   * (where it stands isn't known before).
+   */
+  private movingSince: ProgressPoint | null;
   private smoothedEndAtMilliseconds: number | null = null;
   private smoothedAtMilliseconds = 0;
 
-  constructor(readonly startedAtMilliseconds: number) {
-    this.movingSinceMilliseconds = startedAtMilliseconds;
+  /**
+   * @param beganAtMilliseconds When the work begins, or carries on.
+   * @param earlierWorkMilliseconds How long it went on before it was interrupted; 0 for new work.
+   */
+  constructor(beganAtMilliseconds: number, earlierWorkMilliseconds = 0) {
+    this.startedAtMilliseconds = beganAtMilliseconds - earlierWorkMilliseconds;
+    this.movingSince =
+      earlierWorkMilliseconds > 0 ? null : { atMilliseconds: beganAtMilliseconds, doneFraction: 0 };
   }
 
   /**
@@ -55,10 +70,10 @@ export class WorkTimeEstimator {
       this.recentPoints = [];
       this.smoothedEndAtMilliseconds = null;
     }
-    if (fraction === 0) {
-      // Nothing done yet: the time so far doesn't count in the work's speed
+    if (this.movingSince === null || fraction <= this.movingSince.doneFraction) {
+      // Nothing (more) done yet: the time so far doesn't count in the work's speed
       this.recentPoints = [];
-      this.movingSinceMilliseconds = nowMilliseconds;
+      this.movingSince = { atMilliseconds: nowMilliseconds, doneFraction: fraction };
     }
     this.recentPoints.push({ atMilliseconds: nowMilliseconds, doneFraction: fraction });
     this.recentPoints = this.recentPoints.filter(
@@ -69,8 +84,9 @@ export class WorkTimeEstimator {
   }
 
   /**
-   * Returns when the work began and when it is expected to end, as of now. Each call moves the smoothed
-   * estimate on by the time since the call before.
+   * Returns when the work began and when it is expected to end, as of now (a time already past where the
+   * work goes on beyond its estimate). Each call moves the smoothed estimate on by the time since the call
+   * before.
    */
   readTimes(nowMilliseconds: number): WorkTimes {
     return {
@@ -80,10 +96,13 @@ export class WorkTimeEstimator {
   }
 
   private estimateEnd(nowMilliseconds: number): number | null {
+    const { movingSince } = this;
     const latestPoint = this.recentPoints.at(-1);
-    const isTooEarly =
-      nowMilliseconds - this.movingSinceMilliseconds < SHORTEST_ESTIMATED_WORK_MILLISECONDS;
-    if (!latestPoint || latestPoint.doneFraction <= 0 || isTooEarly) {
+    if (!latestPoint || !movingSince || latestPoint.doneFraction <= movingSince.doneFraction) {
+      return null;
+    }
+    const movingMilliseconds = nowMilliseconds - movingSince.atMilliseconds;
+    if (movingMilliseconds < SHORTEST_ESTIMATED_WORK_MILLISECONDS) {
       return null;
     }
     if (latestPoint.doneFraction >= 1) {
@@ -91,9 +110,9 @@ export class WorkTimeEstimator {
     }
     const fractionPerMillisecond =
       this.readRecentSpeed(latestPoint, nowMilliseconds) ??
-      latestPoint.doneFraction / (nowMilliseconds - this.movingSinceMilliseconds);
+      (latestPoint.doneFraction - movingSince.doneFraction) / movingMilliseconds;
     const measuredEnd = nowMilliseconds + (1 - latestPoint.doneFraction) / fractionPerMillisecond;
-    return Math.max(nowMilliseconds, this.smooth(measuredEnd, nowMilliseconds));
+    return this.smooth(measuredEnd, nowMilliseconds);
   }
 
   /** The work's speed over the last 20 seconds, as a fraction a millisecond; null where it didn't move. */

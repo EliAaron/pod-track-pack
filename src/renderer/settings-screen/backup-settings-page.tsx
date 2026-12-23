@@ -16,22 +16,19 @@ export function BackupSettingsPage() {
       <SettingsGroup title="Channels and history">
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" size="sm" onClick={save}>
-            Save a backup
+            Back up…
           </Button>
           <ConfirmButton
-            label="Bring a backup back: its channels replace the current ones."
-            confirmationText="Click again: the channels are replaced"
+            label="Restore from a backup file. Its channels replace the current ones."
+            confirmationText="Click again to replace channels"
             onConfirm={restore}
             className="h-8 bg-secondary px-2.5 text-sm text-secondary-foreground"
           >
-            Bring a backup back
+            Restore…
           </ConfirmButton>
         </div>
         {note && <BackupRequestNote note={note} />}
-        <SettingNote>
-          A backup holds the channels with their sources and filters, and the list of what was
-          downloaded or hidden.
-        </SettingNote>
+        <SettingNote>Includes channels, sources, filters, and download history.</SettingNote>
       </SettingsGroup>
     </SettingsPage>
   );

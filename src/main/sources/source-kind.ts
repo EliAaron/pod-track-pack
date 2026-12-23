@@ -2,7 +2,7 @@ import type { Source } from "@shared/channels/channel";
 import type { ListedEpisode } from "@shared/sources/listed-episode";
 import type { SourceKindId } from "@shared/sources/source-kinds";
 import type { AudioFormat, VideoQuality } from "@shared/single-link/linked-item";
-import type { DownloadProgress } from "../network/web-requests";
+import type { DownloadProgress } from "../network/web-file-downloads";
 
 /** A link that a kind of source has recognized as its own. */
 export interface RecognizedLink {
@@ -68,7 +68,10 @@ export interface SoundFetchRequest {
    * repaired); none for the kind's best sound, which is converted afterwards.
    */
   audioFormatId?: string;
-  /** An existing, empty folder for the fetched file (the kind names the file). */
+  /**
+   * An existing folder for the fetched file (the kind names the file). It is empty, or holds what an
+   * interrupted fetch of the same left there, which the fetch then carries on from where it can.
+   */
   targetFolderPath: string;
   onProgress: (progress: DownloadProgress) => void;
   /**
@@ -115,7 +118,10 @@ export interface VideoFetchRequest {
   episode: ListedEpisode;
   /** The id of one of the item's `videoQualities`. */
   qualityId: string;
-  /** An existing, empty folder for the fetched file (the kind names the file). */
+  /**
+   * An existing folder for the fetched file (the kind names the file). It is empty, or holds what an
+   * interrupted fetch of the same left there, which the fetch then carries on from where it can.
+   */
   targetFolderPath: string;
   onProgress: (progress: DownloadProgress) => void;
   /**

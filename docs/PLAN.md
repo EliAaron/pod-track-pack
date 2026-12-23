@@ -1,6 +1,6 @@
 # PodTrackPack - Build Plan
 
-The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; steps 11, 12, and 13 are built and wait for the owner's try; step 14 is not started.
+The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; steps 11, 12, and 13 are built and wait for the owner's try; step 14 is being built; step 15 is not started.
 
 Tick items as they are completed. Add, reorder, or split items freely; record significant changes in `DECISIONS.md`.
 
@@ -24,7 +24,8 @@ A step is done when its items are ticked, the checks pass (see Testing in `CLAUD
 | 11 | Changes after the owner's first try |
 | 12 | Changes after the owner's second try |
 | 13 | Changes after the owner's third try |
-| 14 | Icon, installer, self-update, and a last pass against the spec |
+| 14 | Changes after the owner's fourth try |
+| 15 | Icon, installer, self-update, and a last pass against the spec |
 
 From step 2 on the app is usable for what is built so far, with files copied to the player by hand until step 8.
 
@@ -239,7 +240,29 @@ From step 2 on the app is usable for what is built so far, with files copied to 
 
 Not tried: the Firefox sign-in (it would read the owner's own Firefox profile), a download held because YouTube asked to sign in (it didn't ask during the test), Organize on the real player, and the windows for choosing folders. Open: the owner's try.
 
-## Step 14 - Icon, installer, and finish
+## Step 14 - Changes after the owner's fourth try (2026-12-23)
+- [x] **Compact, professional wording** over all screens, with a rule for it in `CLAUDE.md` (`DECISIONS.md` 70).
+- [x] **Shorter times:** `Time: 0:12 / 0:20` (elapsed / estimated total) on every bar, `…` while there is no estimate, the remaining time on hover, and `Completed in 0:26` when a download is done. Sizes as `12 / 72 MB` (70).
+- [x] **Traffic graph:** the downloads' traffic and the computer's total on one scale, over the last 2 minutes, moving smoothly (71).
+- [x] **Pause and continue** for each download and for all together, wherever a download's progress shows. Unfinished downloads and what arrived of them are kept when the app closes; at the next start they continue by themselves, unless they were paused by hand (72).
+- [x] **Files to send on the MP3 library screen:** listed by album above what is on the MP3 library, also while it isn't connected, with tick boxes to send or delete only some (73).
+- [x] **Saved files:** a screen for what was downloaded outside the MP3 library (audio and video), with Play, Show in folder, Remove from list, and Delete (74).
+- [x] **Keep the computer awake** while downloading, sending, or organizing: a setting, on by default (75).
+- [x] For the agent's own work, not the app: Claude Code hooks that keep the computer awake while the agent works (`tools/keep-awake`) (76).
+
+**State (2026-12-23):** built and tried in a test copy of the app, with a folder standing in for the MP3 library:
+- Four new episodes were downloaded from What's new, paused and continued there and on the Downloads screen, and the app was closed several times in the middle of them. Each time they continued by themselves. All came out whole: right length, album, and title, and no errors when played through.
+- A podcast file paused at 9 of 35 MB went on from 9 MB, and a YouTube one (63 MB) from the 24 MB it had when the app was closed.
+- The graph, both speeds, and pointing at the graph; the helper that reads the computer's traffic ends with the app.
+- Two ticked files were sent alone, one file to send was deleted to the Recycle Bin, and the files to send showed while the MP3 library wasn't connected.
+- Saved files: the files from before were listed once; Audio/Video, Remove from list with Undo, and Delete; a file deleted outside the app left the list.
+- The computer was kept awake while downloads ran, and not while they were paused or with the setting off.
+- The bottom strip was made to fit narrow windows, and the tabs show icons alone below 1010 pixels, as there is one more tab now.
+- The agent's hook ran by itself at the start of a turn.
+
+Not tried: the real player, playing a saved file and showing it in its folder, keeping the computer awake while sending or organizing, and a download on hold because YouTube asks to sign in. Open: the owner's try.
+
+## Step 15 - Icon, installer, and finish
 - [ ] An icon for the app.
 - [ ] The installer is built and installed on this computer; the installed app keeps its data apart from development's.
 - [ ] **The installed app updates itself:** Breather's update parts copied (its update controller, the update card in Settings, and the release tool that publishes a version). The versions are published as releases of the project's GitHub repository (`EliAaron/pod-track-pack`), as Breather does, read with an access token kept on the computer if the repository is private.

@@ -48,7 +48,7 @@ export function useLinkLookup<TFound>(
       )
       .catch((error: unknown) => {
         console.error("Could not look the link up.", error);
-        setState({ step: "failed", reason: "The link couldn't be looked up." });
+        setState({ step: "failed", reason: "Link lookup failed." });
       });
   };
   const reset = () => {

@@ -15,9 +15,9 @@ const SECOND_STEP_SHARES: Readonly<Record<DownloadForm, number>> = {
 
 /**
  * How far a download is as a whole (0 to 1): fetching and its second step together (converting a sound,
- * joining a video), so it only grows as the download goes from the one to the other. Null where it can't
- * be told: while the size of what is fetched isn't known, and for a download that ended without its file
- * or waits to be tried again.
+ * joining a video), so it only grows as the download goes from the one to the other. One that waits or is
+ * paused is as far as it was when it last ran. Null where it can't be told: while the size of what is
+ * fetched isn't known, and for a download that ended without its file or waits to be tried again.
  */
 export function readDownloadDoneFraction(
   download: Pick<Download, "form" | "state" | "fetchedFraction" | "convertedFraction">,
@@ -25,7 +25,12 @@ export function readDownloadDoneFraction(
   const secondStepShare = SECOND_STEP_SHARES[download.form];
   switch (download.state) {
     case "waiting":
-      return 0;
+    case "paused":
+      return combineSteps(
+        download.fetchedFraction ?? 0,
+        download.convertedFraction ?? 0,
+        secondStepShare,
+      );
     case "fetching":
       if (download.fetchedFraction === null) {
         return null;

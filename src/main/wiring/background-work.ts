@@ -2,20 +2,25 @@ import { setTimeout as wait } from "node:timers/promises";
 import { checkingSettingsSection } from "@shared/checking/checking-settings";
 import { removeLeftoverUnfinishedFiles } from "../downloads/sound-file-placement";
 import { downloadNewEpisodesAutomatically } from "../episodes/automatic-downloads";
+import { keepAwakeWhileWorking } from "../power/keep-awake-while-working";
 import type { AppServices } from "./app-services";
 
-/** The longest the app's quit waits for the running downloads to stop and clear their unfinished files. */
+/** The longest the app's quit waits for the running downloads to stop. */
 const LONGEST_QUIT_WAIT_MILLISECONDS = 3000;
 
 /**
  * Starts what the app does without being asked: clearing what an earlier run left unfinished, looking
- * for the MP3 library, checking the sources at start (a setting), downloading the new episodes of the
- * channels set to it after every check, and keeping the helper programs current.
+ * for the MP3 library, carrying on with the downloads an earlier run left unfinished, checking the sources
+ * at start (a setting), downloading the new episodes of the channels set to it after every check, keeping
+ * the computer awake meanwhile (a setting), and keeping the helper programs current.
  */
 export function startBackgroundWork(services: AppServices): void {
   const { settingsStore, sourceChecker, downloadQueue } = services;
   void removeLeftoverUnfinishedFiles(services.appFolders.getWaitingFolderPath());
+  keepAwakeWhileWorking(services);
   services.mp3Library.start();
+  void services.savedFiles.start();
+  downloadQueue.start();
   sourceChecker.subscribeToFinishedChecks(() =>
     downloadNewEpisodesAutomatically({
       ...services,
@@ -30,11 +35,12 @@ export function startBackgroundWork(services: AppServices): void {
 
 /**
  * Stops what is under way, for the app's quit: the requests to the sources are given up, and the running
- * downloads cancelled. Ends once the downloads have stopped, or after a few seconds at the latest.
+ * downloads stopped, to be carried on in the next run. Ends once the downloads have stopped, or after a
+ * few seconds at the latest.
  */
 export async function stopBackgroundWork(services: AppServices): Promise<void> {
   services.sourceChecker.stop();
   services.sourcePreviews.stop();
   services.singleLink.stop();
-  await Promise.race([services.downloadQueue.cancelAll(), wait(LONGEST_QUIT_WAIT_MILLISECONDS)]);
+  await Promise.race([services.downloadQueue.stop(), wait(LONGEST_QUIT_WAIT_MILLISECONDS)]);
 }

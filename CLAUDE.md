@@ -68,6 +68,7 @@ The owner is strict about clean, modular code.
 - **Hebrew inside an English line** is kept apart (`<bdi>`, or `isolateDirection` for plain text), so it doesn't pull the words around it out of order.
 - **UI:** every visual change is smooth: fades and easing, no abrupt jumps. Durations and the easing curve come from the motion set (`src/shared/motion/`: quick, standard, slow, automatic; `duration-quick` and the others in classes, the curve by default), never written again.
 - **The app's dark** is `APP_DARK_COLOR` (`src/shared/styles/app-colors.ts`), never written again; the CSS reads it as `--app-dark` (set by `startPage`).
+- **Text on the screens** is compact and professional (the owner's rule): short labels and the usual terms of professional apps ("Max bitrate", "Embed cover art", "Time: 0:12 / 0:20"), no chatty sentences, no explaining what the label already says. A note under a setting says only what isn't obvious, in one short line where possible.
 - **Tooltips** go through `WithTooltip` (`src/renderer/components/with-tooltip.tsx`, with its lint rule), never the `title` attribute, which Windows draws in its own style.
 
 ## Testing
@@ -77,6 +78,7 @@ The owner is strict about clean, modular code.
 
 ## Workflow
 - **Never commit, push, merge, or rebase without the owner's explicit permission.** The owner does the commits. At a sensible commit point, suggest a short one-line commit message; add a body only for important details.
+- Claude Code hooks (`.claude/settings.json`) keep the computer awake while an agent works, through `tools/keep-awake/keep-awake.mjs`; the screen may still turn off.
 - Work on one PLAN item at a time. Run the checks from the Testing section before calling something done.
 - Install packages as `devDependencies`: all code is bundled at build time, so nothing needs to ship separately. Only packages that cannot be bundled (e.g. native modules) go in `dependencies`.
 - In development, app data lives in `.dev-data/` inside the project folder (not in git), so development never touches the installed app's data.

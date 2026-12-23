@@ -22,12 +22,12 @@ interface SourceFilterPreviewProps {
  */
 export function SourceFilterPreview({ source, channel, episodes }: SourceFilterPreviewProps) {
   if (episodes === undefined) {
-    return <p className="text-xs text-muted-foreground">Reading the source&apos;s episodes.</p>;
+    return <p className="text-xs text-muted-foreground">Reading episodes…</p>;
   }
   if (episodes.length === 0) {
     return (
       <p className="text-xs text-muted-foreground">
-        No episodes of this source are listed yet. They show here after its next check.
+        No episodes yet. They appear after the next check.
       </p>
     );
   }

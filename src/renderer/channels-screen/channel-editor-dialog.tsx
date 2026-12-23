@@ -61,9 +61,7 @@ export function ChannelEditorDialog({ channel, isNew, isOpen, onClose }: Channel
       >
         <DialogHeader>
           <DialogTitle>{isNew ? "New channel" : "Edit channel"}</DialogTitle>
-          <DialogDescription>
-            Your own named group of sources. Its episodes are tagged as one album.
-          </DialogDescription>
+          <DialogDescription>A named group of sources, tagged as one album.</DialogDescription>
         </DialogHeader>
         <div className="-mr-3 flex min-h-0 flex-col gap-6 overflow-y-auto pr-3">
           <ChannelSettingsFields draft={draft} />
@@ -87,8 +85,8 @@ export function ChannelEditorDialog({ channel, isNew, isOpen, onClose }: Channel
 function RemoveChannelButton({ onRemove }: { onRemove: () => void }) {
   return (
     <ConfirmButton
-      label="Remove this channel. What was downloaded from it stays remembered."
-      confirmationText="Click again to remove the channel"
+      label="Remove channel. Its download history is kept."
+      confirmationText="Click again to confirm"
       onConfirm={onRemove}
       className="h-9 px-2.5 text-sm"
     >

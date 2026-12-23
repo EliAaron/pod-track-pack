@@ -25,21 +25,21 @@ export function PlannedChangesMark({ file, changes }: PlannedChangesMarkProps) {
 function describePlannedChanges(file: Mp3LibraryFile, changes: PlannedFileChanges): string {
   const lines = [
     changes.folderName !== null &&
-      `Moves into the folder ${quote(changes.folderName)} (now ${describeFolder(file)}).`,
-    changes.fileName !== null && `Is renamed ${quote(changes.fileName)}.`,
-    changes.albumTag !== null && `Gets the album tag ${quote(changes.albumTag)}.`,
+      `Folder: ${quote(changes.folderName)} (now ${describeFolder(file)})`,
+    changes.fileName !== null && `File name: ${quote(changes.fileName)}`,
+    changes.albumTag !== null && `Album tag: ${quote(changes.albumTag)}`,
     changes.titleTag !== null &&
-      `Gets the title ${quote(changes.titleTag)} (now ${file.titleTag === null ? "none" : quote(file.titleTag)}).`,
+      `Title tag: ${quote(changes.titleTag)} (now ${file.titleTag === null ? "none" : quote(file.titleTag)})`,
   ].filter((line) => line !== false);
-  return ["Organize changes it:", ...lines].join("\n");
+  return ["Organize will change:", ...lines].join("\n");
 }
 
-/** Writes where a file lies now, e.g. `in "Other"`, or "directly in the MP3 library's folder". */
+/** Writes where a file lies now, e.g. `"Other"`, or "none" directly in the MP3 library's folder. */
 function describeFolder(file: Mp3LibraryFile): string {
   const folderPath = file.relativePath
     .slice(0, file.relativePath.length - file.name.length)
     .replace(/[\\/]+$/, "");
-  return folderPath === "" ? "directly in the MP3 library's folder" : `in ${quote(folderPath)}`;
+  return folderPath === "" ? "none" : quote(folderPath);
 }
 
 /** Puts a name in quotes, kept apart from the text around it (it may be Hebrew). */

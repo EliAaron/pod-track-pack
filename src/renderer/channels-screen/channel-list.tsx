@@ -27,8 +27,8 @@ export function ChannelList({ onAddChannel }: ChannelListProps) {
     <ScreenPage title="Channels" actions={addButton} contentClassName="overflow-y-auto pr-1">
       {haveArrived && overviews.length === 0 && (
         <EmptyNote icon={Podcast} title="No channels yet">
-          A channel is your own named group of sources, e.g. News or Health. Its episodes are tagged
-          as one album in the MP3 library.
+          A channel groups sources under one name, e.g. News or Health. Its episodes share one
+          album.
           {addButton}
         </EmptyNote>
       )}

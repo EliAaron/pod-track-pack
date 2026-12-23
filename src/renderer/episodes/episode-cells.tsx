@@ -3,6 +3,7 @@ import type { ChannelEpisode, EpisodeMark } from "@shared/episodes/channel-episo
 import { SOURCE_KINDS } from "@shared/sources/source-kinds";
 import { useChannelOverview } from "@/channels/channels-status";
 import { WithTooltip } from "@/components/with-tooltip";
+import { DownloadControlButtons } from "@/downloads/download-control-buttons";
 import { DownloadStateNote } from "@/downloads/download-state-note";
 import { useEpisodeSoundDownload } from "@/downloads/downloads-status";
 import { formatDate, formatLength, formatSize } from "@/format/formats";
@@ -29,15 +30,15 @@ interface EpisodeDateProps {
   isApproximate: boolean;
 }
 
-/** The day an episode came out; "about" before a rough one, a dash when it isn't known. */
+/** The day an episode came out; "~" before a rough one, a dash when it isn't known. */
 export function EpisodeDate({ publishedAt, isApproximate }: EpisodeDateProps) {
   if (publishedAt === null) {
     return <span className="text-muted-foreground">-</span>;
   }
   return (
-    <WithTooltip text={isApproximate ? "The source gives this date only roughly." : undefined}>
+    <WithTooltip text={isApproximate ? "Approximate date" : undefined}>
       <span className="whitespace-nowrap text-muted-foreground tabular-nums">
-        {isApproximate && "about "}
+        {isApproximate && "~"}
         {formatDate(publishedAt)}
       </span>
     </WithTooltip>
@@ -48,7 +49,7 @@ export function EpisodeDate({ publishedAt, isApproximate }: EpisodeDateProps) {
 export function EpisodeLength({ lengthSeconds }: { lengthSeconds: number | null }) {
   if (lengthSeconds === null) {
     return (
-      <WithTooltip text="The source states no length, so the length filter lets it through.">
+      <WithTooltip text="The source gives no length. The length filter doesn't apply.">
         <span className="text-xs whitespace-nowrap text-muted-foreground/70">length unknown</span>
       </WithTooltip>
     );
@@ -128,8 +129,8 @@ interface EpisodeStateProps {
 }
 
 /**
- * How an episode stands: its download while one is waiting, running, or has failed in this run of the
- * app, otherwise its mark.
+ * How an episode stands: its download, with Pause, Continue, and Cancel, while one is on the list or has
+ * failed, otherwise its mark.
  */
 export function EpisodeState({ episode, showsMark = true }: EpisodeStateProps) {
   const download = useEpisodeSoundDownload({
@@ -138,7 +139,12 @@ export function EpisodeState({ episode, showsMark = true }: EpisodeStateProps) {
   });
   // A finished download shows as the episode's mark, a cancelled one as if it was never asked for
   if (download && download.state !== "finished" && download.state !== "cancelled") {
-    return <DownloadStateNote download={download} />;
+    return (
+      <span className="flex items-center justify-between gap-1.5">
+        <DownloadStateNote download={download} />
+        <DownloadControlButtons download={download} size="small" />
+      </span>
+    );
   }
   return showsMark ? <EpisodeMarkBadge mark={episode.mark} /> : null;
 }

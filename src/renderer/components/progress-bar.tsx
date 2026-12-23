@@ -9,6 +9,8 @@ interface ProgressBarProps {
    * what it has buffered (e.g. what has arrived of a file being converted as it arrives).
    */
   bufferedFraction?: number | null;
+  /** True while the work stands still (e.g. it is paused): the fill is then gray. */
+  isStill?: boolean;
   /** What the bar measures, for screen readers, e.g. "Downloading". */
   label: string;
   /** Its width, height, and place, e.g. "w-24"; 4 pixels high when not given. */
@@ -16,7 +18,13 @@ interface ProgressBarProps {
 }
 
 /** A thin bar that fills smoothly as work goes on; text beside it never squeezes it. */
-export function ProgressBar({ fraction, bufferedFraction, label, className }: ProgressBarProps) {
+export function ProgressBar({
+  fraction,
+  bufferedFraction,
+  isStill = false,
+  label,
+  className,
+}: ProgressBarProps) {
   const percent = toPercent(fraction);
   const bufferedPercent = toPercent(bufferedFraction ?? null);
   return (
@@ -39,7 +47,8 @@ export function ProgressBar({ fraction, bufferedFraction, label, className }: Pr
       )}
       <span
         className={cn(
-          "relative block h-full rounded-full bg-sky-300/80 transition-[width] duration-standard",
+          "relative block h-full rounded-full transition-[width,background-color] duration-standard",
+          isStill ? "bg-white/40" : "bg-sky-300/80",
           percent === null && "w-full animate-pulse",
         )}
         style={percent === null ? undefined : { width: `${percent}%` }}

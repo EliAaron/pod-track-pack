@@ -35,7 +35,7 @@ export function LinkLookupBox({ lookup, label, placeholder }: LinkLookupBoxProps
         </Button>
       </div>
       {state.step === "looking" && (
-        <p className="animate-pulse text-xs text-muted-foreground">Looking the link up.</p>
+        <p className="animate-pulse text-xs text-muted-foreground">Looking up link…</p>
       )}
       {state.step === "failed" && (
         <p role="alert" className="animate-in text-sm text-amber-300 duration-standard fade-in">

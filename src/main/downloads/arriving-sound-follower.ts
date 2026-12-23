@@ -6,7 +6,7 @@ import {
   waitForGrowingFileSize,
   type GrowingFile,
 } from "../files/growing-file";
-import type { DownloadProgress } from "../network/web-requests";
+import type { DownloadProgress } from "../network/web-file-downloads";
 import type { ArrivingSound } from "../sources/source-kind";
 import type { MeasuredLoudness } from "./loudness-measurement";
 import { toMp3FileContents, type Mp3Target } from "./mp3-target";

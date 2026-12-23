@@ -27,7 +27,7 @@ export function useQueueRequest(): QueueRequest {
       )
       .catch((error: unknown) => {
         console.error("Could not queue the download.", error);
-        setState({ step: "failed", reason: "The download couldn't be started." });
+        setState({ step: "failed", reason: "Couldn't start the download." });
       });
   };
   return { state, ask };

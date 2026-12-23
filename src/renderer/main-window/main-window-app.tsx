@@ -12,6 +12,7 @@ import {
   type MainWindowScreen,
 } from "@/main-window-state/main-window-screens";
 import { Mp3LibraryScreen } from "@/mp3-library-screen/mp3-library-screen";
+import { SavedFilesScreen } from "@/saved-files-screen/saved-files-screen";
 import { SettingsScreen } from "@/settings-screen/settings-screen";
 import { SingleLinkScreen } from "@/single-link-screen/single-link-screen";
 import { WhatsNewScreen } from "@/whats-new-screen/whats-new-screen";
@@ -29,6 +30,7 @@ const SCREEN_CONTENTS: Record<MainWindowScreen, ComponentType> = {
   singleLink: memo(SingleLinkScreen),
   downloads: memo(DownloadsScreen),
   mp3Library: memo(Mp3LibraryScreen),
+  savedFiles: memo(SavedFilesScreen),
   settings: memo(SettingsScreen),
 };
 

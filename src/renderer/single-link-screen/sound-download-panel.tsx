@@ -32,7 +32,7 @@ export function SoundDownloadPanel({ item }: SoundDownloadPanelProps) {
 
   return (
     <div className="flex animate-in flex-col gap-3 duration-standard fade-in">
-      <LabeledField label="Album in the MP3 library">
+      <LabeledField label="Album">
         <Input
           dir="auto"
           value={albumName}
@@ -40,12 +40,9 @@ export function SoundDownloadPanel({ item }: SoundDownloadPanelProps) {
         />
       </LabeledField>
       <ChannelAlbumChoices onChoose={setAlbumName} />
-      <p className="text-xs text-muted-foreground">
-        It waits in the waiting folder with the channels&apos; episodes, and is sent to the MP3
-        library with them.
-      </p>
+      <p className="text-xs text-muted-foreground">Sent with the next Send to MP3 library.</p>
       <DownloadButtonRow
-        label="Download for the MP3 library"
+        label="Download for MP3 library"
         isDisabled={!canDownload}
         estimatedSizeBytes={item.estimatedSoundSizeBytes}
         onClick={() => ask(() => downloadLinkedSound(item.link, albumName.trim()))}
@@ -64,7 +61,7 @@ function ChannelAlbumChoices({ onChoose }: { onChoose: (albumName: string) => vo
   }
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="text-xs text-muted-foreground">Your channels&apos; albums:</span>
+      <span className="text-xs text-muted-foreground">Channel albums:</span>
       {albumNames.map((albumName) => (
         <button
           key={albumName}

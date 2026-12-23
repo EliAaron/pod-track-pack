@@ -27,8 +27,11 @@ export const UNFINISHED_FILE_SUFFIX = ".part";
 /** Separates the values inside those lines. */
 export const LINE_VALUE_SEPARATOR = "|";
 
-/** The file name (before its extension) of what a fetch writes into its folder. */
-const FETCHED_FILE_STEM = "fetched";
+/**
+ * The name of the file a fetch writes into its folder. It carries the stream's id, so that a fetch only
+ * carries on from what an interrupted fetch of the very same stream left there.
+ */
+const FETCHED_FILE_NAME = "fetched-%(format_id)s.%(ext)s";
 
 /** What every run needs to know of this computer. */
 interface YtDlpSetup {
@@ -204,7 +207,8 @@ export function createVideoFetchArguments(
  * - while fetching, lines of "[fetching]received|total|estimated total", in bytes, of the one file being
  *   fetched (a video's picture and sound are two files, fetched one after the other);
  * - at the end, one line of "[fetched]upload time|file path" (the time in seconds since 1970).
- * A value that is not known is written as "NA".
+ * A value that is not known is written as "NA". What an interrupted fetch left in the folder is carried on
+ * from; of a file that is there in full, one progress line tells its total alone.
  */
 function createFetchArguments(videoLink: string, targetFolderPath: string): string[] {
   const progressValues = ["downloaded_bytes", "total_bytes", "total_bytes_estimate"]
@@ -217,7 +221,7 @@ function createFetchArguments(videoLink: string, targetFolderPath: string): stri
     "--paths",
     targetFolderPath,
     "--output",
-    `${FETCHED_FILE_STEM}.%(ext)s`,
+    FETCHED_FILE_NAME,
     "--no-simulate",
     "--progress",
     "--newline",

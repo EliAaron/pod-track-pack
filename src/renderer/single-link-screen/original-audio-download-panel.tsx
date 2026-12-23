@@ -35,23 +35,22 @@ export function OriginalAudioDownloadPanel({ item }: OriginalAudioDownloadPanelP
     <div className="flex animate-in flex-col gap-3 duration-standard fade-in">
       {item.audioFormats.length > 1 ? (
         <SettingSelect
-          label="Sound"
+          label="Format"
           value={formatId}
           options={item.audioFormats.map(toFormatOption)}
           onChange={setFormatId}
         />
       ) : (
         <p>
-          <span className="text-muted-foreground">Sound: </span>
+          <span className="text-muted-foreground">Format: </span>
           {chosenFormat?.label}
         </p>
       )}
       <p className="text-xs text-muted-foreground">
-        Saved as it is, without converting or new tags, in {audioFolderPath ?? "the audio folder"};
-        it isn&apos;t sent to the MP3 library.
+        No conversion or tagging. Saved to {audioFolderPath ?? "the audio folder"}
       </p>
       <DownloadButtonRow
-        label="Download the audio"
+        label="Download audio"
         isDisabled={chosenFormat === undefined || state.step === "asking"}
         estimatedSizeBytes={chosenFormat?.estimatedSizeBytes ?? null}
         onClick={() => ask(() => downloadLinkedOriginalAudio(item.link, formatId))}
@@ -61,11 +60,10 @@ export function OriginalAudioDownloadPanel({ item }: OriginalAudioDownloadPanelP
   );
 }
 
-/** A sound as the list shows it, e.g. "Opus, 135 kbps (WEBM), about 58 MB". */
+/** A sound as the list shows it, e.g. "Opus, 135 kbps (WEBM) · ~58 MB". */
 function toFormatOption({ id, label, estimatedSizeBytes }: AudioFormat) {
   return {
     value: id,
-    label:
-      estimatedSizeBytes === null ? label : `${label}, about ${formatSize(estimatedSizeBytes)}`,
+    label: estimatedSizeBytes === null ? label : `${label} · ~${formatSize(estimatedSizeBytes)}`,
   };
 }

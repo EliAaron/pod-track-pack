@@ -21,7 +21,7 @@ export function ChannelSourcesSign({ overview }: { overview: ChannelOverview }) 
   }
   return (
     <WithTooltip text={failureReasons.join("\n")}>
-      <span role="img" aria-label="Some sources couldn't be reached" className="shrink-0">
+      <span role="img" aria-label="Some sources are unreachable" className="shrink-0">
         <TriangleAlert className="size-3.5 text-amber-300" />
       </span>
     </WithTooltip>

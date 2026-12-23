@@ -12,11 +12,11 @@ import {
 } from "@/episodes/episode-cells";
 
 /**
- * The row's columns: the tick box, the title (which takes the room the others leave), date, length, size,
- * and how its download stands; in a wide window the sources too, after the title.
+ * The row's columns: the tick box, the title (which takes the room the others leave), date, length, and
+ * how its download stands; in a wider window the size too, and in a wide one the sources, after the title.
  */
 const ROW_COLUMNS_CLASS_NAME =
-  "grid-cols-[auto_minmax(0,1fr)_7.5rem_6.5rem_4.5rem_9rem] @4xl:grid-cols-[auto_minmax(0,1fr)_11rem_7.5rem_6.5rem_4.5rem_9rem]";
+  "grid-cols-[auto_minmax(0,1fr)_7.5rem_6.5rem_11.5rem] @2xl:grid-cols-[auto_minmax(0,1fr)_7.5rem_6.5rem_4.5rem_11.5rem] @4xl:grid-cols-[auto_minmax(0,1fr)_11rem_7.5rem_6.5rem_4.5rem_11.5rem]";
 
 /** Props of `WhatsNewRow`. */
 interface WhatsNewRowProps {
@@ -50,7 +50,9 @@ function WhatsNewRow({ episode, tickKey, isTicked, onToggleTicked }: WhatsNewRow
         isApproximate={episode.isPublishedAtApproximate}
       />
       <EpisodeLength lengthSeconds={episode.lengthSeconds} />
-      <EpisodeSize sizeBytes={episode.estimatedSizeBytes} />
+      <span className="hidden @2xl:block">
+        <EpisodeSize sizeBytes={episode.estimatedSizeBytes} />
+      </span>
       <EpisodeState episode={episode} showsMark={false} />
     </label>
   );

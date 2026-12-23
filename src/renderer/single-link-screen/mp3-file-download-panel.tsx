@@ -16,10 +16,10 @@ type TextTagKey = "title" | "artist" | "album" | "date";
 
 /** The tag boxes, in their order on the panel. */
 const TAG_FIELDS: readonly { key: TextTagKey; label: string; placeholder?: string }[] = [
-  { key: "title", label: "Title (the file is named by it)" },
+  { key: "title", label: "Title (also the file name)" },
   { key: "artist", label: "Artist" },
   { key: "album", label: "Album" },
-  { key: "date", label: "Date", placeholder: "e.g. 2026-12-19, or 2026" },
+  { key: "date", label: "Date", placeholder: "2026-12-19 or 2026" },
 ];
 
 /** Props of `Mp3FileDownloadPanel`. */
@@ -65,16 +65,16 @@ export function Mp3FileDownloadPanel({ item }: Mp3FileDownloadPanelProps) {
       </div>
       {item.pictureUrl !== null && (
         <SettingCheckbox
-          label="Store the picture in the file as its cover"
+          label="Embed cover art"
           isChecked={tags.hasCover}
           onChange={(hasCover) => changeTags({ hasCover })}
         />
       )}
       <p className="text-xs text-muted-foreground">
-        Saved in {audioFolderPath ?? "the audio folder"}; it isn&apos;t sent to the MP3 library.
+        Saved to {audioFolderPath ?? "the audio folder"}
       </p>
       <DownloadButtonRow
-        label="Download as MP3"
+        label="Download MP3"
         isDisabled={!canDownload}
         estimatedSizeBytes={item.estimatedSoundSizeBytes}
         onClick={() => ask(() => downloadLinkedMp3File(item.link, tags))}

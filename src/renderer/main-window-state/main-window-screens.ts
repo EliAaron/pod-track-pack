@@ -10,6 +10,7 @@ export const MAIN_WINDOW_SCREENS = [
   { screen: "singleLink", label: "Single link" },
   { screen: "downloads", label: "Downloads" },
   { screen: "mp3Library", label: "MP3 library" },
+  { screen: "savedFiles", label: "Saved files" },
   { screen: "settings", label: "Settings" },
 ] as const;
 

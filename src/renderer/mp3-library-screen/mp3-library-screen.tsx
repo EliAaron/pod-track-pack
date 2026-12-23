@@ -1,54 +1,62 @@
-import { Headphones, Unplug } from "lucide-react";
-import { EmptyNote } from "@/components/empty-note";
+import { FailureNote } from "@/components/failure-note";
 import { ScreenPage } from "@/components/screen-page";
-import { ChooseMp3LibraryFolderButton } from "@/mp3-library/choose-mp3-library-folder-button";
+import { formatSize } from "@/format/formats";
 import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
-import { Mp3LibraryContentPage } from "./mp3-library-content-page";
+import { Mp3LibraryActionPanel } from "./mp3-library-action-panel";
+import { Mp3LibraryFileList } from "./mp3-library-file-list";
+import { useFilesInLibrary } from "./use-files-in-library";
+import { useFilesToSend } from "./use-files-to-send";
 
 /**
- * The MP3 library screen: what is in the MP3 library by album, with ticks and a Delete button. While no
- * folder was chosen for the MP3 library, or it isn't connected, a note says so and offers to choose the
- * folder.
+ * The MP3 library screen: where the MP3 library is and its room, how far a sending to it or an organizing
+ * of its files is, the files that wait to be sent (also while it isn't connected), and what is in it, by
+ * album.
  */
 export function Mp3LibraryScreen() {
   const isKnown = useMp3LibraryStatus((status) => status.isKnown);
-  const hasChosenFolder = useMp3LibraryStatus((status) => status.chosenPathBelowDrive !== null);
-  const isConnected = useMp3LibraryStatus((status) => status.folderPath !== null);
-
-  if (isKnown && isConnected) {
-    return <Mp3LibraryContentPage />;
-  }
+  const filesToSend = useFilesToSend();
+  const filesInLibrary = useFilesInLibrary();
   return (
-    <ScreenPage title="MP3 library">
-      {isKnown && (hasChosenFolder ? <NotConnectedNote /> : <NoFolderChosenNote />)}
+    <ScreenPage
+      title="MP3 library"
+      subtitle={
+        <Mp3LibraryHeaderNotes
+          failureReason={filesToSend.failureReason ?? filesInLibrary.failureReason}
+        />
+      }
+    >
+      <Mp3LibraryActionPanel />
+      {isKnown && <Mp3LibraryFileList filesToSend={filesToSend} filesInLibrary={filesInLibrary} />}
     </ScreenPage>
   );
 }
 
-/** Shown until a folder was chosen for the MP3 library: what choosing does, and the button that does it. */
-function NoFolderChosenNote() {
-  return (
-    <EmptyNote icon={Headphones} title="No MP3 library chosen yet">
-      Choose the folder your MP3 files are sent to: on an MP3 player, a memory card, or the
-      computer. From then on the app knows it whenever it is connected.
-      <ChooseMp3LibraryFolderButton
-        label="Choose the MP3 library's folder…"
-        className="items-center"
-      />
-    </EmptyNote>
-  );
+/** Props of `Mp3LibraryHeaderNotes`. */
+interface Mp3LibraryHeaderNotesProps {
+  /** Why the last deletion or organizing left files as they were; null when it didn't. */
+  failureReason: string | null;
 }
 
-/** Shown while the MP3 library isn't connected; its folder can be chosen again, should the app not find it. */
-function NotConnectedNote() {
+/**
+ * The line after the page's name: while the MP3 library is connected its folder and its room, e.g.
+ * "F:\Podcasts · 5.2 GB free of 7.4 GB"; and why the last deletion or organizing left files as they were,
+ * when it did.
+ */
+function Mp3LibraryHeaderNotes({ failureReason }: Mp3LibraryHeaderNotesProps) {
+  const folderPath = useMp3LibraryStatus((status) => status.folderPath);
+  const freeBytes = useMp3LibraryStatus((status) => status.freeBytes);
+  const totalBytes = useMp3LibraryStatus((status) => status.totalBytes);
   return (
-    <EmptyNote icon={Unplug} title="The MP3 library isn't connected">
-      Connect it, and what is in it shows here within a few seconds. Connected and still not found?
-      Then choose its folder again.
-      <ChooseMp3LibraryFolderButton
-        label="Choose the MP3 library's folder…"
-        className="items-center"
-      />
-    </EmptyNote>
+    <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      {folderPath !== null && (
+        <span className="animate-in duration-standard fade-in">
+          <bdi>{folderPath}</bdi>
+          {freeBytes !== null &&
+            totalBytes !== null &&
+            ` · ${formatSize(freeBytes)} free of ${formatSize(totalBytes)}`}
+        </span>
+      )}
+      {failureReason && <FailureNote reason={failureReason} />}
+    </span>
   );
 }

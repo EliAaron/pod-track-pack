@@ -25,7 +25,7 @@ export function HeldDownloadsNotice() {
       <Clock className="size-4 shrink-0 text-amber-200" />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-foreground">
-          {formatCount(heldDownloads.length, "download")} held
+          {formatCount(heldDownloads.length, "download")} on hold
           {heldDownloads[0]?.failureReason && (
             <span className="text-muted-foreground">: {heldDownloads[0].failureReason}</span>
           )}
@@ -33,7 +33,7 @@ export function HeldDownloadsNotice() {
         <span className="text-xs text-muted-foreground">{describeRetries(heldDownloads)}</span>
       </div>
       <Button variant="secondary" size="sm" onClick={tryHeldDownloadsNow}>
-        Try again now
+        Retry now
       </Button>
       <SignInSettingButton />
     </div>
@@ -41,18 +41,14 @@ export function HeldDownloadsNotice() {
 }
 
 /**
- * Writes when the held downloads are tried again, e.g. "They are tried again by themselves every 30
- * minutes, next at 11:40, for a day."
+ * Writes when the held downloads are tried again, e.g. "Retries every 30 minutes for a day · next at
+ * 11:40".
  */
 function describeRetries(heldDownloads: readonly Download[]): string {
   const retryTimes = heldDownloads.flatMap((download) => download.retryAtMilliseconds ?? []);
   const nextRetryText =
-    retryTimes.length === 0 ? "" : `, next at ${formatTimeOfDay(Math.min(...retryTimes))}`;
-  const subject =
-    heldDownloads.length === 1
-      ? "It is tried again by itself"
-      : "They are tried again by themselves";
-  return `${subject} every 30 minutes${nextRetryText}, for a day.`;
+    retryTimes.length === 0 ? "" : ` · next at ${formatTimeOfDay(Math.min(...retryTimes))}`;
+  return `Retries every 30 minutes for a day${nextRetryText}`;
 }
 
 function tryHeldDownloadsNow(): void {
@@ -70,7 +66,7 @@ function SignInSettingButton() {
   };
   return (
     <Button variant="ghost" size="sm" onClick={showSetting}>
-      Sign-in setting
+      Sign-in settings
     </Button>
   );
 }

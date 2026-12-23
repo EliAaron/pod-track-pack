@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { ListedEpisode } from "@shared/sources/listed-episode";
 import type { AudioFormat } from "@shared/single-link/linked-item";
 import { PlainFailure } from "../../failures/plain-failure";
-import { downloadWebFile } from "../../network/web-requests";
+import { downloadWebFileResumably } from "../../network/web-file-downloads";
 import type { FetchedSound, SoundFetchRequest } from "../source-kind";
 import { removeAddressQuery } from "./feed-episode-id";
 import { isMp3FileStart, MP3_FILE_START_BYTES } from "./sound-file-format";
@@ -15,8 +15,9 @@ const SOUND_FILE_STEM = "sound";
 const UNKNOWN_SOUND_EXTENSION = "audio";
 
 /**
- * Downloads a feed episode's sound file into the request's folder, and says whether it is an MP3. The
- * file can be read as it arrives: it is written in order, under its own name.
+ * Downloads a feed episode's sound file into the request's folder, carrying on from what an interrupted
+ * download of it left there, and says whether it is an MP3. The file can be read as it arrives: it is
+ * written in order, under its own name.
  */
 export async function fetchFeedEpisodeSound(request: SoundFetchRequest): Promise<FetchedSound> {
   const { mediaUrl } = request.episode;
@@ -27,10 +28,10 @@ export async function fetchFeedEpisodeSound(request: SoundFetchRequest): Promise
     request.targetFolderPath,
     `${SOUND_FILE_STEM}.${readAddressExtension(mediaUrl)}`,
   );
-  request.onArriving?.({ filePath, publishedAt: null });
-  await downloadWebFile(mediaUrl, filePath, {
+  await downloadWebFileResumably(mediaUrl, filePath, {
     signal: request.signal,
     onProgress: request.onProgress,
+    onWriting: () => request.onArriving?.({ filePath, publishedAt: null }),
   });
   return { filePath, isMp3: await isMp3File(filePath), publishedAt: null };
 }
@@ -51,8 +52,8 @@ export function describeFeedSoundFormat(episode: ListedEpisode): AudioFormat | n
     id: OWN_FILE_FORMAT_ID,
     label:
       extension === UNKNOWN_SOUND_EXTENSION
-        ? "The show's own file"
-        : `${extension.toUpperCase()}, the show's own file`,
+        ? "Original file"
+        : `${extension.toUpperCase()} (original file)`,
     estimatedSizeBytes: episode.sizeBytes,
   };
 }

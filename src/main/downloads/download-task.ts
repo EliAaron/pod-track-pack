@@ -1,11 +1,14 @@
 import type { Download, DownloadForm } from "@shared/downloads/download";
-import type { DownloadProgress } from "../network/web-requests";
+import type { DownloadProgress } from "../network/web-file-downloads";
 
 /** What a running download task is given to work with. */
 export interface DownloadTaskContext {
-  /** Aborted when the download is cancelled; the task then fails with `StoppedOnRequest`. */
+  /** Aborted when the download is cancelled or paused; the task then fails with `StoppedOnRequest`. */
   signal: AbortSignal;
-  /** An existing, empty folder for the task's intermediate files; removed when the task ends. */
+  /**
+   * An existing folder for the task's intermediate files: empty, or with what an interrupted run of the
+   * task left there, to be carried on from. Removed once the download has ended.
+   */
   temporaryFolderPath: string;
   /** Tells how far fetching is. */
   reportFetchProgress: (progress: DownloadProgress) => void;
@@ -17,7 +20,7 @@ export interface DownloadTaskContext {
 
 /**
  * One thing the download queue runs: what the pages show of it, and the work itself. The queue runs a
- * few at a time, and runs a task again when the user asks to retry.
+ * few at a time, and runs a task again when the user retries or continues it.
  */
 export interface DownloadTask {
   form: DownloadForm;

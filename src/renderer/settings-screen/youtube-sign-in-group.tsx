@@ -13,18 +13,17 @@ export function YoutubeSignInGroup() {
   return (
     <SettingsGroup title="YouTube sign-in">
       <SettingSwitch
-        label="Use Firefox's sign-in to YouTube when YouTube asks for one"
+        label="Use Firefox sign-in when required"
         isOn={values.isFirefoxSignInUsed}
         onChange={(isFirefoxSignInUsed) =>
           updateValues((current) => ({ ...current, isFirefoxSignInUsed }))
         }
       />
       <SettingNote>
-        YouTube sometimes asks a computer to sign in before it gives a video. With this on, such a
-        download is tried again with Firefox&apos;s sign-in: the app reads Firefox&apos;s cookies
-        and sends them to YouTube alone, as Firefox does. YouTube may restrict an account it sees
-        used by a downloading program, so a spare account is safer than your own. With this off,
-        such downloads wait and are tried again by themselves every 30 minutes, for a day.
+        YouTube sometimes requires sign-in. When on, such downloads retry with your Firefox sign-in:
+        the app reads Firefox&apos;s cookies and sends them only to YouTube. YouTube may restrict
+        accounts used by download programs, so a spare account is safer. When off, such downloads
+        retry every 30 minutes for a day.
       </SettingNote>
     </SettingsGroup>
   );

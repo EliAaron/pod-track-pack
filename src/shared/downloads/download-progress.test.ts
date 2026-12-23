@@ -57,4 +57,10 @@ describe("readDownloadDoneFraction", () => {
     expect(readDownloadDoneFraction(sound({ state: "cancelled" }))).toBeNull();
     expect(readDownloadDoneFraction(sound({ state: "held" }))).toBeNull();
   });
+
+  it("keeps a paused download, and one waiting to continue, as far as it was", () => {
+    const progress = { fetchedFraction: 0.6, convertedFraction: 0.4 };
+    expect(readDownloadDoneFraction(sound({ state: "paused", ...progress }))).toBeCloseTo(0.5);
+    expect(readDownloadDoneFraction(sound({ state: "waiting", ...progress }))).toBeCloseTo(0.5);
+  });
 });

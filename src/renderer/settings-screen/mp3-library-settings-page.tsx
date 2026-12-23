@@ -18,12 +18,11 @@ import { SettingsGroup, SettingsPage } from "./settings-page";
 export function Mp3LibrarySettingsPage() {
   return (
     <SettingsPage category="mp3Library">
-      <SettingsGroup title="Where files are sent">
+      <SettingsGroup title="Location">
         <Mp3LibraryFolderSetting />
         <SettingNote>
-          The app keeps a small file in this folder and knows the MP3 library by it, whatever drive
-          letter Windows gives it. Any folder will do: on an MP3 player, a memory card, or the
-          computer.
+          Any folder: on an MP3 player, a memory card, or this PC. A small marker file in it lets
+          the app find it under any drive letter.
         </SettingNote>
       </SettingsGroup>
       <SettingsGroup title="Sending">
@@ -46,7 +45,7 @@ function Mp3LibraryFolderSetting() {
   const folderText = status.isKnown ? describeMp3LibraryFolder(status) : "";
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-muted-foreground">The MP3 library&apos;s folder</span>
+      <span className="text-muted-foreground">Folder</span>
       <div className="flex items-center gap-1">
         <WithTooltip text={folderText} isShownOnlyWhenCutOff>
           <span
@@ -57,11 +56,7 @@ function Mp3LibraryFolderSetting() {
             {folderText}
           </span>
         </WithTooltip>
-        <IconButton
-          label="Choose the MP3 library's folder"
-          isDisabled={isChoosing}
-          onClick={chooseFolder}
-        >
+        <IconButton label="Choose folder" isDisabled={isChoosing} onClick={chooseFolder}>
           <FolderInput />
         </IconButton>
       </div>
@@ -77,7 +72,7 @@ function Mp3LibraryFolderSetting() {
 /** Writes where the MP3 library's folder is, or why that can't be said. */
 function describeMp3LibraryFolder(status: Mp3LibraryStatus): string {
   if (status.chosenPathBelowDrive === null) {
-    return "Not chosen yet";
+    return "Not selected";
   }
   if (status.folderPath !== null) {
     return status.folderPath;
@@ -93,24 +88,23 @@ function Mp3LibrarySendingSettings() {
   return (
     <>
       <SettingSwitch
-        label="Send finished downloads by themselves"
+        label="Send automatically"
         isOn={values.isSentAutomatically}
         onChange={(isOn) =>
           updateValues((currentValues) => ({ ...currentValues, isSentAutomatically: isOn }))
         }
       />
       <SettingNote>
-        While the MP3 library is connected, and when it is connected while files wait. Otherwise
-        they wait for the Send to MP3 library button.
+        Whenever the MP3 library is connected. Otherwise files are sent from the MP3 library screen.
       </SettingNote>
       <SettingSwitch
-        label="Remove the computer's copy once it is in the MP3 library"
+        label="Delete local copy after sending"
         isOn={values.isComputerCopyRemoved}
         onChange={(isOn) =>
           updateValues((currentValues) => ({ ...currentValues, isComputerCopyRemoved: isOn }))
         }
       />
-      <SettingNote>Only after the copy in the MP3 library was checked.</SettingNote>
+      <SettingNote>Only after the sent copy is verified.</SettingNote>
     </>
   );
 }

@@ -39,10 +39,10 @@ export function VideoDownloadPanel({ item }: VideoDownloadPanelProps) {
         onChange={setQualityId}
       />
       <p className="text-xs text-muted-foreground">
-        Saved as an MP4 file in {videosFolderPath ?? "the videos folder"}.
+        Saved as MP4 to {videosFolderPath ?? "the videos folder"}
       </p>
       <DownloadButtonRow
-        label="Download the video"
+        label="Download video"
         isDisabled={chosenQuality === undefined || state.step === "asking"}
         estimatedSizeBytes={chosenQuality?.estimatedSizeBytes ?? null}
         onClick={() => ask(() => downloadLinkedVideo(item.link, qualityId))}
@@ -52,11 +52,10 @@ export function VideoDownloadPanel({ item }: VideoDownloadPanelProps) {
   );
 }
 
-/** A quality as the list shows it, e.g. "720p (about 120 MB)". */
+/** A quality as the list shows it, e.g. "720p · ~120 MB". */
 function toQualityOption({ id, label, estimatedSizeBytes }: VideoQuality) {
   return {
     value: id,
-    label:
-      estimatedSizeBytes === null ? label : `${label} (about ${formatSize(estimatedSizeBytes)})`,
+    label: estimatedSizeBytes === null ? label : `${label} · ~${formatSize(estimatedSizeBytes)}`,
   };
 }

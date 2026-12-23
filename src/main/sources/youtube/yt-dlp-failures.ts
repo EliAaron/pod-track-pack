@@ -115,7 +115,7 @@ export function describeYtDlpFailure(failure: YtDlpFailure, noun: YtDlpSubjectNo
     case "missingTab":
       return "This channel has no such list.";
     case "refused":
-      return `YouTube asks this computer to sign in before it gives this ${noun}.`;
+      return `YouTube requires sign-in for this ${noun}.`;
     case "outdated": {
       const waitingWork = noun === "video" ? "downloads" : "lists";
       return `YouTube changed, and yt-dlp can't read it yet: YouTube ${waitingWork} wait for yt-dlp's next version.`;

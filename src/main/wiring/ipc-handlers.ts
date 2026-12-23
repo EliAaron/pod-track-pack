@@ -7,6 +7,8 @@ import { registerFoldersIpcHandlers } from "../folders/folders-ipc-handlers";
 import { registerHelperProgramsIpcHandlers } from "../helper-programs/helper-programs-ipc-handlers";
 import { handlePictureRequests } from "../pictures/picture-protocol";
 import { registerMp3LibraryIpcHandlers } from "../mp3-library/mp3-library-ipc-handlers";
+import { registerNetworkTrafficIpcHandlers } from "../network-traffic/network-traffic-ipc-handlers";
+import { registerSavedFilesIpcHandlers } from "../saved-files/saved-files-ipc-handlers";
 import { registerSettingsIpcHandlers } from "../settings/settings-ipc-handlers";
 import { registerSingleLinkIpcHandlers } from "../single-link/single-link-ipc-handlers";
 import type { AppServices } from "./app-services";
@@ -23,6 +25,8 @@ export function registerIpcHandlers(services: AppServices): void {
   registerChannelsIpcHandlers(services);
   registerEpisodesIpcHandlers(services);
   registerDownloadsIpcHandlers(services.downloadQueue);
+  registerNetworkTrafficIpcHandlers(services.networkTraffic);
+  registerSavedFilesIpcHandlers(services.savedFiles);
   registerMp3LibraryIpcHandlers(services.mp3Library);
   registerSingleLinkIpcHandlers(services.singleLink);
   registerBackupIpcHandlers(services.backup);

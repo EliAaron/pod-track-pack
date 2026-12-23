@@ -17,10 +17,16 @@ export class DownloadTimeEstimator {
   private readonly fetchEstimator: WorkTimeEstimator;
   private readonly secondStepEstimator: WorkTimeEstimator;
 
-  constructor(startedAtMilliseconds: number) {
-    this.wholeEstimator = new WorkTimeEstimator(startedAtMilliseconds);
-    this.fetchEstimator = new WorkTimeEstimator(startedAtMilliseconds);
-    this.secondStepEstimator = new WorkTimeEstimator(startedAtMilliseconds);
+  /**
+   * @param beganAtMilliseconds When the download begins, or carries on.
+   * @param earlierWorkMilliseconds How long it was worked on before it was paused; 0 for a new one.
+   */
+  constructor(beganAtMilliseconds: number, earlierWorkMilliseconds = 0) {
+    const createEstimator = () =>
+      new WorkTimeEstimator(beganAtMilliseconds, earlierWorkMilliseconds);
+    this.wholeEstimator = createEstimator();
+    this.fetchEstimator = createEstimator();
+    this.secondStepEstimator = createEstimator();
   }
 
   /**

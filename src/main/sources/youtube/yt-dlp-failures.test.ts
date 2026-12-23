@@ -176,7 +176,7 @@ describe("describeYtDlpFailure", () => {
 
   it("names what YouTube refused, and what waits for yt-dlp's next version", () => {
     expect(describeYtDlpFailure({ cause: "refused" }, "channel")).toBe(
-      "YouTube asks this computer to sign in before it gives this channel.",
+      "YouTube requires sign-in for this channel.",
     );
     expect(describeYtDlpFailure({ cause: "outdated" }, "video")).toBe(
       "YouTube changed, and yt-dlp can't read it yet: YouTube downloads wait for yt-dlp's next version.",

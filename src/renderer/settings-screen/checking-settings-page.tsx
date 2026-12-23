@@ -11,13 +11,11 @@ export function CheckingSettingsPage() {
     <SettingsPage category="checking">
       <SettingsGroup title="New episodes">
         <SettingSwitch
-          label="Check for new episodes when the app starts"
+          label="Check for new episodes at startup"
           isOn={values.isCheckedAtStart}
           onChange={(isCheckedAtStart) => updateValues(() => ({ isCheckedAtStart }))}
         />
-        <SettingNote>
-          Check now on the What&apos;s new screen asks the sources at any time.
-        </SettingNote>
+        <SettingNote>Use Check now in What&apos;s new to check at any time.</SettingNote>
       </SettingsGroup>
     </SettingsPage>
   );

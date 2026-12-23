@@ -1,11 +1,12 @@
 import type { WorkTimes } from "@shared/timing/work-times";
 
 /**
- * Where a download stands. A held download waits to be tried again by itself, later: its source asked for
- * what the app can't give now (e.g. YouTube asking this computer to sign in).
+ * Where a download stands. A paused download waits for the user to continue it, and keeps what arrived of
+ * it. A held download waits to be tried again by itself, later: its source asked for what the app can't
+ * give now (e.g. YouTube asking this computer to sign in).
  */
 export type DownloadState =
-  "waiting" | "fetching" | "converting" | "held" | "finished" | "failed" | "cancelled";
+  "waiting" | "fetching" | "converting" | "paused" | "held" | "finished" | "failed" | "cancelled";
 
 /**
  * What a download makes: an MP3 file for the MP3 library ("sound"), named and tagged by its episode in
@@ -33,8 +34,8 @@ export interface Download {
   qualityLabel: string | null;
   state: DownloadState;
   /**
-   * How far fetching is (0 to 1), never going back; null while not known (e.g. the source doesn't state a
-   * size).
+   * How far fetching is (0 to 1), never going back unless it starts over; null while not known (e.g. the
+   * source doesn't state a size). A paused download keeps it.
    */
   fetchedFraction: number | null;
   receivedBytes: number;
@@ -47,7 +48,10 @@ export interface Download {
   convertedFraction: number | null;
   /** How fast it is fetched now, in bytes a second; null while it isn't fetched, or not measured yet. */
   fetchSpeedBytesPerSecond: number | null;
-  /** When its run began and is expected to end; null while no run of it has begun. */
+  /**
+   * When its run began and is expected to end; null while it doesn't run. The time it was paused isn't
+   * counted: a download that carries on seems to have begun that much later.
+   */
   times: WorkTimes | null;
   /** When its run ended (finished, held, failed, or cancelled); null until then. */
   endedAtMilliseconds: number | null;
@@ -66,15 +70,10 @@ export interface DownloadBatchProgress {
   times: WorkTimes;
 }
 
-/** How much all the downloads together fetch: now, and in each second of the last minute. */
-export interface DownloadTraffic {
-  /** The speed now, in bytes a second. */
-  bytesPerSecond: number;
-  /** The bytes fetched in each of the last 60 whole seconds, the oldest first. */
-  lastMinuteBytesBySecond: number[];
-}
-
-/** Every download of this run of the app, in the order they were asked for. */
+/**
+ * Every download of this run of the app, and the unfinished ones of the run before it, in the order they
+ * were asked for.
+ */
 export interface DownloadsStatus {
   downloads: Download[];
   /**
@@ -82,7 +81,6 @@ export interface DownloadsStatus {
    * waiting or running.
    */
   batch: DownloadBatchProgress | null;
-  traffic: DownloadTraffic;
 }
 
 /** Returns true while a download is waiting its turn or being worked on. */
@@ -90,4 +88,17 @@ export function isDownloadActive(download: Pick<Download, "state">): boolean {
   return (
     download.state === "waiting" || download.state === "fetching" || download.state === "converting"
   );
+}
+
+/** Returns true for a download that can be paused: one waiting, worked on, or held. */
+export function isDownloadPausable(download: Pick<Download, "state">): boolean {
+  return isDownloadActive(download) || download.state === "held";
+}
+
+/**
+ * Returns true for a download that hasn't ended: it is waiting, worked on, held, or paused. It carries on
+ * after the app was closed.
+ */
+export function isDownloadUnfinished(download: Pick<Download, "state">): boolean {
+  return isDownloadPausable(download) || download.state === "paused";
 }

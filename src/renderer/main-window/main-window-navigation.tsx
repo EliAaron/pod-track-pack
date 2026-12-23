@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Download, Headphones, Link, Podcast, Settings, Sparkles } from "lucide-react";
+import { Download, FolderDown, Headphones, Link, Podcast, Settings, Sparkles } from "lucide-react";
 import { cn } from "cn";
 import { MAIN_WINDOW_TITLE_BAR_HEIGHT_PIXELS } from "@shared/main-window/title-bar";
 import { WithTooltip } from "@/components/with-tooltip";
@@ -17,6 +17,7 @@ const SCREEN_ICONS: Readonly<Record<MainWindowScreen, OptionIcon>> = {
   singleLink: Link,
   downloads: Download,
   mp3Library: Headphones,
+  savedFiles: FolderDown,
   settings: Settings,
 };
 
@@ -24,7 +25,7 @@ const SCREEN_ICONS: Readonly<Record<MainWindowScreen, OptionIcon>> = {
  * The narrowest row (the window's width, in pixels) with room for the tabs' titles beside the window's
  * own buttons; in a narrower one the tabs show their icons alone.
  */
-const NARROWEST_ROW_WITH_TITLES_PIXELS = 900;
+const NARROWEST_ROW_WITH_TITLES_PIXELS = 1010;
 
 /**
  * The width of the window's own buttons, which Windows draws over the row's right end (read from the

@@ -54,7 +54,7 @@ export const CHANNEL_EPISODE_COLUMNS: ColumnDef<ChannelEpisode>[] = [
     id: "state",
     header: "State",
     cell: ({ row }) => <EpisodeState episode={row.original} />,
-    size: 150,
+    size: 184,
   },
   {
     id: "sources",
@@ -69,6 +69,6 @@ export const CHANNEL_EPISODES_FITTING: TableFitting = {
   pinnedColumnIds: ["tick", "title"],
   shrinkingColumns: [
     { columnId: "sources", minimumPixels: 90 },
-    { columnId: "state", minimumPixels: 130 },
+    { columnId: "state", minimumPixels: 170 },
   ],
 };

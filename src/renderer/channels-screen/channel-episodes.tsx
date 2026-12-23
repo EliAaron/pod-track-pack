@@ -87,16 +87,16 @@ interface NoEpisodesNoteProps {
 function NoEpisodesNote({ markFilter, isBeingChecked }: NoEpisodesNoteProps) {
   if (isBeingChecked) {
     return (
-      <EmptyNote icon={ListMusic} title="Asking the sources">
-        The channel&apos;s episodes show here as soon as its sources answer.
+      <EmptyNote icon={ListMusic} title="Checking sources">
+        Episodes appear here once the sources respond.
       </EmptyNote>
     );
   }
   return (
     <EmptyNote icon={ListMusic} title="No episodes">
       {markFilter === "all"
-        ? "Nothing on this channel's sources passes its filters."
-        : "No episode of this channel has this mark."}
+        ? "No episodes match this channel's filters."
+        : "No episodes in this view."}
     </EmptyNote>
   );
 }

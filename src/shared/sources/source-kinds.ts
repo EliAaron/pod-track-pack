@@ -65,13 +65,13 @@ export const SOURCE_KINDS: Readonly<Record<SourceKindId, SourceKindDescriptor>> 
       {
         id: YOUTUBE_OPTION_IDS.shorts,
         label: "Shorts",
-        description: "Lists the channel's Shorts too.",
+        description: "Include the channel's Shorts.",
         isOnByDefault: false,
       },
       {
         id: YOUTUBE_OPTION_IDS.liveBroadcasts,
         label: "Finished live broadcasts",
-        description: "Lists live broadcasts once they have ended.",
+        description: "Include live broadcasts once they have ended.",
         isOnByDefault: true,
       },
     ],

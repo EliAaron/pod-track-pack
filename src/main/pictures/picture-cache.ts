@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync } from "node:fs";
 import { open, rename, rm } from "node:fs/promises";
 import { join, parse } from "node:path";
 import { PlainFailure } from "../failures/plain-failure";
-import { downloadWebFile } from "../network/web-requests";
+import { downloadWebFile } from "../network/web-file-downloads";
 import {
   findPictureExtension,
   getPictureExtensions,

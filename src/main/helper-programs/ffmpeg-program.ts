@@ -3,7 +3,7 @@ import { rm } from "node:fs/promises";
 import { pipeline } from "node:stream/promises";
 import { createGunzip } from "node:zlib";
 import { PlainFailure } from "../failures/plain-failure";
-import { downloadWebFile } from "../network/web-requests";
+import { downloadWebFile } from "../network/web-file-downloads";
 import { runProgram } from "../processes/run-program";
 import { calculateFileSha256 } from "./file-checksum";
 import {
@@ -32,7 +32,7 @@ const VERSION_NUMBERS_PATTERN = /^\d+(?:\.\d+)*/;
 export const ffmpegProgram: HelperProgramDefinition = {
   id: "ffmpeg",
   name: "ffmpeg",
-  purpose: "Converts sound to MP3 and writes the tags.",
+  purpose: "Converts audio to MP3 and writes tags",
   fileName: "ffmpeg.exe",
   fetchInto: fetchFfmpegInto,
   readVersion: readFfmpegVersion,

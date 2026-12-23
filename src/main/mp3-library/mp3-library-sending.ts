@@ -197,14 +197,13 @@ async function describeStoppedSending(
   mp3LibraryFolderPath: string,
   notSentCount: number,
 ): Promise<PlainFailure> {
-  const notSent =
-    notSentCount === 1 ? "1 file was not sent" : `${notSentCount} files were not sent`;
+  const notSent = notSentCount === 1 ? "1 file not sent" : `${notSentCount} files not sent`;
   const errorCode = (error as NodeJS.ErrnoException | undefined)?.code;
   if (error instanceof NoRoomOnMp3Library || errorCode === "ENOSPC") {
-    return new PlainFailure(`The MP3 library's drive is full: ${notSent}.`, { cause: error });
+    return new PlainFailure(`MP3 library is full: ${notSent}.`, { cause: error });
   }
   if ((await readMp3LibraryMarkerId(mp3LibraryFolderPath)) === null) {
-    return new PlainFailure(`The MP3 library was disconnected: ${notSent}.`, { cause: error });
+    return new PlainFailure(`MP3 library disconnected: ${notSent}.`, { cause: error });
   }
   const detail = errorCode ?? (error instanceof Error ? error.message : String(error));
   return new PlainFailure(

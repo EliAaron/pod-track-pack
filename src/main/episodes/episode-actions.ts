@@ -3,6 +3,7 @@ import type { EpisodeRef } from "@shared/episodes/channel-episode";
 import type { ChannelEpisodeRow } from "@shared/episodes/channel-episode-list";
 import type { RememberedEpisode, RememberedState } from "@shared/episodes/remembered-episode";
 import type { ChannelStore } from "../stores/channel-store";
+import type { DownloadRequest } from "../downloads/download-request";
 import type { SoundDownloadRequest } from "../downloads/sound-download-request";
 import type { EpisodeCatalog } from "./episode-catalog";
 import type { RememberedEpisodeStore } from "../stores/remembered-episode-store";
@@ -12,8 +13,7 @@ interface EpisodeActionsDependencies {
   channelStore: ChannelStore;
   episodeCatalog: EpisodeCatalog;
   rememberedEpisodeStore: RememberedEpisodeStore;
-  /** Puts sound downloads into the download queue. */
-  queueSoundDownloads: (requests: SoundDownloadRequest[]) => void;
+  downloadQueue: { add(requests: readonly DownloadRequest[]): void };
 }
 
 /** What the user does with episodes of the channels: downloading, hiding, and bringing back. */
@@ -22,8 +22,8 @@ export class EpisodeActions {
 
   /** Queues episodes for downloading, each from the first of the channel's sources that has it. */
   download(refs: readonly EpisodeRef[]): void {
-    const requests = refs.flatMap((ref) => this.createDownloadRequest(ref) ?? []);
-    this.dependencies.queueSoundDownloads(requests);
+    const soundRequests = refs.flatMap((ref) => this.createDownloadRequest(ref) ?? []);
+    this.dependencies.downloadQueue.add(soundRequests.map((sound) => ({ kind: "sound", sound })));
   }
 
   /** Hides episodes for good. */

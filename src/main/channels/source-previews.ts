@@ -9,8 +9,8 @@ import type { EpisodeListing, SourceKindLookup } from "../sources/source-kind";
 const KEPT_PREVIEW_COUNT = 20;
 
 const UNKNOWN_LINK_REASON =
-  "This link is not recognized. Paste the address of a YouTube channel or playlist, " +
-  "of a show on Apple Podcasts or Podcast Addict, or of a podcast feed.";
+  "Unrecognized link. Paste the link of a YouTube channel or playlist, an Apple Podcasts or " +
+  "Podcast Addict show, or a podcast feed.";
 
 /**
  * Finds the sources that pasted links lead to, for showing before they are added, and keeps each one's

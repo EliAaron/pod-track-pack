@@ -4,6 +4,8 @@ import type { WorkTimes } from "@shared/timing/work-times";
 export interface WaitingFiles {
   count: number;
   sizeBytes: number;
+  /** The files by the album they will be in; each file's path is the one below the waiting folder. */
+  albums: Mp3LibraryAlbum[];
 }
 
 /** How far a sending to the MP3 library is. */
@@ -93,9 +95,12 @@ export interface PlannedFileChanges {
   titleTag: string | null;
 }
 
-/** One sound file in the MP3 library. */
+/** One sound file in the MP3 library, or waiting to be sent to it. */
 export interface Mp3LibraryFile {
-  /** Its path below the MP3 library's folder, e.g. "Health\19.12 Sleep.mp3": how a request names it. */
+  /**
+   * Its path below the MP3 library's folder (or the waiting folder), e.g. "Health\19.12 Sleep.mp3": how a
+   * request names it.
+   */
   relativePath: string;
   /** Its file name. */
   name: string;
@@ -117,6 +122,7 @@ export interface Mp3LibraryAlbum {
   name: string;
   files: Mp3LibraryFile[];
 }
+
 /** Returns true when the waiting files take more than the MP3 library's free space (as far as it is known). */
 export function isMoreWaitingThanFits(
   status: Pick<Mp3LibraryStatus, "freeBytes" | "waitingFiles">,
@@ -131,7 +137,7 @@ export const UNKNOWN_MP3_LIBRARY_STATUS: Mp3LibraryStatus = {
   folderPath: null,
   freeBytes: null,
   totalBytes: null,
-  waitingFiles: { count: 0, sizeBytes: 0 },
+  waitingFiles: { count: 0, sizeBytes: 0, albums: [] },
   sending: null,
   sendingFailureReason: null,
   organizing: null,

@@ -50,14 +50,14 @@ export function FolderSetting({
           <span className="min-w-0 flex-1 truncate">{folderPath ?? ""}</span>
         </WithTooltip>
         {chosenFolderPath !== "" && (
-          <IconButton label="Use the default folder again" onClick={() => onChange("")}>
+          <IconButton label="Reset to default" onClick={() => onChange("")}>
             <RotateCcw />
           </IconButton>
         )}
-        <IconButton label="Show in Windows Explorer" onClick={open}>
+        <IconButton label="Open folder" onClick={open}>
           <FolderOpen />
         </IconButton>
-        <IconButton label="Choose another folder" onClick={choose}>
+        <IconButton label="Choose folder" onClick={choose}>
           <FolderInput />
         </IconButton>
       </div>

@@ -8,6 +8,7 @@ export const MP3_LIBRARY_CHANNELS = {
   statusChanged: "mp3-library:status-changed",
   chooseFolder: "mp3-library:choose-folder",
   sendWaitingFiles: "mp3-library:send-waiting-files",
+  deleteWaitingFiles: "mp3-library:delete-waiting-files",
   listAlbums: "mp3-library:list-albums",
   deleteFiles: "mp3-library:delete-files",
   organizeFiles: "mp3-library:organize-files",
@@ -26,10 +27,16 @@ export interface Mp3LibraryApi {
   chooseFolder(): Promise<Outcome<void>>;
 
   /**
-   * Sends the waiting files to the MP3 library, in order, until all are sent or one doesn't fit. How it goes
-   * and how it ended show in the status.
+   * Sends waiting files to the MP3 library, in order, until all are sent or one doesn't fit: those named by
+   * their paths below the waiting folder, or all when null. How it goes and how it ended show in the status.
    */
-  sendWaitingFiles(): Promise<void>;
+  sendWaitingFiles(relativePaths: string[] | null): Promise<void>;
+
+  /**
+   * Moves waiting files to the Recycle Bin without sending them, named by their paths below the waiting
+   * folder. Fails with a plain reason when some couldn't be.
+   */
+  deleteWaitingFiles(relativePaths: string[]): Promise<Outcome<void>>;
 
   /** Returns what is in the MP3 library's folder, by album; nothing while the MP3 library isn't connected. */
   listAlbums(): Promise<Mp3LibraryAlbum[]>;

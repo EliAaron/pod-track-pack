@@ -6,6 +6,7 @@ import {
   type Mp3LibraryStatus,
   type OrganizingProgress,
   type SendingProgress,
+  type WaitingFiles,
 } from "@shared/mp3-library/mp3-library";
 import {
   mp3LibraryOrganizingSettingsSection,
@@ -34,34 +35,32 @@ import { markMp3LibraryFolder } from "./mp3-library-marker";
 import { organizeMp3LibraryFiles } from "./mp3-library-organizing";
 import { joinDrivePath, splitDrivePath } from "./mp3-library-paths";
 import { sendFilesToMp3Library } from "./mp3-library-sending";
-import { SentFilesRecord } from "./sent-files-record";
+import { FilesToSend, leaveOutSentFile } from "./files-to-send";
 import { SoundTagReader } from "./sound-tag-reader";
-import { listWaitingFiles, summarizeWaitingFiles, type WaitingFile } from "./waiting-files";
+import type { WaitingFile } from "./waiting-files";
 
 /** How often the MP3 library is looked for and its status read again. */
 const REFRESH_INTERVAL_MILLISECONDS = 4000;
 
 /** What is said when the waiting files aren't sent by themselves because they don't all fit. */
-const TOO_MUCH_TO_SEND_REASON =
-  "Not sent by itself: the waiting files take more than the MP3 library's free space.";
+const TOO_MUCH_TO_SEND_REASON = "Not sent automatically: not enough free space in the MP3 library.";
 
-const NOT_CONNECTED_REASON = "The MP3 library isn't connected.";
+const NOT_CONNECTED_REASON = "MP3 library not connected.";
 
-const DISCONNECTED_WHILE_DELETING_REASON =
-  "The MP3 library was disconnected while files were being deleted from it.";
+const DISCONNECTED_WHILE_DELETING_REASON = "The MP3 library was disconnected during the deletion.";
 
-const SENDING_UNDER_WAY_REASON =
-  "Files are being sent to the MP3 library: organize them once that's done.";
+const SENDING_UNDER_WAY_REASON = "Sending is in progress. Organize once it is done.";
 
-const ORGANIZING_UNDER_WAY_REASON =
-  "The MP3 library's files are being organized: try again once that's done.";
+const DELETING_WHILE_SENDING_REASON = "Sending is in progress. Delete once it is done.";
+
+const ORGANIZING_UNDER_WAY_REASON = "Organizing is in progress. Try again once it is done.";
 
 /**
  * What is said when the MP3 library's folder and the waiting folder are the same one or lie in each other:
  * sending would then copy files onto themselves.
  */
 const FOLDERS_NOT_APART_REASON =
-  "The MP3 library's folder and the folder downloads wait in must be two separate folders.";
+  "The MP3 library folder and the Files to send folder must be separate.";
 
 /** What the MP3 library needs from the rest of the app. */
 interface Mp3LibraryDependencies {
@@ -82,17 +81,19 @@ export class Mp3Library {
   private status: Mp3LibraryStatus = UNKNOWN_MP3_LIBRARY_STATUS;
   private readonly statusListeners = new Listeners<Mp3LibraryStatus>();
   private readonly finder = new Mp3LibraryFinder();
-  private readonly sentFiles: SentFilesRecord;
   private readonly tagReader = new SoundTagReader();
+  private readonly filesToSend: FilesToSend;
   /** The reading of the status that runs now, if one does. */
   private runningRefresh: Promise<void> | null = null;
   private isSending = false;
   /** True when files began to wait while a sending or an organizing ran: they are sent after it. */
   private isSendingWantedAgain = false;
   private isOrganizing = false;
+  /** How many files were sent in this run of the app. */
+  private sentFileCount = 0;
 
   constructor(private readonly dependencies: Mp3LibraryDependencies) {
-    this.sentFiles = new SentFilesRecord(dependencies.settingsStore);
+    this.filesToSend = new FilesToSend({ ...dependencies, tagReader: this.tagReader });
     // What Organize would change shows in the MP3 library's list, which is read again when the rules change
     dependencies.settingsStore.onSectionSaved(mp3LibraryOrganizingSettingsSection.name, () =>
       this.changeStatus({ contentRevision: this.status.contentRevision + 1 }),
@@ -128,18 +129,15 @@ export class Mp3Library {
   async chooseFolder(folderPath: string): Promise<void> {
     const drivePath = splitDrivePath(folderPath);
     if (drivePath === null) {
-      throw new PlainFailure("The MP3 library's folder must be on a drive with a letter.");
+      throw new PlainFailure("The MP3 library folder must be on a drive with a letter.");
     }
     if (!areFoldersApart(folderPath, this.dependencies.getWaitingFolderPath())) {
       throw new PlainFailure(FOLDERS_NOT_APART_REASON);
     }
     const markerId = await markMp3LibraryFolder(folderPath).catch((error: unknown) => {
-      throw new PlainFailure(
-        "The app can't write into this folder, so it can't be the MP3 library's.",
-        {
-          cause: error,
-        },
-      );
+      throw new PlainFailure("The app can't write to this folder.", {
+        cause: error,
+      });
     });
     const { driveLetter, pathBelowDrive } = drivePath;
     saveChosenMp3LibraryFolder(this.dependencies.settingsStore, { markerId, pathBelowDrive });
@@ -154,17 +152,19 @@ export class Mp3Library {
   }
 
   /**
-   * Sends the waiting files to the MP3 library, in order, until all are sent or one can't be. How it goes and
-   * how it ended show in the status; a call while a sending or an organizing runs does nothing.
+   * Sends waiting files to the MP3 library, in order, until all are sent or one can't be. How it goes and how
+   * it ended show in the status; a call while a sending or an organizing runs does nothing.
+   *
+   * @param relativePaths The files to send, by their paths below the waiting folder; all when null.
    */
-  async sendWaitingFiles(): Promise<void> {
+  async sendWaitingFiles(relativePaths: readonly string[] | null = null): Promise<void> {
     if (this.isSending || this.isOrganizing) {
       return;
     }
     this.isSending = true;
     let failureReason: string | null;
     try {
-      failureReason = await this.runSending();
+      failureReason = await this.runSending(relativePaths);
     } finally {
       this.isSending = false;
     }
@@ -178,6 +178,25 @@ export class Mp3Library {
     this.isSendingWantedAgain = false;
     if (isSentAgain) {
       this.sendByItselfIfWanted();
+    }
+  }
+
+  /**
+   * Moves waiting files to the Recycle Bin without sending them, named by their paths below the waiting
+   * folder. Fails with a plain reason when some couldn't be.
+   */
+  async deleteWaitingFiles(relativePaths: readonly string[]): Promise<void> {
+    if (this.isSending) {
+      throw new PlainFailure(DELETING_WHILE_SENDING_REASON);
+    }
+    const notDeletedCount = await this.filesToSend.delete(relativePaths);
+    await this.refreshAfterChange();
+    if (notDeletedCount > 0) {
+      throw new PlainFailure(
+        notDeletedCount === 1
+          ? "1 file couldn't be deleted from the computer."
+          : `${notDeletedCount} files couldn't be deleted from the computer.`,
+      );
     }
   }
 
@@ -295,8 +314,11 @@ export class Mp3Library {
     };
   }
 
-  /** Does one sending and returns why it didn't send everything, in plain words, or null when it did. */
-  private async runSending(): Promise<string | null> {
+  /**
+   * Sends the named waiting files (all when null); returns why not everything was sent, in plain words, or
+   * null when it was.
+   */
+  private async runSending(relativePaths: readonly string[] | null): Promise<string | null> {
     const { folderPath } = this.status;
     if (folderPath === null) {
       return NOT_CONNECTED_REASON;
@@ -304,7 +326,7 @@ export class Mp3Library {
     if (!areFoldersApart(folderPath, this.dependencies.getWaitingFolderPath())) {
       return FOLDERS_NOT_APART_REASON;
     }
-    const files = await this.listFilesToSend();
+    const files = await this.filesToSend.list(relativePaths);
     const { isComputerCopyRemoved } = this.dependencies.settingsStore.loadSection(
       mp3LibrarySendingSettingsSection,
     );
@@ -316,11 +338,7 @@ export class Mp3Library {
       await sendFilesToMp3Library(files, folderPath, {
         isComputerCopyRemoved,
         onProgress: (sending) => timedProgress.note(sending),
-        onFileSent: (file, isComputerCopyLeft) => {
-          if (isComputerCopyLeft) {
-            this.sentFiles.noteSent(file);
-          }
-        },
+        onFileSent: (file, isComputerCopyLeft) => this.noteFileSent(file, isComputerCopyLeft),
       });
       return null;
     } catch (error) {
@@ -331,6 +349,18 @@ export class Mp3Library {
     } finally {
       timedProgress.stop();
     }
+  }
+
+  /** Shows a file that was just sent in the MP3 library instead of among the waiting ones. */
+  private noteFileSent(file: WaitingFile, isComputerCopyLeft: boolean): void {
+    if (isComputerCopyLeft) {
+      this.filesToSend.noteSent(file);
+    }
+    this.sentFileCount += 1;
+    this.changeStatus({
+      waitingFiles: leaveOutSentFile(this.status.waitingFiles, file),
+      contentRevision: this.status.contentRevision + 1,
+    });
   }
 
   /**
@@ -352,12 +382,6 @@ export class Mp3Library {
     } else {
       void this.sendWaitingFiles();
     }
-  }
-
-  /** The files in the waiting folder that weren't sent yet. */
-  private async listFilesToSend(): Promise<WaitingFile[]> {
-    const waitingFiles = await listWaitingFiles(this.dependencies.getWaitingFolderPath());
-    return this.sentFiles.leaveOutSent(waitingFiles);
   }
 
   /** Reads the status again. A call that comes while a reading runs gets that one instead. */
@@ -386,7 +410,7 @@ export class Mp3Library {
       ? await this.finder.find(chosenFolder, this.status.folderPath)
       : null;
     const space = folderPath === null ? null : await readDriveSpace(folderPath);
-    const waitingFiles = summarizeWaitingFiles(await this.listFilesToSend());
+    const waitingFiles = await this.readWaitingFiles();
     const isJustConnected = folderPath !== null && !wasConnected;
     this.changeStatus({
       isKnown: true,
@@ -403,6 +427,13 @@ export class Mp3Library {
     if (isJustConnected) {
       this.sendByItselfIfWanted();
     }
+  }
+
+  /** Reads the files that wait; as the status has them when one was sent during the reading. */
+  private async readWaitingFiles(): Promise<WaitingFiles> {
+    const sentFileCountBefore = this.sentFileCount;
+    const waitingFiles = await this.filesToSend.describe();
+    return this.sentFileCount === sentFileCountBefore ? waitingFiles : this.status.waitingFiles;
   }
 
   /** Takes back the note that the waiting files don't fit, once they do (or none wait any more). */

@@ -71,7 +71,7 @@ function SourceRow({
         </span>
       </span>
       <IconButton
-        label={isOpen ? "Hide this source's filters" : "Show this source's filters"}
+        label={isOpen ? "Hide filters" : "Show filters"}
         isPressed={isOpen}
         onClick={onToggleOpen}
       >
@@ -88,8 +88,8 @@ function SourceRow({
         <ArrowDown />
       </IconButton>
       <RowRemoveButton
-        label="Remove this source"
-        confirmationText="Click again to remove this source"
+        label="Remove source"
+        confirmationText="Click again to confirm"
         onConfirm={onRemove}
       />
     </div>

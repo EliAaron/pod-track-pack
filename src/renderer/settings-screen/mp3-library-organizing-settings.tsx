@@ -13,29 +13,29 @@ import { usePersistentSettingsSection } from "@/settings/use-persistent-settings
 const FOLDER_AND_ALBUM_OPTIONS: readonly SettingOption<FolderAndAlbumRule>[] = [
   {
     value: "moveToAlbumFolder",
-    label: "Move the file into its album's folder",
-    description: "The folders then follow the album tags, which MP3 players group files by.",
+    label: "Move to album folder",
+    description: "Folders follow the album tags, which MP3 players group by.",
   },
   {
     value: "tagWithFolderName",
-    label: "Tag the file with its folder's name",
-    description: "The album tags then follow the folders. A file outside any folder stays.",
+    label: "Set album to folder name",
+    description: "Album tags follow the folders. Files outside folders stay as is.",
   },
-  { value: "leave", label: "Leave it as it is" },
+  { value: "leave", label: "Leave as is" },
 ];
 
 const TITLE_AND_FILE_NAME_OPTIONS: readonly SettingOption<TitleAndFileNameRule>[] = [
   {
     value: "titleFromFileName",
-    label: "Give the title the file's name",
-    description: "An MP3 player then shows what the file is called.",
+    label: "Set title to file name",
+    description: "The MP3 player shows the file name.",
   },
   {
     value: "fileNameFromTitle",
-    label: "Rename the file to its title",
-    description: "Characters a file name can't have are left out of the name.",
+    label: "Rename file to title",
+    description: "Characters not allowed in file names are left out.",
   },
-  { value: "leave", label: "Leave it as it is" },
+  { value: "leave", label: "Leave as is" },
 ];
 
 /** The organizing settings, and a way to change some of them. */
@@ -60,32 +60,32 @@ export function Mp3LibraryOrganizingRules() {
   return (
     <>
       <SettingSelect
-        label="When a file's folder and album differ"
+        label="If folder and album differ"
         value={values.folderAndAlbumRule}
         options={FOLDER_AND_ALBUM_OPTIONS}
         onChange={(folderAndAlbumRule) => change({ folderAndAlbumRule })}
       />
       <SettingSwitch
-        label="Tag a file without an album with its folder's name"
+        label="Set missing album to folder name"
         isOn={values.isUntaggedFileTaggedWithFolderName}
         onChange={(isUntaggedFileTaggedWithFolderName) =>
           change({ isUntaggedFileTaggedWithFolderName })
         }
       />
       <SettingSelect
-        label="When a file's title and name differ"
+        label="If title and file name differ"
         value={values.titleAndFileNameRule}
         options={TITLE_AND_FILE_NAME_OPTIONS}
         onChange={(titleAndFileNameRule) => change({ titleAndFileNameRule })}
       />
       <SettingSwitch
-        label="Give a file without a title its name as title"
+        label="Set missing title to file name"
         isOn={values.isUntitledFileGivenFileName}
         onChange={(isUntitledFileGivenFileName) => change({ isUntitledFileGivenFileName })}
       />
       <SettingNote>
-        Tags are changed in MP3 files only. Changing a file&apos;s tags writes the whole file in the
-        MP3 library again, which takes about as long as sending it.
+        Tags change in MP3 files only. A file without room for its new tags is rewritten, which
+        takes about as long as sending it.
       </SettingNote>
     </>
   );

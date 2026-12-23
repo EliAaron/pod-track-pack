@@ -37,5 +37,5 @@ export function describeFailure(error: unknown): string {
     return "It was stopped before it was done.";
   }
   const detail = error instanceof Error ? error.message : String(error);
-  return `Something unexpected went wrong (${detail}).`;
+  return `Unexpected error (${detail}).`;
 }

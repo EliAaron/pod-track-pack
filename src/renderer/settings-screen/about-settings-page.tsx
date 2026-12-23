@@ -20,9 +20,7 @@ export function AboutSettingsPage() {
             Version {appVersion ?? ""}
           </span>
         </div>
-        <p className="text-muted-foreground">
-          Gathers new podcast episodes as tagged MP3 files for a simple MP3 player.
-        </p>
+        <p className="text-muted-foreground">Collects new podcast episodes as tagged MP3 files.</p>
       </SettingsGroup>
     </SettingsPage>
   );

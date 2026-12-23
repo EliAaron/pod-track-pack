@@ -12,20 +12,10 @@ import { SourcePreviews } from "../channels/source-previews";
 import { SourceChecker } from "../checking/source-checker";
 import { DownloadQueue } from "../downloads/download-queue";
 import {
-  createOriginalAudioDownloadTask,
-  type OriginalAudioDownloadDependencies,
-  type OriginalAudioDownloadRequest,
-} from "../downloads/original-audio-download-task";
-import type { SoundDownloadRequest } from "../downloads/sound-download-request";
-import {
-  createSoundDownloadTask,
-  type SoundDownloadDependencies,
-} from "../downloads/sound-download-task";
-import {
-  createVideoDownloadTask,
-  type VideoDownloadDependencies,
-  type VideoDownloadRequest,
-} from "../downloads/video-download-task";
+  createDownloadTask,
+  type DownloadTaskDependencies,
+} from "../downloads/download-task-creation";
+import { createUnfinishedDownloadStore } from "../downloads/unfinished-download-store";
 import { rememberDownloadedEpisode } from "../episodes/downloaded-episodes";
 import { EpisodeActions } from "../episodes/episode-actions";
 import { EpisodeCatalog } from "../episodes/episode-catalog";
@@ -37,6 +27,9 @@ import { HelperPrograms } from "../helper-programs/helper-programs";
 import { CoverPictures } from "../pictures/cover-pictures";
 import { PictureCache } from "../pictures/picture-cache";
 import { Mp3Library } from "../mp3-library/mp3-library";
+import { NetworkTraffic } from "../network-traffic/network-traffic";
+import { SavedFileStore } from "../saved-files/saved-file-store";
+import { SavedFiles } from "../saved-files/saved-files";
 import { SETTINGS_FILE_NAME, SettingsStore } from "../settings/settings-store";
 import { SingleLink } from "../single-link/single-link";
 import type { SourceKinds } from "../sources/source-kinds";
@@ -50,8 +43,10 @@ const DATA_PLACES = {
   sourceListsFolder: "source-lists",
   helperProgramsFolder: "helper-programs",
   picturesFolder: "pictures",
-  /** Emptied at every start: only the running downloads' intermediate files are in it. */
-  runningDownloadsFolder: "downloads-in-progress",
+  unfinishedDownloadsFile: "unfinished-downloads.json",
+  /** What arrived of the unfinished downloads. */
+  unfinishedDownloadsFolder: "downloads-in-progress",
+  savedFilesFile: "saved-files.json",
 } as const;
 
 /** What the app keeps in files. */
@@ -68,14 +63,10 @@ interface DownloadingParts {
   helperPrograms: HelperPrograms;
   pictureCache: PictureCache;
   sourceKinds: SourceKinds;
+  networkTraffic: NetworkTraffic;
   downloadQueue: DownloadQueue;
+  savedFiles: SavedFiles;
   mp3Library: Mp3Library;
-  /** Puts sound downloads into the download queue. */
-  queueSoundDownloads: (requests: SoundDownloadRequest[]) => void;
-  /** Puts a download of an item's sound as its source has it into the download queue. */
-  queueOriginalAudioDownload: (request: OriginalAudioDownloadRequest) => void;
-  /** Puts a video download into the download queue. */
-  queueVideoDownload: (request: VideoDownloadRequest) => void;
 }
 
 /** What knows the channels' episodes and acts on them. */
@@ -108,9 +99,7 @@ export function createAppServices(): AppServices {
     singleLink: new SingleLink({
       sourceKinds: downloading.sourceKinds,
       getDownloadSettings: () => stores.settingsStore.loadSection(downloadSettingsSection),
-      queueSoundDownloads: downloading.queueSoundDownloads,
-      queueOriginalAudioDownload: downloading.queueOriginalAudioDownload,
-      queueVideoDownload: downloading.queueVideoDownload,
+      downloadQueue: downloading.downloadQueue,
     }),
     backup: new Backup({ ...stores, sourceChecker: episodes.sourceChecker }),
   };
@@ -127,86 +116,89 @@ function createDataStores(appDataPath: string): DataStores {
   };
 }
 
-/** The parts that download, without what puts each kind of download into the queue. */
-type DownloadMakers = Omit<
-  DownloadingParts,
-  "queueSoundDownloads" | "queueOriginalAudioDownload" | "queueVideoDownload"
->;
-
-/** Creates the parts that download, and what puts each kind of download into the queue. */
+/** Creates the parts that download, and those that keep what was downloaded. */
 function createDownloadingParts(appDataPath: string, stores: DataStores): DownloadingParts {
   const { settingsStore } = stores;
   const appFolders = new AppFolders(settingsStore);
   const helperPrograms = new HelperPrograms({
     programsFolderPath: join(appDataPath, DATA_PLACES.helperProgramsFolder),
   });
-  const makers: DownloadMakers = {
+  const pictureCache = new PictureCache({
+    picturesFolderPath: join(appDataPath, DATA_PLACES.picturesFolder),
+  });
+  const sourceKinds = createSourceKinds({
+    helperPrograms,
+    appDataPath,
+    isYoutubeSignInAllowed: () =>
+      settingsStore.loadSection(youtubeSignInSettingsSection).isFirefoxSignInUsed,
+  });
+  const mp3Library = new Mp3Library({
+    settingsStore,
+    getWaitingFolderPath: () => appFolders.getWaitingFolderPath(),
+    helperPrograms,
+  });
+  const networkTraffic = new NetworkTraffic();
+  const downloadQueue = createDownloadQueue(appDataPath, stores, {
     appFolders,
     helperPrograms,
-    pictureCache: new PictureCache({
-      picturesFolderPath: join(appDataPath, DATA_PLACES.picturesFolder),
-    }),
-    sourceKinds: createSourceKinds({
-      helperPrograms,
-      appDataPath,
-      isYoutubeSignInAllowed: () =>
-        settingsStore.loadSection(youtubeSignInSettingsSection).isFirefoxSignInUsed,
-    }),
-    downloadQueue: new DownloadQueue({
-      temporaryFolderPath: join(appDataPath, DATA_PLACES.runningDownloadsFolder),
-      getConcurrentDownloadCount: () =>
-        settingsStore.loadSection(downloadSettingsSection).concurrentDownloadCount,
-    }),
-    mp3Library: new Mp3Library({
-      settingsStore,
-      getWaitingFolderPath: () => appFolders.getWaitingFolderPath(),
-      helperPrograms,
-    }),
+    pictureCache,
+    sourceKinds,
+    mp3Library,
+    networkTraffic,
+  });
+  const savedFiles = new SavedFiles({
+    savedFileStore: new SavedFileStore(join(appDataPath, DATA_PLACES.savedFilesFile)),
+    downloadQueue,
+    getOwnFolderPaths: () => {
+      const { audioFolderPath, videosFolderPath } = appFolders.getDefaultPaths();
+      return [audioFolderPath, videosFolderPath];
+    },
+  });
+  return {
+    appFolders,
+    helperPrograms,
+    pictureCache,
+    sourceKinds,
+    mp3Library,
+    networkTraffic,
+    downloadQueue,
+    savedFiles,
   };
-  return { ...makers, ...createDownloadQueuers(makers, stores) };
 }
 
 /**
- * Creates what puts each kind of download into the queue, with what its tasks work with. A finished
- * download for the MP3 library is remembered for good, and the MP3 library is told that a file waits
- * for it.
+ * Creates the download queue, with what its tasks work with. A finished download for the MP3 library is
+ * remembered for good, and the MP3 library is told that a file waits for it.
  */
-function createDownloadQueuers(
-  makers: DownloadMakers,
+function createDownloadQueue(
+  appDataPath: string,
   stores: DataStores,
-): Omit<DownloadingParts, keyof DownloadMakers> {
-  const { appFolders, helperPrograms, sourceKinds, downloadQueue, mp3Library } = makers;
-  const getAudioFolderPath = () => appFolders.getAudioFolderPath();
-  const soundDownloadDependencies: SoundDownloadDependencies = {
+  parts: Omit<DownloadingParts, "downloadQueue" | "savedFiles">,
+): DownloadQueue {
+  const { appFolders, helperPrograms, sourceKinds, mp3Library, networkTraffic } = parts;
+  const getSettings = () => stores.settingsStore.loadSection(downloadSettingsSection);
+  const taskDependencies: DownloadTaskDependencies = {
     sourceKinds,
     helperPrograms,
-    coverPictures: new CoverPictures({ pictureCache: makers.pictureCache, helperPrograms }),
-    getSettings: () => stores.settingsStore.loadSection(downloadSettingsSection),
+    coverPictures: new CoverPictures({ pictureCache: parts.pictureCache, helperPrograms }),
+    getSettings,
     getWaitingFolderPath: () => appFolders.getWaitingFolderPath(),
-    getAudioFolderPath,
+    getAudioFolderPath: () => appFolders.getAudioFolderPath(),
+    getVideosFolderPath: () => appFolders.getVideosFolderPath(),
     onFinished: (finished) => {
       rememberDownloadedEpisode(stores.rememberedEpisodeStore, finished);
       mp3Library.noteWaitingFilesChanged();
     },
   };
-  const originalAudioDependencies: OriginalAudioDownloadDependencies = {
-    sourceKinds,
-    getAudioFolderPath,
-  };
-  const videoDownloadDependencies: VideoDownloadDependencies = {
-    sourceKinds,
-    getVideosFolderPath: () => appFolders.getVideosFolderPath(),
-  };
-  return {
-    queueSoundDownloads: (requests) =>
-      downloadQueue.add(
-        requests.map((request) => createSoundDownloadTask(request, soundDownloadDependencies)),
-      ),
-    queueOriginalAudioDownload: (request) =>
-      downloadQueue.add([createOriginalAudioDownloadTask(request, originalAudioDependencies)]),
-    queueVideoDownload: (request) =>
-      downloadQueue.add([createVideoDownloadTask(request, videoDownloadDependencies)]),
-  };
+  return new DownloadQueue({
+    temporaryFolderPath: join(appDataPath, DATA_PLACES.unfinishedDownloadsFolder),
+    unfinishedDownloadStore: createUnfinishedDownloadStore(
+      join(appDataPath, DATA_PLACES.unfinishedDownloadsFile),
+    ),
+    createTask: (request) => createDownloadTask(request, taskDependencies),
+    getConcurrentDownloadCount: () => getSettings().concurrentDownloadCount,
+    onBytesArrived: (byteCount) => networkTraffic.noteDownloaded(byteCount),
+  });
 }
 
 /** Creates the parts that list the sources' episodes and carry out what the user does with them. */
@@ -231,7 +223,7 @@ function createEpisodeParts(stores: DataStores, downloading: DownloadingParts): 
       channelStore,
       episodeCatalog,
       rememberedEpisodeStore: stores.rememberedEpisodeStore,
-      queueSoundDownloads: downloading.queueSoundDownloads,
+      downloadQueue: downloading.downloadQueue,
     }),
     channelsStatus: createChannelsStatus(statusDependencies),
     whatsNewStatus: createWhatsNewStatus(statusDependencies),

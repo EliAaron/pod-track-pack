@@ -33,7 +33,7 @@ export function EpisodeMarkFilterChoice({
   }));
   return (
     <SegmentedChoice
-      label="Which episodes show"
+      label="Shown episodes"
       value={markFilter}
       options={options}
       onChange={onChange}

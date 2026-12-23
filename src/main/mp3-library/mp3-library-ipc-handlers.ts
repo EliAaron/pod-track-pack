@@ -5,7 +5,7 @@ import { toOutcome } from "../ipc/outcome";
 import { registerStatusFollowers } from "../ipc/status-followers";
 import type { Mp3Library } from "./mp3-library";
 
-/** The files a page asks to delete: their paths below the MP3 library's folder. */
+/** The files a page names, by their paths below the MP3 library's folder or the waiting folder. */
 const RELATIVE_PATHS_SCHEMA = z.array(z.string().min(1));
 
 /** Answers the pages' requests about the MP3 library, and sends them its status on every change. */
@@ -27,7 +27,13 @@ export function registerMp3LibraryIpcHandlers(mp3Library: Mp3Library): void {
     }),
   );
 
-  ipcMain.handle(MP3_LIBRARY_CHANNELS.sendWaitingFiles, () => mp3Library.sendWaitingFiles());
+  ipcMain.handle(MP3_LIBRARY_CHANNELS.sendWaitingFiles, (_event, relativePaths: unknown) =>
+    mp3Library.sendWaitingFiles(RELATIVE_PATHS_SCHEMA.nullable().parse(relativePaths)),
+  );
+
+  ipcMain.handle(MP3_LIBRARY_CHANNELS.deleteWaitingFiles, (_event, relativePaths: unknown) =>
+    toOutcome(() => mp3Library.deleteWaitingFiles(RELATIVE_PATHS_SCHEMA.parse(relativePaths))),
+  );
 
   ipcMain.handle(MP3_LIBRARY_CHANNELS.listAlbums, () => mp3Library.listAlbums());
 
@@ -49,7 +55,7 @@ async function pickMp3LibraryFolder(
   parentWindow: BrowserWindow | null,
 ): Promise<string | null> {
   const options: OpenDialogOptions = {
-    title: "Choose the MP3 library's folder",
+    title: "Choose MP3 library folder",
     buttonLabel: "Choose",
     defaultPath: mp3Library.getStatus().folderPath ?? undefined,
     properties: ["openDirectory"],

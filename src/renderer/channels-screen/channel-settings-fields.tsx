@@ -26,10 +26,7 @@ export function ChannelSettingsFields({ draft }: ChannelDraftProps) {
           onChange={(event) => changeChannel({ name: event.target.value })}
         />
       </LabeledField>
-      <LabeledField
-        label="Album in the MP3 library"
-        note="What its MP3 files are tagged with. Empty for the channel's name."
-      >
+      <LabeledField label="Album" note="Album tag of its MP3 files. Default: the channel name.">
         <Input
           dir="auto"
           value={channel.tagName}
@@ -38,8 +35,8 @@ export function ChannelSettingsFields({ draft }: ChannelDraftProps) {
         />
       </LabeledField>
       <LabeledField
-        label="Worth hearing for (days)"
-        note="Empty for always: then what comes out from now on counts as new."
+        label="Relevant for (days)"
+        note="Empty: always. Only episodes released from now on count as new."
       >
         <OptionalNumberInput
           value={channel.relevanceDays}
@@ -60,7 +57,7 @@ function LengthFilterFields({ draft }: ChannelDraftProps) {
     <LengthRangeFields
       label="Length (minutes)"
       limits={draft.channel}
-      note="Shorter and longer episodes are left out, on every source."
+      note="Applies to all sources."
       onChange={draft.changeChannel}
     />
   );
@@ -72,10 +69,10 @@ function AutomaticDownloadSwitch({ draft }: ChannelDraftProps) {
   return (
     <div className="flex flex-col gap-3 sm:col-span-2">
       <SettingSwitch
-        label="Download new episodes without asking"
+        label="Download new episodes automatically"
         isOn={channel.isDownloadedAutomatically}
         onChange={(isDownloadedAutomatically) => changeChannel({ isDownloadedAutomatically })}
-        tooltip="After every check, the channel's new episodes are downloaded by themselves."
+        tooltip="Runs after every check."
       />
     </div>
   );

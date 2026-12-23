@@ -33,8 +33,7 @@ export function ChannelSourcesEditor({ draft }: ChannelSourcesEditorProps) {
       <h3 className="text-xs tracking-wider text-muted-foreground uppercase">Sources</h3>
       {channel.sources.length > 1 && (
         <p className="-mt-1.5 text-xs text-muted-foreground">
-          An episode found on several sources shows once, and is downloaded from the first of them
-          in this order.
+          An episode on several sources appears once and downloads from the first one listed.
         </p>
       )}
       <ul className="flex flex-col gap-2">

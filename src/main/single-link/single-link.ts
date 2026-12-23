@@ -3,9 +3,8 @@ import { createEpisodeKey } from "@shared/episodes/episode";
 import { estimateSoundSizeBytes } from "@shared/episodes/size-estimate";
 import type { LinkedItem, Mp3FileTags } from "@shared/single-link/linked-item";
 import { SOURCE_KINDS } from "@shared/sources/source-kinds";
-import type { OriginalAudioDownloadRequest } from "../downloads/original-audio-download-task";
+import type { DownloadRequest } from "../downloads/download-request";
 import type { SoundDownloadRequest } from "../downloads/sound-download-request";
-import type { VideoDownloadRequest } from "../downloads/video-download-task";
 import { PlainFailure } from "../failures/plain-failure";
 import type {
   LinkedItemDescription,
@@ -25,12 +24,7 @@ interface SingleLinkDependencies {
   sourceKinds: SourceKindLookup;
   /** The download settings as they are when asked. */
   getDownloadSettings: () => DownloadSettings;
-  /** Puts sound downloads into the download queue. */
-  queueSoundDownloads: (requests: SoundDownloadRequest[]) => void;
-  /** Puts a download of an item's sound as its source has it into the download queue. */
-  queueOriginalAudioDownload: (request: OriginalAudioDownloadRequest) => void;
-  /** Puts a video download into the download queue. */
-  queueVideoDownload: (request: VideoDownloadRequest) => void;
+  downloadQueue: { add(requests: readonly DownloadRequest[]): void };
 }
 
 /**
@@ -75,24 +69,26 @@ export class SingleLink {
   async downloadSound(link: string, albumName: string): Promise<void> {
     const tidyAlbumName = albumName.trim();
     if (tidyAlbumName === "") {
-      throw new PlainFailure("Give the album a name first.");
+      throw new PlainFailure("Enter an album name.");
     }
     const description = await this.getDescription(link);
-    this.dependencies.queueSoundDownloads([
-      createSoundRequest(description, { albumName: tidyAlbumName, ownFileTags: null }),
-    ]);
+    this.queue({
+      kind: "sound",
+      sound: createSoundRequest(description, { albumName: tidyAlbumName, ownFileTags: null }),
+    });
   }
 
   /** Queues a link's item for downloading as an MP3 file of its own, tagged as the user gave the tags. */
   async downloadMp3File(link: string, tags: Mp3FileTags): Promise<void> {
     const tidyTags = { ...tags, title: tags.title.trim() };
     if (tidyTags.title === "") {
-      throw new PlainFailure("Give the file a title first: it is named by it.");
+      throw new PlainFailure("Enter a title. It is also the file name.");
     }
     const description = await this.getDescription(link);
-    this.dependencies.queueSoundDownloads([
-      createSoundRequest(description, { albumName: tidyTags.album, ownFileTags: tidyTags }),
-    ]);
+    this.queue({
+      kind: "sound",
+      sound: createSoundRequest(description, { albumName: tidyTags.album, ownFileTags: tidyTags }),
+    });
   }
 
   /** Queues a link's item for saving as its source has its sound, in the stream with the given id. */
@@ -102,11 +98,14 @@ export class SingleLink {
     if (!audioFormat) {
       throw new PlainFailure("This sound is not one of the item's.");
     }
-    this.dependencies.queueOriginalAudioDownload({
-      episodeKey: createItemKey(description),
-      kindId: description.kindId,
-      episode: description.episode,
-      audioFormat,
+    this.queue({
+      kind: "originalAudio",
+      originalAudio: {
+        episodeKey: createItemKey(description),
+        kindId: description.kindId,
+        episode: description.episode,
+        audioFormat,
+      },
     });
   }
 
@@ -117,17 +116,24 @@ export class SingleLink {
     if (!quality) {
       throw new PlainFailure("This video quality is not one of the video's.");
     }
-    this.dependencies.queueVideoDownload({
-      episodeKey: createItemKey(description),
-      kindId: description.kindId,
-      episode: description.episode,
-      quality,
+    this.queue({
+      kind: "video",
+      video: {
+        episodeKey: createItemKey(description),
+        kindId: description.kindId,
+        episode: description.episode,
+        quality,
+      },
     });
   }
 
   /** Gives up the requests in progress (when the app quits). */
   stop(): void {
     this.stopController.abort();
+  }
+
+  private queue(request: DownloadRequest): void {
+    this.dependencies.downloadQueue.add([request]);
   }
 
   /** Returns what a link's item was described as; one no longer kept is described again. */

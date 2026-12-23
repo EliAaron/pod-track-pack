@@ -25,8 +25,8 @@ export function AddSourcePanel({ existingSources, onAdd }: AddSourcePanelProps) 
     <div className="flex flex-col gap-2">
       <LinkLookupBox
         lookup={lookup}
-        label="The link of a source to add"
-        placeholder="Paste a link: a YouTube channel, a show on Apple Podcasts or Podcast Addict, or a podcast feed"
+        label="Source link"
+        placeholder="Paste a YouTube, Apple Podcasts, Podcast Addict, or podcast feed link"
       />
       {foundPreview && (
         <FoundSourceCard

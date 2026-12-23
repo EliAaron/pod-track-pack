@@ -1,5 +1,6 @@
 import { PlainFailure } from "../failures/plain-failure";
-import { downloadWebFile, fetchWebText } from "../network/web-requests";
+import { downloadWebFile } from "../network/web-file-downloads";
+import { fetchWebText } from "../network/web-requests";
 import { runProgram } from "../processes/run-program";
 import { calculateFileSha256, findPublishedChecksum } from "./file-checksum";
 import {
@@ -24,7 +25,7 @@ const CHECKSUM_LIST_NAME = "SHA2-256SUMS";
 export const ytDlpProgram: HelperProgramDefinition = {
   id: "ytDlp",
   name: "yt-dlp",
-  purpose: "Lists and downloads from YouTube.",
+  purpose: "Lists and downloads from YouTube",
   fileName: "yt-dlp.exe",
   fetchInto: fetchYtDlpInto,
   readVersion: readYtDlpVersion,

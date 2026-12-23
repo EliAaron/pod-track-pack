@@ -46,15 +46,15 @@ export function SourceFilterEditor({
   return (
     <div className="flex animate-in flex-col gap-3 border-t border-white/10 p-3 duration-standard fade-in">
       <TitleTermsRow
-        label="Take titles that have any of"
-        placeholder="every title (words or phrases, with commas between them)"
+        label="Include titles with any of"
+        placeholder="All titles (comma-separated words or phrases)"
         terms={titleFilter.includedTerms}
         place={titleFilter.includedTermsPlace}
         onTermsChange={(includedTerms) => changeTitleFilter({ includedTerms })}
         onPlaceChange={(includedTermsPlace) => changeTitleFilter({ includedTermsPlace })}
       />
       <TitleTermsRow
-        label="Leave out titles that have any of"
+        label="Exclude titles with any of"
         placeholder="none"
         terms={titleFilter.excludedTerms}
         place={titleFilter.excludedTermsPlace}
@@ -62,9 +62,9 @@ export function SourceFilterEditor({
         onPlaceChange={(excludedTermsPlace) => changeTitleFilter({ excludedTermsPlace })}
       />
       <LengthRangeFields
-        label="Length on this source (minutes)"
+        label="Length (minutes)"
         limits={source}
-        note="E.g. a show's full episodes among its short clips. The channel's length applies too."
+        note="Applies in addition to the channel's length filter."
         onChange={onChange}
       />
       <SourceKindOptions source={source} onChange={onChange} />
@@ -75,7 +75,7 @@ export function SourceFilterEditor({
 
 /** Props of `TitleTermsRow`. */
 interface TitleTermsRowProps {
-  /** What the words do, e.g. "Take titles that have any of". */
+  /** What the words do, e.g. "Include titles with any of". */
   label: string;
   placeholder: string;
   terms: readonly string[];

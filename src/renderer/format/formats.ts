@@ -19,6 +19,20 @@ export function formatSize(sizeBytes: number): string {
   return `${kilobytes} KB`;
 }
 
+/** The units sizes are written in, the largest first, each with how its numbers are rounded. */
+const SIZE_UNITS = [
+  { label: "GB", bytes: BYTES_PER_GIGABYTE, decimals: 1 },
+  { label: "MB", bytes: BYTES_PER_MEGABYTE, decimals: 0 },
+  { label: "KB", bytes: BYTES_PER_KILOBYTE, decimals: 0 },
+] as const;
+
+/** Writes how much of a size is done, both in the whole size's unit, e.g. "12 / 72 MB", "0.3 / 1.4 GB". */
+export function formatSizeProgress(doneBytes: number, totalBytes: number): string {
+  const unit = SIZE_UNITS.find(({ bytes }) => totalBytes >= bytes) ?? SIZE_UNITS[2];
+  const doneInUnit = (Math.min(doneBytes, totalBytes) / unit.bytes).toFixed(unit.decimals);
+  return `${doneInUnit} / ${formatSize(totalBytes)}`;
+}
+
 /** Writes a length, e.g. "48:45", "1:07:12". */
 export function formatLength(lengthSeconds: number): string {
   const wholeSeconds = Math.round(lengthSeconds);
@@ -41,29 +55,54 @@ export function formatSpeed(bytesPerSecond: number): string {
 
 const MILLISECONDS_PER_SECOND = 1000;
 
+/** How far past its expected end a piece of work still counts as about to end. */
+const LATE_END_TOLERANCE_MILLISECONDS = 3000;
+
 /**
- * Writes how long a piece of work takes, as of now: how long is left of its whole expected time, e.g.
- * "1:20 left of 3:05", or how long it has gone on, e.g. "0:04 so far", while its end can't be told yet.
+ * Writes how long a piece of work has gone on, as of now, of its whole expected time, e.g.
+ * "Time: 0:12 / 0:20"; "Time: 0:12 / …" while its end can't be told: before the first estimate, and once
+ * it goes on beyond its estimate.
  */
 export function formatWorkTimes(times: WorkTimes, nowMilliseconds: number): string {
-  const elapsedSeconds =
-    Math.max(0, nowMilliseconds - times.startedAtMilliseconds) / MILLISECONDS_PER_SECOND;
-  if (times.expectedEndAtMilliseconds === null) {
-    return `${formatLength(elapsedSeconds)} so far`;
-  }
-  const leftSeconds =
-    Math.max(0, times.expectedEndAtMilliseconds - nowMilliseconds) / MILLISECONDS_PER_SECOND;
-  return `${formatLength(leftSeconds)} left of ${formatLength(elapsedSeconds + leftSeconds)}`;
+  const elapsedMilliseconds = Math.max(0, nowMilliseconds - times.startedAtMilliseconds);
+  const leftMilliseconds = readLeftMilliseconds(times, nowMilliseconds);
+  const totalText =
+    leftMilliseconds === null
+      ? "…"
+      : formatMilliseconds(elapsedMilliseconds + Math.max(0, leftMilliseconds));
+  return `Time: ${formatMilliseconds(elapsedMilliseconds)} / ${totalText}`;
 }
 
-/** Writes how long a piece of work took, e.g. "Took 2:05". */
-export function formatTimeTaken(
+/** Writes how long a piece of work still takes, e.g. "Remaining 0:08"; null while that can't be told. */
+export function formatRemainingTime(times: WorkTimes, nowMilliseconds: number): string | null {
+  const leftMilliseconds = readLeftMilliseconds(times, nowMilliseconds);
+  return leftMilliseconds === null
+    ? null
+    : `Remaining ${formatMilliseconds(Math.max(0, leftMilliseconds))}`;
+}
+
+/**
+ * Returns how long a piece of work still takes (a little below 0 when it is about to end but late); null
+ * while that can't be told.
+ */
+function readLeftMilliseconds(times: WorkTimes, nowMilliseconds: number): number | null {
+  if (times.expectedEndAtMilliseconds === null) {
+    return null;
+  }
+  const leftMilliseconds = times.expectedEndAtMilliseconds - nowMilliseconds;
+  return leftMilliseconds < -LATE_END_TOLERANCE_MILLISECONDS ? null : leftMilliseconds;
+}
+
+function formatMilliseconds(milliseconds: number): string {
+  return formatLength(milliseconds / MILLISECONDS_PER_SECOND);
+}
+
+/** Writes how long a finished piece of work took, e.g. "Completed in 2:05". */
+export function formatCompletedIn(
   startedAtMilliseconds: number,
   endedAtMilliseconds: number,
 ): string {
-  const takenSeconds =
-    Math.max(0, endedAtMilliseconds - startedAtMilliseconds) / MILLISECONDS_PER_SECOND;
-  return `Took ${formatLength(takenSeconds)}`;
+  return `Completed in ${formatMilliseconds(Math.max(0, endedAtMilliseconds - startedAtMilliseconds))}`;
 }
 
 /** Writes a time of day in the local time, e.g. "11:40". */

@@ -1,6 +1,5 @@
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { WaitingFiles } from "@shared/mp3-library/mp3-library";
 import { compareNames } from "./name-order";
 
 /** A finished MP3 file that waits on the computer to be sent to the MP3 library. */
@@ -30,12 +29,9 @@ export async function listWaitingFiles(waitingFolderPath: string): Promise<Waiti
   return filesByAlbum.flat();
 }
 
-/** Returns how many the files are and how much room they take together. */
-export function summarizeWaitingFiles(files: readonly WaitingFile[]): WaitingFiles {
-  return {
-    count: files.length,
-    sizeBytes: files.reduce((sizeBytes, file) => sizeBytes + file.sizeBytes, 0),
-  };
+/** Returns a file's path below the waiting folder, e.g. "Health\\2026-12-19 Sleep.mp3". */
+export function getWaitingFileRelativePath(file: WaitingFile): string {
+  return `${file.albumFolderName}\\${file.name}`;
 }
 
 /** Lists the MP3 files directly in one album folder of the waiting folder, by name. */

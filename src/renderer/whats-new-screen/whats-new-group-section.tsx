@@ -71,7 +71,7 @@ interface GroupChannelNoteProps {
 function GroupChannelNote({ group, channel }: GroupChannelNoteProps) {
   return (
     <>
-      <WithTooltip text="Show this channel's page">
+      <WithTooltip text="Show channel">
         <button
           type="button"
           dir="auto"
@@ -85,7 +85,7 @@ function GroupChannelNote({ group, channel }: GroupChannelNoteProps) {
         {formatCount(group.episodes.length, "new episode")}
         {channel && (
           <>
-            {" - album "}&quot;<bdi>{getChannelTagName(channel)}</bdi>&quot;
+            {" · album "}&quot;<bdi>{getChannelTagName(channel)}</bdi>&quot;
           </>
         )}
       </span>

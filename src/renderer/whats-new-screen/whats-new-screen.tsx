@@ -44,7 +44,7 @@ export function WhatsNewScreen() {
 function LastCheckNote({ status }: { status: WhatsNewStatus }) {
   const now = useNow(LAST_CHECK_RENEWAL_MILLISECONDS);
   if (status.isChecking) {
-    return <span className="animate-pulse">Checking the sources</span>;
+    return <span className="animate-pulse">Checking sources</span>;
   }
   return status.lastCheckedAt === null
     ? "Not checked yet"
@@ -61,8 +61,7 @@ function WhatsNewContent({ status }: { status: WhatsNewStatus }) {
   if (!hasChannels) {
     return (
       <EmptyNote icon={Podcast} title="No channels yet">
-        A channel is your own named group of sources, e.g. News or Health. Add one, and its new
-        episodes show here.
+        Add a channel, a named group of sources, to see its new episodes here.
         <Button variant="secondary" size="sm" onClick={() => showMainWindowScreen("channels")}>
           Go to Channels
         </Button>
@@ -72,9 +71,7 @@ function WhatsNewContent({ status }: { status: WhatsNewStatus }) {
   if (status.groups.length === 0) {
     return (
       <EmptyNote icon={Sparkles} title="Nothing new">
-        {status.isChecking
-          ? "The sources are being asked."
-          : "No new episodes on your channels. Earlier ones are on each channel's page."}
+        {status.isChecking ? "Checking sources…" : "Earlier episodes are on each channel's page."}
       </EmptyNote>
     );
   }

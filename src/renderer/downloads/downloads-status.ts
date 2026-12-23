@@ -3,8 +3,8 @@ import {
   type Download,
   type DownloadBatchProgress,
   type DownloadForm,
+  type DownloadState,
   type DownloadsStatus,
-  type DownloadTraffic,
 } from "@shared/downloads/download";
 import type { EpisodeRef } from "@shared/episodes/channel-episode";
 import { subscribeToDownloadsStatus } from "@/platform/downloads";
@@ -13,10 +13,9 @@ import { createFollowedStatus } from "@/state/followed-status";
 const downloadsStatus = createFollowedStatus<DownloadsStatus>(subscribeToDownloadsStatus, {
   downloads: [],
   batch: null,
-  traffic: { bytesPerSecond: 0, lastMinuteBytesBySecond: [] },
 });
 
-/** Returns every download of this run of the app, in the order they were asked for. */
+/** Returns every download on the list, in the order they were asked for. */
 export function useDownloads(): Download[] {
   return downloadsStatus.useStatus((status) => status.downloads);
 }
@@ -27,11 +26,6 @@ export function useDownloads(): Download[] {
  */
 export function useDownloadBatch(): DownloadBatchProgress | null {
   return downloadsStatus.useStatus((status) => status.batch);
-}
-
-/** Returns how much all the downloads fetch: now, and in each second of the last minute. */
-export function useDownloadTraffic(): DownloadTraffic {
-  return downloadsStatus.useStatus((status) => status.traffic);
 }
 
 /** Which downloads are meant: what they make, of which episode, asked from which channel. */
@@ -73,6 +67,8 @@ export function useEpisodeSoundDownload(episodeRef: EpisodeRef): Download | unde
 export interface DownloadsSummary {
   /** How many are waiting or running. */
   activeCount: number;
+  /** How many the user paused. */
+  pausedCount: number;
   /** How many wait to be tried again by themselves (see `DownloadState`). */
   heldCount: number;
   failedCount: number;
@@ -80,9 +76,12 @@ export interface DownloadsSummary {
 
 /** Counts the downloads up by how they stand. */
 export function summarizeDownloads(downloads: readonly Download[]): DownloadsSummary {
+  const countInState = (state: DownloadState) =>
+    downloads.filter((download) => download.state === state).length;
   return {
     activeCount: downloads.filter(isDownloadActive).length,
-    heldCount: downloads.filter((download) => download.state === "held").length,
-    failedCount: downloads.filter((download) => download.state === "failed").length,
+    pausedCount: countInState("paused"),
+    heldCount: countInState("held"),
+    failedCount: countInState("failed"),
   };
 }

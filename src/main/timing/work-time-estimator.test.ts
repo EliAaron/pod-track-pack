@@ -117,6 +117,18 @@ describe("WorkTimeEstimator", () => {
     );
   });
 
+  it("counts earlier work in the time, not in the speed", () => {
+    // Carries on at 60 seconds from 50%, which took 40 seconds before
+    const estimator = new WorkTimeEstimator(60 * SECOND, 40 * SECOND);
+    for (let atSeconds = 60; atSeconds <= 65; atSeconds++) {
+      estimator.noteProgress(0.5 + (atSeconds - 60) * 0.05, atSeconds * SECOND);
+    }
+    const { startedAtMilliseconds, expectedEndAtMilliseconds } = estimator.readTimes(65 * SECOND);
+    expect(startedAtMilliseconds).toBe(20 * SECOND);
+    // 75% done, 5% a second: 5 seconds more
+    expect(expectedEndAtMilliseconds).toBeCloseTo(70 * SECOND, -2);
+  });
+
   it("ends when the work is done", () => {
     const estimator = new WorkTimeEstimator(0);
     noteSteadily(estimator, 0.1, 5);

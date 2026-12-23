@@ -14,8 +14,12 @@ export const mp3LibraryApi: Mp3LibraryApi = {
   subscribeToStatus: (listener) => mp3LibraryStatusChannel.subscribe(listener),
   chooseFolder: () =>
     ipcRenderer.invoke(MP3_LIBRARY_CHANNELS.chooseFolder) as Promise<Outcome<void>>,
-  sendWaitingFiles: () =>
-    ipcRenderer.invoke(MP3_LIBRARY_CHANNELS.sendWaitingFiles) as Promise<void>,
+  sendWaitingFiles: (relativePaths) =>
+    ipcRenderer.invoke(MP3_LIBRARY_CHANNELS.sendWaitingFiles, relativePaths) as Promise<void>,
+  deleteWaitingFiles: (relativePaths) =>
+    ipcRenderer.invoke(MP3_LIBRARY_CHANNELS.deleteWaitingFiles, relativePaths) as Promise<
+      Outcome<void>
+    >,
   listAlbums: () =>
     ipcRenderer.invoke(MP3_LIBRARY_CHANNELS.listAlbums) as Promise<Mp3LibraryAlbum[]>,
   deleteFiles: (relativePaths) =>

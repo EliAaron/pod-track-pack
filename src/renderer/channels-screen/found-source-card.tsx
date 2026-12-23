@@ -32,17 +32,17 @@ export function FoundSourceCard({ preview, isOnChannelAlready, onAdd }: FoundSou
             {source.name}
           </span>
           <span className="text-xs text-muted-foreground">
-            {SOURCE_KINDS[source.kindId].label}, {formatCount(episodes.length, "episode")} listed
-            {linkedEpisodeId !== null && ". The link was of one episode; this is where it belongs"}
+            {SOURCE_KINDS[source.kindId].label} · {formatCount(episodes.length, "episode")}
+            {linkedEpisodeId !== null && " · the show of the linked episode"}
           </span>
         </span>
         <Button size="sm" disabled={isOnChannelAlready} onClick={onAdd}>
           <Plus />
-          Add this source
+          Add source
         </Button>
       </div>
       {isOnChannelAlready && (
-        <p className="text-xs text-amber-300">The channel has this source already.</p>
+        <p className="text-xs text-amber-300">Already added to this channel.</p>
       )}
       <ul className="flex flex-col gap-0.5 text-xs">
         {episodes.slice(0, SHOWN_EPISODE_COUNT).map((episode) => (

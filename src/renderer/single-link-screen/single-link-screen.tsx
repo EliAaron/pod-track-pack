@@ -14,14 +14,14 @@ export function SingleLinkScreen() {
   return (
     <ScreenPage
       title="Single link"
-      subtitle="One episode or video, without adding its show to a channel"
+      subtitle="Download one episode or video without adding a channel"
       contentClassName="gap-4 overflow-y-auto pr-1"
     >
       <div className="max-w-2xl">
         <LinkLookupBox
           lookup={lookup}
-          label="The link of one episode or video"
-          placeholder="Paste the link of one YouTube video, or of one episode on Apple Podcasts or Podcast Addict"
+          label="Episode or video link"
+          placeholder="Paste a YouTube video, Apple Podcasts episode, or Podcast Addict episode link"
         />
       </div>
       {lookup.state.step === "found" && (

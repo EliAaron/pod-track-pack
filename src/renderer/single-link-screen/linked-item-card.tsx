@@ -23,7 +23,7 @@ const SAVED_MEDIUM_OPTIONS: readonly SettingOption<SavedMedium>[] = [
 ];
 
 const AUDIO_WAY_OPTIONS: readonly SettingOption<AudioWay>[] = [
-  { value: "mp3Library", label: "For the MP3 library", icon: Library },
+  { value: "mp3Library", label: "For MP3 library", icon: Library },
   { value: "mp3File", label: "MP3 file", icon: FileMusic },
   { value: "originalAudio", label: "Original audio", icon: AudioLines },
 ];
@@ -63,7 +63,7 @@ export function LinkedItemCard({ item }: LinkedItemCardProps) {
         )}
         {!isVideoSaved && (
           <SegmentedChoice
-            label="How the audio is saved"
+            label="Audio format"
             value={shownAudioWay}
             options={audioWayOptions}
             onChange={setAudioWay}

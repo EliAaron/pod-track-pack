@@ -98,7 +98,7 @@ describe("the arguments of fetching", () => {
 
     expect(valueOf(fetchArguments, "--format")).toBe("bestaudio/best");
     expect(valueOf(fetchArguments, "--paths")).toBe(TARGET_FOLDER);
-    expect(valueOf(fetchArguments, "--output")).toBe("fetched.%(ext)s");
+    expect(valueOf(fetchArguments, "--output")).toBe("fetched-%(format_id)s.%(ext)s");
     expect(valueOf(fetchArguments, "--match-filters")).toBe("!is_live");
     expect(fetchArguments).toContain("--no-playlist");
     expect(fetchArguments).not.toContain("--ffmpeg-location");

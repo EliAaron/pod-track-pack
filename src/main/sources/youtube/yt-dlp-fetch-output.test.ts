@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DownloadProgress } from "../../network/web-requests";
+import type { DownloadProgress } from "../../network/web-file-downloads";
 import type { ArrivingSound } from "../source-kind";
 import { FetchOutputReader, type JoiningFiles } from "./yt-dlp-fetch-output";
 
@@ -79,6 +79,24 @@ describe("FetchOutputReader", () => {
       progressOf(1024, 433081),
       progressOf(433081, 433081),
       progressOf(434105, null),
+    ]);
+  });
+
+  it("counts a file that was there in full already, of which only the total is told", () => {
+    const reader = new FetchOutputReader();
+
+    const progress = readLines(reader, [
+      "[size]742369",
+      "[fetching]NA|433081|NA",
+      "[fetching]100000|309288|NA",
+      "[fetching]309288|309288|NA",
+    ]);
+
+    expect(progress).toEqual([
+      null,
+      progressOf(433081, 742369),
+      progressOf(533081, 742369),
+      progressOf(742369, 742369),
     ]);
   });
 

@@ -30,8 +30,7 @@ export class AppFolders {
     const folderPath = audioFolderPath || this.getDefaultPaths().audioFolderPath;
     if (isFolderOrBelow(this.getWaitingFolderPath(), folderPath)) {
       throw new PlainFailure(
-        "The audio files' folder is inside the folder whose files wait for the MP3 library. Choose " +
-          "another one in Settings.",
+        "The audio folder is inside the Files to send folder. Choose another one in Settings.",
       );
     }
     return folderPath;

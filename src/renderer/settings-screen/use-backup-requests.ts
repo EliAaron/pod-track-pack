@@ -39,18 +39,18 @@ export function useBackupRequests(): BackupRequests {
       })
       .catch((error: unknown) => {
         console.error("The backup request failed.", error);
-        setNote({ text: "The backup couldn't be done.", isFailure: true });
+        setNote({ text: "Backup failed.", isFailure: true });
       });
   };
 
   return {
     note,
     save: () => run(saveBackup, (saved) => `Saved ${describeContent(saved)} to ${saved.filePath}.`),
-    restore: () => run(restoreBackup, (restored) => `Brought back ${describeContent(restored)}.`),
+    restore: () => run(restoreBackup, (restored) => `Restored ${describeContent(restored)}.`),
   };
 }
 
 /** Writes what a backup holds, e.g. "8 channels and 240 remembered episodes". */
 function describeContent({ channelCount, rememberedEpisodeCount }: BackupSummary): string {
-  return `${formatCount(channelCount, "channel")} and ${formatCount(rememberedEpisodeCount, "remembered episode")}`;
+  return `${formatCount(channelCount, "channel")} and ${formatCount(rememberedEpisodeCount, "history entry", "history entries")}`;
 }
