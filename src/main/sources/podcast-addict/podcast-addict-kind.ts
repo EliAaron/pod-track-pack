@@ -17,7 +17,8 @@ import { readPodcastAddictFeedUrl, readPodcastAddictPageEpisode } from "./podcas
 /**
  * Podcast Addict as a way to a show's feed: the show's page names the feed's address. An episode's link
  * carries the address of the episode's sound file and its show's number, so it leads to the same page and
- * tells the episode by its sound file. An episode's own page names both.
+ * tells the episode by its sound file. An episode's own page names both. The same kind of link, made from
+ * an episode's sound file and its show's number, is the page of any episode of a show.
  */
 const podcastAddictFeedFinder: ShowFeedFinder = {
   recognize(link) {
@@ -47,6 +48,17 @@ const podcastAddictFeedFinder: ShowFeedFinder = {
       linkedEpisode:
         episodeMediaUrl === null ? null : { guid: null, mediaUrl: episodeMediaUrl, title: null },
     };
+  },
+
+  findEpisodePages({ showLink, episodes }) {
+    const showId = readPodcastAddictLink(showLink)?.showId;
+    const pageUrlsById = new Map<string, string>();
+    for (const { id, mediaUrl } of episodes) {
+      if (showId !== undefined && mediaUrl !== null) {
+        pageUrlsById.set(id, createPodcastAddictEpisodeLink(showId, mediaUrl).link);
+      }
+    }
+    return Promise.resolve(pageUrlsById);
   },
 };
 

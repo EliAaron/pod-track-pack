@@ -69,8 +69,9 @@ function ActionFileLine({ action }: { action: Mp3LibraryAction }) {
           <span aria-hidden className="shrink-0">
             ·
           </span>
-          <span className="min-w-0 truncate">
-            <bdi>{action.currentFileName}</bdi>
+          {/* Left to right also with a Hebrew title in it, as the lists show a file's name */}
+          <span dir="ltr" className="min-w-0 truncate">
+            {action.currentFileName}
           </span>
         </>
       )}

@@ -6,6 +6,7 @@ import { ProgressBar } from "@/components/progress-bar";
 import { WithTooltip } from "@/components/with-tooltip";
 import { WorkTimesNote } from "@/components/work-times-note";
 import { formatCompletedIn, formatTimeOfDay } from "@/format/formats";
+import { describeDownloadHold } from "./download-hold";
 
 /**
  * How much a note shows: a compact one fits a list's column (a small bar, the percent, and the time
@@ -218,12 +219,9 @@ function FinishedNote({
 
 /** A held download: a clock and "On hold", why and when it is tried again on hover. */
 function HeldNote({ download }: { download: Download }) {
-  const { failureReason, retryAtMilliseconds } = download;
-  const retryLine =
-    retryAtMilliseconds === null ? null : `Next try at ${formatTimeOfDay(retryAtMilliseconds)}.`;
-  const tooltipText = [failureReason, retryLine].filter((line) => line !== null).join("\n");
+  const { retryAtMilliseconds } = download;
   return (
-    <WithTooltip text={tooltipText === "" ? undefined : tooltipText}>
+    <WithTooltip text={describeDownloadHold(download)}>
       <span className="flex items-center gap-1.5 whitespace-nowrap text-amber-200">
         <Clock className="size-3.5" />
         {retryAtMilliseconds === null

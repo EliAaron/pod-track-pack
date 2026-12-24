@@ -12,6 +12,7 @@ const createDownload = (
   episodeKey: id,
   channelId: null,
   title: id,
+  pageUrl: null,
   albumName: "Album",
   qualityLabel: null,
   state,

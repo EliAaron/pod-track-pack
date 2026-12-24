@@ -25,7 +25,10 @@ export interface DownloadTaskContext {
 export interface DownloadTask {
   form: DownloadForm;
   /** What the pages show of the download. */
-  subject: Pick<Download, "episodeKey" | "channelId" | "title" | "albumName" | "qualityLabel">;
+  subject: Pick<
+    Download,
+    "episodeKey" | "channelId" | "title" | "pageUrl" | "albumName" | "qualityLabel"
+  >;
   /**
    * Does the download and returns the finished file's path. Fails with a `PlainFailure` whose reason the
    * user can read, or with `StoppedOnRequest` when the signal stopped it.

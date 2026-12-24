@@ -1,6 +1,6 @@
 import type { Mp3LibraryAlbum, Mp3LibraryFile } from "@shared/mp3-library/mp3-library";
 import type { Mp3LibraryOrganizingSettings } from "@shared/mp3-library/mp3-library-settings";
-import { compareNames } from "./name-order";
+import { compareAlbumNames, compareNames } from "@shared/mp3-library/name-order";
 import { planFileChanges } from "./organizing-plan";
 import { splitRelativePath } from "./mp3-library-paths";
 
@@ -13,6 +13,8 @@ export interface FoundSoundFile {
   albumTag: string | null;
   /** The title its tags give; null when they give none (or can't be read). */
   titleTag: string | null;
+  /** The link of the page it came from, where its tags hold one; null otherwise. */
+  pageUrl: string | null;
 }
 
 /**
@@ -28,6 +30,7 @@ export function describeMp3LibraryFile(
     name: splitRelativePath(file.relativePath).at(-1) ?? file.relativePath,
     albumTag: file.albumTag,
     titleTag: file.titleTag,
+    pageUrl: file.pageUrl,
     plannedChanges: planFileChanges(file, organizingSettings),
     sizeBytes: file.sizeBytes,
   };
@@ -63,13 +66,5 @@ export function groupFilesByAlbum(files: readonly Mp3LibraryFile[]): Mp3LibraryA
   for (const album of albums) {
     album.files.sort((first, second) => compareNames(first.name, second.name));
   }
-  return albums.sort(compareAlbums);
-}
-
-/** Orders albums by name, with the files in no album last. */
-function compareAlbums(first: Mp3LibraryAlbum, second: Mp3LibraryAlbum): number {
-  if ((first.name === "") !== (second.name === "")) {
-    return first.name === "" ? 1 : -1;
-  }
-  return compareNames(first.name, second.name);
+  return albums.sort((first, second) => compareAlbumNames(first.name, second.name));
 }

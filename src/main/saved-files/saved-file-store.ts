@@ -6,6 +6,7 @@ import { JsonListFile } from "../storage/json-list-file";
 const savedFileSchema: z.ZodType<SavedFile, unknown> = z.object({
   id: z.string().min(1),
   title: z.string(),
+  pageUrl: z.string().nullable().catch(null),
   form: z.enum(SAVED_FILE_FORMS),
   formatLabel: z.string().catch(""),
   filePath: z.string().min(1),

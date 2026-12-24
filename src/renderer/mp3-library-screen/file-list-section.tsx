@@ -1,133 +1,118 @@
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { cn } from "cn";
-import { LIST_ENTRY_ID_ATTRIBUTE } from "@/components/glide-into-place";
-import { TickAllCheckbox } from "@/components/tick-all-checkbox";
-import { formatCount, formatSize } from "@/format/formats";
-import { sumSizes } from "@/format/sum-sizes";
-import type { OptionIcon } from "@/settings/setting-options";
-import { toAlbumKey } from "./album-key";
-import type { ListedFiles } from "./listed-files";
-import { Mp3LibraryAlbumRows } from "./mp3-library-album-rows";
-import {
-  areAllFilesLeaving,
-  getSectionEntryId,
-  type FileSectionId,
-} from "./mp3-library-list-entries";
-import { useAlbumChannels } from "./use-album-channels";
-import type { CollapsedAlbums } from "./use-collapsed-albums";
+import { MOTION_MILLISECONDS } from "@shared/motion/motion";
+import { ContentHeightSlot } from "@/components/content-height-slot";
+import { SelectionBar } from "@/components/selection-bar";
+import { useHeldOn } from "@/hooks/use-held-on";
+import { useNaturalHeightWatch } from "@/hooks/use-natural-height-watch";
+import { areAllFilesLeaving, type FileSectionId } from "./mp3-library-list-entries";
+import { SectionHeading, type SectionHeadingProps } from "./section-heading";
+import { SectionRows } from "./section-rows";
+
+/**
+ * How tall a list is: it takes the room the screen's other parts leave ("rest"), or it is as tall as its
+ * rows need ("content"), at most a share of the room where another list shows below it ("contentShare").
+ */
+type SectionHeight = "rest" | "content" | "contentShare";
+
+/**
+ * The largest height of a list that is as tall as its rows need while another list shows below it, as a
+ * share of the room.
+ */
+const CONTENT_HEIGHT_SHARE = 0.4;
 
 /** Props of `FileListSection`. */
-interface FileListSectionProps {
+interface FileListSectionProps extends Omit<SectionHeadingProps, "isToSend"> {
   sectionId: FileSectionId;
-  /** The section's name, e.g. "To send". */
-  title: string;
-  icon: OptionIcon;
-  files: ListedFiles;
-  collapsedAlbums: CollapsedAlbums;
+  /** The buttons that act on the ticked files, in a bar under the heading while files are ticked. */
+  selectionActions: ReactNode;
+  height: SectionHeight;
   /** How many of the files to send will join each album, by `toAlbumKey`; none when not given. */
-  arrivingCounts?: ReadonlyMap<string, number>;
-  /** A line after the section's name, e.g. a warning. */
-  note?: ReactNode;
-  /** The section's buttons, at its heading's right. */
-  actions: ReactNode;
+  toSendCounts?: ReadonlyMap<string, number>;
 }
 
 /**
- * A section of the MP3 library screen's list: its heading (its name, how many files, what they take, a tick
- * box for all of them, and its buttons), which stays in view while its files scroll by, and its albums. The
- * files to send have a blue edge.
+ * One of the MP3 library screen's lists in a box of its own: its heading (see `SectionHeading`), a bar for
+ * its ticked files while there are any (see `SelectionBar`), and under them its rows, which scroll (see
+ * `SectionRows`). A list as tall as its rows need opens, shrinks as rows
+ * leave, and closes with its last row, all smoothly; the files to send have a blue edge.
  */
-export function FileListSection({
-  sectionId,
-  title,
-  icon,
-  files,
-  collapsedAlbums,
-  arrivingCounts,
-  note,
-  actions,
-}: FileListSectionProps) {
-  const { albums, leavingPaths, ticks } = files;
-  const findAlbumChannel = useAlbumChannels();
-  const isLeaving = areAllFilesLeaving(albums, leavingPaths);
+export function FileListSection({ height, ...box }: FileListSectionProps) {
+  const [naturalHeightPixels, setNaturalHeightPixels] = useState<number | null>(null);
+  const { albums, leavingKeys } = box.files;
+  // Rows that left are followed by the others gliding into place: the height goes along at their pace
+  const isFollowingGlide = useHeldOn(leavingKeys.size > 0, MOTION_MILLISECONDS.automatic);
+  if (height === "rest") {
+    return <SectionBox {...box} />;
+  }
+  const hasFiles = albums.length > 0;
   return (
-    <section
-      aria-label={title}
-      className={cn(
-        "border-l-2 transition-opacity duration-standard",
-        sectionId === "toSend" ? "border-sky-400/70" : "border-transparent",
-        isLeaving && "opacity-0",
-      )}
+    <ContentHeightSlot
+      contentHeightPixels={hasFiles ? naturalHeightPixels : 0}
+      maxHeightShare={height === "contentShare" ? CONTENT_HEIGHT_SHARE : undefined}
+      isFollowingGlide={isFollowingGlide}
     >
-      <SectionHeading
-        sectionId={sectionId}
-        title={title}
-        icon={icon}
-        files={files}
-        note={note}
-        actions={actions}
-      />
-      {albums.map((album) => (
-        <Mp3LibraryAlbumRows
-          key={album.name}
-          sectionId={sectionId}
-          album={album}
-          tickedPaths={ticks.tickedPaths}
-          leavingPaths={leavingPaths}
-          onFilesTicked={ticks.setFilesTicked}
-          channel={findAlbumChannel(album.name)}
-          arrivingCount={arrivingCounts?.get(toAlbumKey(album.name)) ?? 0}
-          isCollapsed={collapsedAlbums.collapsedNames.has(album.name)}
-          onCollapsedToggle={() => collapsedAlbums.toggleAlbum(album.name)}
-        />
-      ))}
-    </section>
+      {hasFiles && <SectionBox {...box} onNaturalHeightChange={setNaturalHeightPixels} />}
+    </ContentHeightSlot>
   );
 }
 
-/** A section's heading, which stays at the list's top while the section's files scroll by under it. */
-function SectionHeading({
+/** Props of `SectionBox`. */
+interface SectionBoxProps extends Omit<FileListSectionProps, "height"> {
+  /** Called with how tall the box is when nothing limits it, in pixels, now and whenever that changes. */
+  onNaturalHeightChange?: (heightPixels: number) => void;
+}
+
+/**
+ * A list's box: its heading, the bar for its ticked files, and its scrolling rows. It fades in, and out
+ * while its last files leave.
+ */
+function SectionBox({
   sectionId,
-  title,
-  icon,
-  files: { albums, ticks },
-  note,
-  actions,
-}: Omit<FileListSectionProps, "collapsedAlbums" | "arrivingCounts">) {
-  const sectionFiles = albums.flatMap((album) => album.files);
+  files,
+  toSendCounts,
+  selectionActions,
+  onNaturalHeightChange,
+  ...heading
+}: SectionBoxProps) {
+  const boxRef = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLDivElement>(null);
+  const rowsRef = useRef<HTMLDivElement>(null);
+  useNaturalHeightWatch(
+    { boxRef, fixedPartRef: headingRef, scrolledContentRef: rowsRef },
+    onNaturalHeightChange,
+  );
+  const { albums, leavingKeys, sending } = files;
   const isToSend = sectionId === "toSend";
-  const Icon = icon;
+  const isLeaving = areAllFilesLeaving(albums, leavingKeys);
+  // After a sending's last file the box stays for the glow of the file's row, as the row itself does
+  const isLeavingSent = isToSend && [...leavingKeys].every((key) => sending.sentKeys.has(key));
   return (
-    <div
-      {...{ [LIST_ENTRY_ID_ATTRIBUTE]: getSectionEntryId(sectionId) }}
-      className="sticky top-0 z-10 bg-background"
+    <section
+      ref={boxRef}
+      aria-label={heading.title}
+      className={cn(
+        "flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-white/10 transition-opacity duration-standard",
+        isToSend && "border-l-2 border-l-sky-400/70",
+        !isLeaving && "animate-in fade-in",
+        isLeaving && (isLeavingSent ? "animate-row-sent-leave" : "opacity-0"),
+      )}
     >
-      <div
-        className={cn(
-          "flex min-h-11 items-center gap-3 border-b border-white/10 py-1.5 pr-2 pl-2.5",
-          isToSend ? "bg-sky-300/10" : "bg-white/5",
-        )}
-      >
-        <TickAllCheckbox
-          label={`All files: ${title}`}
-          showsLabel={false}
-          tickedCount={ticks.tickedFiles.length}
-          totalCount={sectionFiles.length}
-          onChange={(isTicked) =>
-            ticks.setFilesTicked(
-              sectionFiles.map((file) => file.relativePath),
-              isTicked,
-            )
-          }
-        />
-        <Icon className={cn("size-4", isToSend ? "text-sky-300" : "text-muted-foreground")} />
-        <h2 className="font-medium whitespace-nowrap">{title}</h2>
-        <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-          {formatCount(sectionFiles.length, "file")} · {formatSize(sumSizes(sectionFiles))}
-        </span>
-        <span className="min-w-0 flex-1 truncate">{note}</span>
-        <span className="flex shrink-0 items-center gap-2">{actions}</span>
+      <div ref={headingRef} className="shrink-0">
+        <SectionHeading files={files} isToSend={isToSend} {...heading} />
+        <SelectionBar
+          selectedCount={files.ticks.tickedFiles.length}
+          onClear={files.ticks.clearTicks}
+        >
+          {selectionActions}
+        </SelectionBar>
       </div>
-    </div>
+      <SectionRows
+        sectionId={sectionId}
+        files={files}
+        toSendCounts={toSendCounts}
+        rowsRef={rowsRef}
+      />
+    </section>
   );
 }

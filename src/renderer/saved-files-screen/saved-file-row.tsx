@@ -3,6 +3,7 @@ import { FolderOpen, Play, Trash2, X } from "lucide-react";
 import { cn } from "cn";
 import type { SavedFile } from "@shared/saved-files/saved-files-ipc";
 import { LIST_ENTRY_ID_ATTRIBUTE } from "@/components/glide-into-place";
+import { PageLinkButtons } from "@/components/page-link-buttons";
 import { IconButton } from "@/components/icon-button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { WithTooltip } from "@/components/with-tooltip";
@@ -16,7 +17,7 @@ import type { SavedFileActions } from "./use-saved-file-actions";
  * the buttons; in a wider window the format too, after the title.
  */
 export const SAVED_FILE_COLUMNS_CLASS_NAME =
-  "grid grid-cols-[auto_minmax(0,1fr)_4.5rem_5.5rem_8.5rem] items-center gap-x-3 px-3 @2xl:grid-cols-[auto_minmax(0,1fr)_11rem_4.5rem_5.5rem_8.5rem]";
+  "grid grid-cols-[auto_minmax(0,1fr)_4.5rem_5.5rem_12.5rem] items-center gap-x-3 px-3 @2xl:grid-cols-[auto_minmax(0,1fr)_11rem_4.5rem_5.5rem_12.5rem]";
 
 /** Props of `SavedFileRow`. */
 interface SavedFileRowProps {
@@ -30,7 +31,8 @@ interface SavedFileRowProps {
 
 /**
  * One saved file: its tick box, what it is and its title, format, size, the day it was saved, and its
- * buttons: Play, Show in folder, Remove from list, and Delete. A click anywhere else on the row ticks it.
+ * buttons: Open in browser and Copy link (of the page it came from), Play, Show in folder, Remove from
+ * list, and Delete. A click anywhere else on the row ticks it.
  */
 function SavedFileRow({ file, isTicked, isLeaving, onToggleTicked, actions }: SavedFileRowProps) {
   const Icon = OWN_FILE_ICONS[file.form];
@@ -78,6 +80,7 @@ export const MemoizedSavedFileRow = memo(SavedFileRow);
 function SavedFileButtons({ file, actions }: Pick<SavedFileRowProps, "file" | "actions">) {
   return (
     <span className="flex items-center justify-end">
+      <PageLinkButtons url={file.pageUrl} />
       <IconButton label="Play" onClick={() => actions.play(file.id)}>
         <Play />
       </IconButton>

@@ -1,14 +1,15 @@
 import { FolderOpen, RotateCcw } from "lucide-react";
 import { isDownloadUnfinished, type Download } from "@shared/downloads/download";
+import { isolateDirection } from "@shared/text/text-direction";
 import { IconButton } from "@/components/icon-button";
 import { DownloadControlButtons } from "@/downloads/download-control-buttons";
 import { DownloadStateNote } from "@/downloads/download-state-note";
 import { OWN_FILE_ICONS } from "@/downloads/own-file-icons";
 import { runDownloadRequest } from "@/downloads/run-download-request";
+import { PageLinkButtons } from "@/components/page-link-buttons";
 import { EpisodeTitle } from "@/episodes/episode-cells";
 import { formatSize, formatSizeProgress, formatSpeed } from "@/format/formats";
 import { retryDownload } from "@/platform/downloads";
-import { isolateDirection } from "@/format/text-direction";
 import { showFileInFolder } from "@/platform/folders";
 
 /** Props of the row and its parts. */
@@ -18,12 +19,12 @@ interface DownloadRowProps {
 
 /**
  * One download: its title and album, how far it is with its time, its size and speed, and its buttons
- * (Pause or Continue, and Cancel, until it ends; Retry once it failed or was cancelled; Show in
- * folder once finished). A failed or held one shows why.
+ * (Open in browser and Copy link; Pause or Continue, and Cancel, until it ends; Retry once it failed or was
+ * cancelled; Show in folder once finished). A failed or held one shows why.
  */
 export function DownloadRow({ download }: DownloadRowProps) {
   return (
-    <li className="grid animate-in grid-cols-[minmax(0,1fr)_13rem_7rem_4.25rem] items-center gap-x-4 border-t border-white/5 px-3 py-2 text-sm duration-standard fade-in first:border-t-0">
+    <li className="grid animate-in grid-cols-[minmax(0,1fr)_13rem_7rem_8.25rem] items-center gap-x-4 border-t border-white/5 px-3 py-2 text-sm duration-standard fade-in first:border-t-0">
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="flex min-w-0 items-center gap-2">
           <DownloadFormIcon download={download} />
@@ -106,6 +107,7 @@ function describeSize(download: Download): string {
 function DownloadRowButtons({ download }: DownloadRowProps) {
   return (
     <span className="flex justify-end">
+      <PageLinkButtons url={download.pageUrl} />
       {isDownloadUnfinished(download) ? (
         <DownloadControlButtons download={download} />
       ) : (

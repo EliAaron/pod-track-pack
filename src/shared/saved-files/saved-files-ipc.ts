@@ -16,6 +16,8 @@ export type SavedFileForm = (typeof SAVED_FILE_FORMS)[number];
 export interface SavedFile {
   id: string;
   title: string;
+  /** The page it was downloaded from; null where that isn't known. */
+  pageUrl: string | null;
   form: SavedFileForm;
   /** Its format, or a video's quality, e.g. "MP3", "Opus, 135 kbps", "720p". */
   formatLabel: string;

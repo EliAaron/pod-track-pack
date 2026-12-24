@@ -1,6 +1,8 @@
 import type { AppInfoApi } from "@shared/app-info/app-info-ipc";
 import type { BackupApi } from "@shared/backup/backup-ipc";
+import type { BrowserApi } from "@shared/browser/browser-ipc";
 import type { ChannelsApi } from "@shared/channels/channels-ipc";
+import type { ClipboardApi } from "@shared/clipboard/clipboard-ipc";
 import type { DownloadsApi } from "@shared/downloads/downloads-ipc";
 import type { EpisodesApi } from "@shared/episodes/episodes-ipc";
 import type { FoldersApi } from "@shared/folders/folders-ipc";
@@ -21,7 +23,9 @@ export const PRELOAD_API_GLOBAL_NAME = "api";
 export interface PreloadApi {
   appInfo: AppInfoApi;
   backup: BackupApi;
+  browser: BrowserApi;
   channels: ChannelsApi;
+  clipboard: ClipboardApi;
   downloads: DownloadsApi;
   episodes: EpisodesApi;
   folders: FoldersApi;

@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 
 /** Which albums of the MP3 library's list are collapsed (their files hidden), with a way to change it. */
-export interface CollapsedAlbums {
+interface CollapsedAlbums {
   /** The names of the collapsed albums. */
   collapsedNames: ReadonlySet<string>;
   /** Collapses an open album, or opens a collapsed one. */

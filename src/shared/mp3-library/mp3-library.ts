@@ -1,4 +1,9 @@
 import type { WorkTimes } from "@shared/timing/work-times";
+import {
+  createSendWhenReadyMarks,
+  type DownloadedFile,
+  type SendWhenReadyMarks,
+} from "./send-when-ready";
 
 /** The finished MP3 files that wait on the computer to be sent to the MP3 library. */
 export interface WaitingFiles {
@@ -8,13 +13,37 @@ export interface WaitingFiles {
   albums: Mp3LibraryAlbum[];
 }
 
+/** The file a sending copies now. */
+export interface CopyingFile {
+  /** Its path below the waiting folder; its copy gets the same path below the MP3 library's folder. */
+  relativePath: string;
+  sizeBytes: number;
+  /** How much of it is copied so far. */
+  copiedBytes: number;
+}
+
+/** A file a sending has copied into the MP3 library. */
+export interface SentFile {
+  /** Its path below the MP3 library's folder. */
+  relativePath: string;
+  /** Its file name. */
+  name: string;
+  /** The album it counts in (see `Mp3LibraryAlbum`). */
+  albumName: string;
+  sizeBytes: number;
+  /** The `contentRevision` from which a reading of the MP3 library's folder has the file. */
+  sentAtRevision: number;
+}
+
 /** How far a sending to the MP3 library is. */
 export interface SendingProgress {
   /** How many files have been copied so far. */
   sentCount: number;
   totalCount: number;
-  /** The file being copied now. */
+  /** The name of the file being copied now; of the last one once all are copied. */
   currentFileName: string;
+  /** The file being copied now, with how far its copy is; null once all are copied. */
+  currentFile: CopyingFile | null;
   /** How much has been copied so far, of the file being copied too. */
   sentBytes: number;
   /** How much the sending copies in all. */
@@ -67,10 +96,22 @@ export interface Mp3LibraryStatus {
   /** The MP3 library's whole size; null while it isn't connected. */
   totalBytes: number | null;
   waitingFiles: WaitingFiles;
+  /** Which of the files to send are sent by themselves once they are ready. */
+  sendWhenReady: SendWhenReadyMarks;
+  /**
+   * The downloads of this run of the app whose finished files took their places among the waiting files,
+   * in the order they did: a download for the MP3 library that isn't listed here is still to come.
+   */
+  downloadedFiles: DownloadedFile[];
   /** The sending in progress; null while none runs. */
   sending: SendingProgress | null;
   /** Why the last sending didn't send everything, in plain words; null when it did (or none ran yet). */
   sendingFailureReason: string | null;
+  /**
+   * The files the last sending copied (the one in progress too), in the order they were sent: the MP3
+   * library's list marks them as new. Emptied when the next sending starts.
+   */
+  sentFiles: SentFile[];
   /** The organizing of the MP3 library's files in progress; null while none runs. */
   organizing: OrganizingProgress | null;
   /**
@@ -108,6 +149,8 @@ export interface Mp3LibraryFile {
   albumTag: string | null;
   /** The title its tags give it; null when they give none. */
   titleTag: string | null;
+  /** The link of the page it came from, where its tags hold one; null otherwise. */
+  pageUrl: string | null;
   /** What Organize changes in it; null when it is left as it is. */
   plannedChanges: PlannedFileChanges | null;
   sizeBytes: number;
@@ -123,13 +166,6 @@ export interface Mp3LibraryAlbum {
   files: Mp3LibraryFile[];
 }
 
-/** Returns true when the waiting files take more than the MP3 library's free space (as far as it is known). */
-export function isMoreWaitingThanFits(
-  status: Pick<Mp3LibraryStatus, "freeBytes" | "waitingFiles">,
-): boolean {
-  return status.freeBytes !== null && status.waitingFiles.sizeBytes > status.freeBytes;
-}
-
 /** The MP3 library's status until the MP3 library was looked for (and, in a page, until that has arrived). */
 export const UNKNOWN_MP3_LIBRARY_STATUS: Mp3LibraryStatus = {
   isKnown: false,
@@ -138,6 +174,9 @@ export const UNKNOWN_MP3_LIBRARY_STATUS: Mp3LibraryStatus = {
   freeBytes: null,
   totalBytes: null,
   waitingFiles: { count: 0, sizeBytes: 0, albums: [] },
+  sendWhenReady: createSendWhenReadyMarks(false),
+  downloadedFiles: [],
+  sentFiles: [],
   sending: null,
   sendingFailureReason: null,
   organizing: null,

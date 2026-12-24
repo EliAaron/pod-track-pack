@@ -13,6 +13,8 @@ export interface ChannelEpisode {
   key: string;
   channelId: string;
   title: string;
+  /** Its page on the first of its sources that gives one; null when none does. */
+  pageUrl: string | null;
   /** When it came out (ISO time); null when not known. */
   publishedAt: string | null;
   /** True when the time is known only roughly (e.g. "3 weeks ago"). */

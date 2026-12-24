@@ -9,7 +9,7 @@ import {
 const ORGANIZING_SETTINGS = mp3LibraryOrganizingSettingsSection.defaults;
 
 function found(relativePath: string, albumTag: string | null): FoundSoundFile {
-  return { relativePath, sizeBytes: 1000, albumTag, titleTag: null };
+  return { relativePath, sizeBytes: 1000, albumTag, titleTag: null, pageUrl: null };
 }
 
 function describeWithDefaultSettings(file: FoundSoundFile) {

@@ -3,7 +3,7 @@ import { cn } from "cn";
 import type { Channel, Source } from "@shared/channels/channel";
 import type { ListedEpisode } from "@shared/sources/listed-episode";
 import { passesLengthFilter, passesSourceFilters } from "@shared/episodes/episode-filters";
-import { EpisodeDate, EpisodeLength, EpisodeTitle } from "@/episodes/episode-cells";
+import { EpisodeDate, EpisodeLength, LinkedEpisodeTitle } from "@/episodes/episode-cells";
 import { formatCount } from "@/format/formats";
 
 /** Props of `SourceFilterPreview`. */
@@ -70,7 +70,7 @@ function TriedEpisodeRow({ episode, passes }: TriedEpisodeRowProps) {
       )}
     >
       <Sign className={cn("size-3.5", passes ? "text-emerald-400" : "text-muted-foreground")} />
-      <EpisodeTitle title={episode.title} />
+      <LinkedEpisodeTitle title={episode.title} pageUrl={episode.pageUrl} />
       <EpisodeDate
         publishedAt={episode.publishedAt}
         isApproximate={episode.isPublishedAtApproximate}

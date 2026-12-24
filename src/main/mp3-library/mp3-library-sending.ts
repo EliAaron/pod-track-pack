@@ -3,12 +3,13 @@ import { mkdir, open, rename, rm, rmdir, stat, utimes } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import type { SendingProgress } from "@shared/mp3-library/mp3-library";
+import type { CopyingFile, SendingProgress } from "@shared/mp3-library/mp3-library";
+import { isolateLeftToRight } from "@shared/text/text-direction";
 import { throttle } from "@shared/timing/throttle";
 import { PlainFailure } from "../failures/plain-failure";
 import { readDriveSpace } from "./drive-space";
 import { readMp3LibraryMarkerId } from "./mp3-library-marker";
-import type { WaitingFile } from "./waiting-files";
+import { getWaitingFileRelativePath, type WaitingFile } from "./waiting-files";
 
 /** The ending of a copy's name while it is being written, so a broken copy never looks complete. */
 const UNFINISHED_COPY_SUFFIX = ".part";
@@ -23,6 +24,8 @@ const PROGRESS_REPORT_INTERVAL_MILLISECONDS = 250;
 interface SendingOptions {
   /** True removes a file's copy on the computer once its copy in the MP3 library was checked. */
   isComputerCopyRemoved: boolean;
+  /** Asked before each file is copied: false leaves the file out (it isn't to be sent any more). */
+  isStillWanted: (file: WaitingFile) => boolean;
   /** Called before each file is copied, and a few times a second while it is. */
   onProgress: (progress: Omit<SendingProgress, "times">) => void;
   /**
@@ -38,7 +41,8 @@ class NoRoomOnMp3Library extends Error {}
 /**
  * Copies files into the MP3 library's folder, each into its album's folder, one at a time and in order. Stops
  * at the first file that can't be copied, failing with a `PlainFailure` that says why and how many files
- * were not sent; the files before it stay sent.
+ * were not sent; the files before it stay sent. A file that isn't wanted any more when its turn comes is
+ * left out.
  */
 export async function sendFilesToMp3Library(
   files: readonly WaitingFile[],
@@ -46,18 +50,32 @@ export async function sendFilesToMp3Library(
   options: SendingOptions,
 ): Promise<void> {
   const totalBytes = files.reduce((sum, file) => sum + file.sizeBytes, 0);
-  const tellProgress = (sentCount: number, currentFileName: string, sentBytes: number) =>
+  const tellProgress = (
+    sentCount: number,
+    currentFileName: string,
+    sentBytes: number,
+    currentFile: CopyingFile | null,
+  ) =>
     options.onProgress({
       sentCount,
       totalCount: files.length,
       currentFileName,
+      currentFile,
       sentBytes,
       totalBytes,
     });
   let sentFilesBytes = 0;
   for (const [index, file] of files.entries()) {
+    if (!options.isStillWanted(file)) {
+      sentFilesBytes += file.sizeBytes;
+      continue;
+    }
     const tellFileProgress = (copiedBytes: number) =>
-      tellProgress(index, file.name, sentFilesBytes + copiedBytes);
+      tellProgress(index, file.name, sentFilesBytes + copiedBytes, {
+        relativePath: getWaitingFileRelativePath(file),
+        sizeBytes: file.sizeBytes,
+        copiedBytes,
+      });
     tellFileProgress(0);
     try {
       // A file removed from the waiting folder meanwhile (e.g. by hand) doesn't wait any more
@@ -74,7 +92,7 @@ export async function sendFilesToMp3Library(
     sentFilesBytes += file.sizeBytes;
   }
   // Everything sent: the last file stays named, as the work it was last at
-  tellProgress(files.length, files.at(-1)?.name ?? "", totalBytes);
+  tellProgress(files.length, files.at(-1)?.name ?? "", totalBytes, null);
 }
 
 /** How one file is sent. */
@@ -207,7 +225,7 @@ async function describeStoppedSending(
   }
   const detail = errorCode ?? (error instanceof Error ? error.message : String(error));
   return new PlainFailure(
-    `"${file.name}" couldn't be copied to the MP3 library (${detail}): ${notSent}.`,
+    `"${isolateLeftToRight(file.name)}" couldn't be copied to the MP3 library (${detail}): ${notSent}.`,
     {
       cause: error,
     },

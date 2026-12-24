@@ -1,9 +1,9 @@
-import type { Mp3LibraryAlbum, Mp3LibraryFile } from "@shared/mp3-library/mp3-library";
+import { getRowKey, type ListedAlbum, type ListedFile } from "./listed-file";
 
-/** The sections of the MP3 library screen's list: the files to send, and what is in the MP3 library. */
+/** The lists of the MP3 library screen: the files to send, and what is in the MP3 library. */
 export type FileSectionId = "toSend" | "inLibrary";
 
-/** One row of the list, as far as its moves are followed: a section's or an album's heading, or a file. */
+/** One row of a list, as far as its moves are followed: an album's heading, or a file. */
 export interface Mp3LibraryListEntry {
   /** The row's id among the list's rows. */
   id: string;
@@ -11,60 +11,73 @@ export interface Mp3LibraryListEntry {
   isLeaving: boolean;
 }
 
-/** Returns the id of a section's heading row. */
-export function getSectionEntryId(sectionId: FileSectionId): string {
-  return `${sectionId}:heading`;
-}
-
 /** Returns the id of an album's heading row. */
-export function getAlbumEntryId(sectionId: FileSectionId, album: Mp3LibraryAlbum): string {
+export function getAlbumEntryId(sectionId: FileSectionId, album: ListedAlbum): string {
   return `${sectionId}:album:${album.name}`;
 }
 
 /** Returns the id of a file's row. */
-export function getFileEntryId(sectionId: FileSectionId, file: Mp3LibraryFile): string {
-  return `${sectionId}:file:${file.relativePath}`;
+export function getFileEntryId(sectionId: FileSectionId, file: ListedFile): string {
+  return `${sectionId}:file:${getRowKey(file)}`;
 }
 
 /** Returns true while every file of the albums is about to leave: their heading then leaves with them. */
 export function areAllFilesLeaving(
-  albums: readonly Mp3LibraryAlbum[],
-  leavingPaths: ReadonlySet<string>,
+  albums: readonly ListedAlbum[],
+  leavingKeys: ReadonlySet<string>,
 ): boolean {
   return (
-    leavingPaths.size > 0 &&
-    albums.every((album) => album.files.every((file) => leavingPaths.has(file.relativePath)))
+    leavingKeys.size > 0 &&
+    albums.every((album) => album.files.every((file) => leavingKeys.has(getRowKey(file))))
   );
 }
 
-/** What of a section its rows depend on. */
-interface SectionRows {
+/** What of a list its rows depend on. */
+interface ListRows {
   sectionId: FileSectionId;
-  albums: readonly Mp3LibraryAlbum[];
-  /** The files whose rows fade out. */
-  leavingPaths: ReadonlySet<string>;
+  albums: readonly ListedAlbum[];
+  /** The files whose rows fade out, by `getRowKey`. */
+  leavingKeys: ReadonlySet<string>;
   /** The names of the albums whose files are hidden. */
   collapsedNames: ReadonlySet<string>;
 }
 
-/** Returns a section's rows in the order they show: its heading, then each album's, collapsed or open. */
+/** Returns a list's rows in the order they show: each album's heading, then its files while it is open. */
 export function listSectionEntries({
   sectionId,
   albums,
-  leavingPaths,
+  leavingKeys,
   collapsedNames,
-}: SectionRows): Mp3LibraryListEntry[] {
-  return [
-    { id: getSectionEntryId(sectionId), isLeaving: areAllFilesLeaving(albums, leavingPaths) },
-    ...albums.flatMap((album) => [
-      {
-        id: getAlbumEntryId(sectionId, album),
-        isLeaving: areAllFilesLeaving([album], leavingPaths),
-      },
-      ...(collapsedNames.has(album.name) ? [] : album.files).map((file) => ({
-        id: getFileEntryId(sectionId, file),
-        isLeaving: leavingPaths.has(file.relativePath),
-      })),
-    ]),
-  ];
+}: ListRows): Mp3LibraryListEntry[] {
+  return albums.flatMap((album) => [
+    {
+      id: getAlbumEntryId(sectionId, album),
+      isLeaving: areAllFilesLeaving([album], leavingKeys),
+    },
+    ...(collapsedNames.has(album.name) ? [] : album.files).map((file) => ({
+      id: getFileEntryId(sectionId, file),
+      isLeaving: leavingKeys.has(getRowKey(file)),
+    })),
+  ]);
+}
+
+/**
+ * Returns the id of the row on which the copying of a file shows: the file's own row, or its album's
+ * heading while the album is collapsed; null when the list doesn't have the file.
+ *
+ * @param copyingKey The copied file's row key (see `getRowKey`); null while none is copied.
+ */
+export function findCopyingEntryId(
+  { sectionId, albums, collapsedNames }: Omit<ListRows, "leavingKeys">,
+  copyingKey: string | null,
+): string | null {
+  for (const album of albums) {
+    const file = album.files.find((albumFile) => getRowKey(albumFile) === copyingKey);
+    if (file) {
+      return collapsedNames.has(album.name)
+        ? getAlbumEntryId(sectionId, album)
+        : getFileEntryId(sectionId, file);
+    }
+  }
+  return null;
 }

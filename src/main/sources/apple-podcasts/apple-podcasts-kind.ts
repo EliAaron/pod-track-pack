@@ -1,4 +1,3 @@
-import { isPlainObject } from "@shared/json/plain-object";
 import { isStoppedOnRequest, PlainFailure } from "../../failures/plain-failure";
 import { fetchWebJson, fetchWebText } from "../../network/web-requests";
 import {
@@ -9,10 +8,14 @@ import {
 import type { LinkedEpisodeHint } from "../podcast-feed/linked-feed-episode";
 import type { SourceKind } from "../source-kind";
 import { readApplePodcastsLink, type ApplePodcastsLink } from "./apple-podcasts-links";
+import { readLookupEpisodePages, readLookupFeedUrl } from "./apple-podcasts-lookup";
 import { readApplePodcastsPage, type ApplePodcastsPageFacts } from "./apple-podcasts-page";
 
 /** Apple's lookup, which gives a show's facts (its feed's address among them, for most shows) as JSON. */
 const LOOKUP_ADDRESS = "https://itunes.apple.com/lookup";
+
+/** The most of a show's latest episodes the lookup gives. */
+const MOST_LOOKED_UP_EPISODES = 200;
 
 /** For an episode its page doesn't hold: nothing tells it, so the feed will not have it either. */
 const UNKNOWN_EPISODE: LinkedEpisodeHint = { guid: null, mediaUrl: null, title: null };
@@ -20,7 +23,8 @@ const UNKNOWN_EPISODE: LinkedEpisodeHint = { guid: null, mediaUrl: null, title: 
 /**
  * Apple Podcasts as a way to a show's feed. A show's link is answered by Apple's lookup, and by the
  * show's page when the lookup names no feed; an episode's link by the episode's page, which also says
- * which entry of the feed the episode is.
+ * which entry of the feed the episode is. The lookup also gives the pages of a show's latest episodes (of
+ * most shows).
  */
 const applePodcastsFeedFinder: ShowFeedFinder = {
   recognize(link) {
@@ -49,6 +53,17 @@ const applePodcastsFeedFinder: ShowFeedFinder = {
       linkedEpisode: isOfEpisode ? (episodePage?.episode ?? UNKNOWN_EPISODE) : null,
     };
   },
+
+  async findEpisodePages({ showLink, feedUrl, episodes, signal }) {
+    const appleLink = readApplePodcastsLink(showLink);
+    if (!appleLink) {
+      return new Map();
+    }
+    const lookupAddress = createLookupAddress(appleLink, "podcastEpisode");
+    lookupAddress.searchParams.set("limit", String(MOST_LOOKED_UP_EPISODES));
+    const lookupAnswer = await fetchWebJson(lookupAddress.href, { signal });
+    return readLookupEpisodePages(lookupAnswer, episodes, feedUrl);
+  },
 };
 
 /** Fetches an Apple Podcasts page and reads the show's and the link's episode's facts from it. */
@@ -69,13 +84,8 @@ async function lookUpFeedUrl(
   appleLink: ApplePodcastsLink,
   signal: AbortSignal,
 ): Promise<string | null> {
-  const lookupAddress = new URL(LOOKUP_ADDRESS);
-  lookupAddress.searchParams.set("id", appleLink.showId);
-  lookupAddress.searchParams.set("entity", "podcast");
-  if (appleLink.countryCode !== null) {
-    lookupAddress.searchParams.set("country", appleLink.countryCode);
-  }
   try {
+    const lookupAddress = createLookupAddress(appleLink, "podcast");
     return readLookupFeedUrl(await fetchWebJson(lookupAddress.href, { signal }));
   } catch (error) {
     if (isStoppedOnRequest(error)) {
@@ -85,12 +95,21 @@ async function lookUpFeedUrl(
   }
 }
 
-/** Returns the feed's address from a lookup's answer; null when it has none. */
-function readLookupFeedUrl(lookupAnswer: unknown): string | null {
-  const results = isPlainObject(lookupAnswer) ? lookupAnswer.results : undefined;
-  const show: unknown = Array.isArray(results) ? results[0] : undefined;
-  const feedUrl = isPlainObject(show) ? show.feedUrl : undefined;
-  return typeof feedUrl === "string" && feedUrl !== "" ? feedUrl : null;
+/**
+ * Returns the address that asks Apple's lookup about a show: for the show itself ("podcast"), or for its
+ * latest episodes too ("podcastEpisode"), in the store of the link's country.
+ */
+function createLookupAddress(
+  appleLink: ApplePodcastsLink,
+  entity: "podcast" | "podcastEpisode",
+): URL {
+  const lookupAddress = new URL(LOOKUP_ADDRESS);
+  lookupAddress.searchParams.set("id", appleLink.showId);
+  lookupAddress.searchParams.set("entity", entity);
+  if (appleLink.countryCode !== null) {
+    lookupAddress.searchParams.set("country", appleLink.countryCode);
+  }
+  return lookupAddress;
 }
 
 /** Creates the kind of source that is a show on Apple Podcasts, read through its podcast feed. */

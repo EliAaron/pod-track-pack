@@ -1,6 +1,6 @@
 # PodTrackPack - Build Plan
 
-The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; steps 11, 12, and 13 are built and wait for the owner's try; step 14 is being built; step 15 is not started.
+The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; steps 11, 12, and 13 are built and wait for the owner's try; steps 14, 15, and 16 are built and wait for the owner's try; step 17 is not started.
 
 Tick items as they are completed. Add, reorder, or split items freely; record significant changes in `DECISIONS.md`.
 
@@ -25,7 +25,9 @@ A step is done when its items are ticked, the checks pass (see Testing in `CLAUD
 | 12 | Changes after the owner's second try |
 | 13 | Changes after the owner's third try |
 | 14 | Changes after the owner's fourth try |
-| 15 | Icon, installer, self-update, and a last pass against the spec |
+| 15 | A sending shown on the files' own rows, in two lists |
+| 16 | Downloads still coming in To send, the "Send when ready" mark, and the Send automatically switch |
+| 17 | Icon, installer, self-update, and a last pass against the spec |
 
 From step 2 on the app is usable for what is built so far, with files copied to the player by hand until step 8.
 
@@ -262,7 +264,49 @@ Not tried: the Firefox sign-in (it would read the owner's own Firefox profile), 
 
 Not tried: the real player, playing a saved file and showing it in its folder, keeping the computer awake while sending or organizing, and a download on hold because YouTube asks to sign in. Open: the owner's try.
 
-## Step 15 - Icon, installer, and finish
+## Step 15 - A sending shown on the files' own rows (2026-12-23)
+- [x] **Two lists** on the MP3 library screen, one above the other, each with its own heading and its own scrolling: To send (as tall as its files need, up to 40% of the height; it shrinks smoothly as files leave and closes after the last one), and In MP3 library (the rest). While the MP3 library isn't connected, To send may take the whole height (`DECISIONS.md` 77).
+- [x] **The file being copied shows on its own rows:** its row in To send fills with blue as it is copied; at the same time it appears at its place in its album in the MP3 library, dimmed, and fills with green.
+- [x] **When a file is done:** its To send row glows and fades away, and the rows below slide up; its row in the MP3 library glows green, then keeps a fainter green and a "New" mark until the next sending starts or the app closes.
+- [x] **A collapsed album** shows the fill on its heading, and afterwards how many of its files are new ("2 new").
+- [x] **A file that fails:** its fill is taken back and it stays in To send; its half-arrived row leaves the MP3 library's list, and the screen's top line says why the sending stopped.
+- [x] **The lists follow the sending:** each scrolls smoothly to the file being copied. A list the user scrolls stops following, and follows again from the next file once it was left alone for 5 seconds.
+
+**State (2026-12-23):** built and tried in a test copy of the app, with a folder standing in for the MP3 library and its copying slowed down so that it can be watched:
+- Five files (217 MB) in four albums were sent: each filled with blue in To send and with green at its place in the MP3 library, three of them in albums the MP3 library didn't have yet; the marks "New" and "2 new" stayed. The rows kept their order when the list was read again after each file.
+- To send took 40% of the height, shrank with its last files, and closed; the MP3 library's list then took the whole height.
+- An album collapsed in the MP3 library showed the fill on its heading.
+- Two ticked files at the list's end were sent alone: To send scrolled to them by itself.
+- The MP3 library's list was scrolled by hand during a sending: it stayed where it was for the file that started 3.5 seconds later, and followed again for the one after.
+- A copy made to fail halfway, also of a file with a Hebrew name: both fills were taken back, the file stayed in To send, its row and its new album left the MP3 library's list, and the reason showed in the screen's top line and, cut to the room it has, in the strip at the bottom (window widths from 1102 down to 640 pixels).
+- With the MP3 library's folder away, To send was as tall as its files with the "not connected" box under it; when the folder came back, it shrank smoothly to its share.
+
+Not tried: the real player. Open: the owner's try.
+
+## Step 16 - Downloads still coming in To send, and "Send when ready" (2026-12-23)
+- [x] **Downloads still coming show in To send:** every download for the MP3 library has a row under its album from the moment it is asked for: dimmed, with a download icon, filling with grey as it downloads, and saying `42%`, `Queued`, `Converting`, `Paused`, `On hold` or `Failed` where a file has its size. Pause, Continue and Cancel are on the row, and Retry on a failed one. When it finishes, the fill glows and the row becomes the file's own, and glides to its place by name (`DECISIONS.md` 79).
+- [x] **The heading counts them**, e.g. `3 files · 149 MB · 2 downloading · 1 failed`.
+- [x] **Tick boxes on every row**, the downloads' too; the heading's box ticks all.
+- [x] **The `Send when ready` mark**, per file and apart from the tick. Send (the ticked rows, or all when none is ticked) sends what is downloaded while the MP3 library is connected, and marks the rest: a download still coming is sent when it finishes, and with the MP3 library not connected the files are sent when it is connected. A marked row shows a blue `Send when ready`; a click takes the mark back, also during a sending for a file not copied yet. The marks are kept when the app closes.
+- [x] **`Send automatically`** marks every file unless its mark was taken back. A switch for it is in To send's heading (the same setting as in Settings). Switching applies to the files in the list: on marks them all, off unmarks them all.
+- [x] **Not enough room:** marked files are sent by themselves only when they all fit; otherwise nothing is sent and the screen says so (as before).
+- [x] **After the owner's first try (2026-12-24):** the mark is a switch on every To send row (a quiet icon while off); new rows in the MP3 library keep a stronger green with a green left edge; the traffic graph has thin smoothed lines, with the computer's series as a line only.
+- [x] **Buttons per file and for the ticked files (2026-12-24, decision 80):** Send, Send automatically, and Delete on every To send row (Delete on the MP3 library's rows); a bar with the same for the ticked files; Send sends now and no longer marks.
+- [x] **Copy link (2026-12-24, decision 81):** a button that copies an episode's page link on the episode lists and previews, the Downloads and Saved files rows, and the Single link card.
+- [x] **Page link in the file, Open in browser, pages where the feed names none (2026-12-24, decision 82):** the link is written into the MP3 file's tags and read back for the To send and MP3 library rows; an Open in browser button beside Copy link; episodes whose feed names no page get it from Podcast Addict or Apple Podcasts.
+
+**State (2026-12-23):** built and tried in a test copy of the app, with a folder standing in for the MP3 library, and two podcast episodes downloaded for it:
+- Both downloads showed in To send at once, under their albums, with the headings counting them; each filled with grey and said its percent, then `Converting`.
+- Pause and Continue on a row worked without ticking it. A ticked download was marked by Send; when it finished, its row became its file's (tick and mark kept) and was sent by itself, filling with blue, and arriving in the MP3 library as "New".
+- A download whose file's name comes before another file's in its album, while its title comes after: its row glided up to its place when the file was there.
+- A download made to fail (its album folder couldn't be made) said `Failed`, with the reason on hover and Retry on its row; the heading said `1 failed`; Retry started it again; Cancel removed the row.
+- With the MP3 library's folder away: Send marked all five files; a click took one mark back; the switch marked all, and switching it off in Settings took every mark back (the two switches stayed in step). Three marks were left for a new run of the app, which still had them; when the folder came back, the marked files were sent by themselves, and one whose mark was taken back during the sending was left out.
+- With the MP3 library connected, switching `Send automatically` on sent all five waiting files by themselves.
+- The heading with the switch fits at window widths from 1102 down to 760 pixels.
+
+Not tried: marked files that don't fit in the MP3 library (the test drive has room for all), a download on hold, and the real player. Open: the owner's try.
+
+## Step 17 - Icon, installer, and finish
 - [ ] An icon for the app.
 - [ ] The installer is built and installed on this computer; the installed app keeps its data apart from development's.
 - [ ] **The installed app updates itself:** Breather's update parts copied (its update controller, the update card in Settings, and the release tool that publishes a version). The versions are published as releases of the project's GitHub repository (`EliAaron/pod-track-pack`), as Breather does, read with an access token kept on the computer if the repository is private.

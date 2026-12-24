@@ -16,11 +16,22 @@ interface Point {
   y: number;
 }
 
-/** Where a list's drawn entries were laid out while some of its entries faded out. */
-interface PlacesBeforeDeparture {
+/** Where a list's drawn entries were laid out after a redraw. */
+interface PlacesBefore {
   /** The entries fading out then: once one of them has left, the others glide into their new places. */
   departingIds: readonly string[];
+  /** The entries then, in their order. */
+  entryIds: readonly string[];
   placesById: ReadonlyMap<string, Point>;
+}
+
+/** How a list's entries glide. */
+interface GlideOptions {
+  /**
+   * True to have entries that change places among the others glide to their new places too (e.g. a row
+   * that takes another name). The entries' places are then read after every redraw: for short lists.
+   */
+  followsReordering?: boolean;
 }
 
 /**
@@ -29,7 +40,8 @@ interface PlacesBeforeDeparture {
  * are noted after each redraw; once one of those fading out has left `entries`, each entry drawn at
  * another place starts where it showed and glides to its new place (the motion set's automatic
  * duration). One gliding already goes on from where it shows. Entries leaving without fading out first
- * (e.g. under a filter) leave the others to move at once.
+ * (e.g. under a filter) leave the others to move at once. With `followsReordering`, entries that change
+ * places among the others glide there as well.
  *
  * Each drawn entry's element carries its entry's id (`LIST_ENTRY_ID_ATTRIBUTE`); places are read in
  * `contentRef`'s element, which scrolls with the entries, so scrolling doesn't count as a move (the list's
@@ -41,8 +53,9 @@ export function useGlideIntoPlace<TEntry>(
   entries: readonly TEntry[],
   getEntryId: (entry: TEntry) => string,
   isEntryFadingOut: (entry: TEntry) => boolean,
+  { followsReordering = false }: GlideOptions = {},
 ): void {
-  const placesBeforeRef = useRef<PlacesBeforeDeparture | null>(null);
+  const placesBeforeRef = useRef<PlacesBefore | null>(null);
 
   // No list of dependencies: runs after every redraw
   useLayoutEffect(() => {
@@ -53,24 +66,34 @@ export function useGlideIntoPlace<TEntry>(
     if (!content?.checkVisibility()) {
       return;
     }
-    if (placesBefore && hasAnyLeft(placesBefore.departingIds, entries, getEntryId)) {
+    const entryIds = entries.map(getEntryId);
+    const haveEntriesMoved =
+      placesBefore !== null &&
+      (hasAnyLeft(placesBefore.departingIds, entryIds) ||
+        (followsReordering && hasOrderChanged(placesBefore.entryIds, entryIds)));
+    if (placesBefore && haveEntriesMoved) {
       glideFromPlaces(content, placesBefore.placesById);
     }
     const departingIds = entries.filter(isEntryFadingOut).map(getEntryId);
-    if (departingIds.length > 0) {
-      placesBeforeRef.current = { departingIds, placesById: readEntryPlaces(content) };
+    if (departingIds.length > 0 || followsReordering) {
+      placesBeforeRef.current = { departingIds, entryIds, placesById: readEntryPlaces(content) };
     }
   });
 }
 
-/** True once one of the given entries is no longer in the list. */
-function hasAnyLeft<TEntry>(
-  entryIds: readonly string[],
-  entries: readonly TEntry[],
-  getEntryId: (entry: TEntry) => string,
-): boolean {
-  const remainingIds = new Set(entries.map(getEntryId));
+/** True once one of the given entries is no longer among the list's. */
+function hasAnyLeft(entryIds: readonly string[], listEntryIds: readonly string[]): boolean {
+  const remainingIds = new Set(listEntryIds);
   return entryIds.some((entryId) => !remainingIds.has(entryId));
+}
+
+/** True when the entries that are in the list both before and now changed places among themselves. */
+function hasOrderChanged(idsBefore: readonly string[], idsNow: readonly string[]): boolean {
+  const idsBeforeSet = new Set(idsBefore);
+  const idsNowSet = new Set(idsNow);
+  const keptIdsBefore = idsBefore.filter((entryId) => idsNowSet.has(entryId));
+  const keptIdsNow = idsNow.filter((entryId) => idsBeforeSet.has(entryId));
+  return keptIdsBefore.some((entryId, index) => entryId !== keptIdsNow[index]);
 }
 
 /** Where the drawn entries are laid out, by id: where they show, less what a glide moves them by. */
@@ -128,6 +151,14 @@ function readGlideOffset(element: HTMLElement): Point {
 /** The element's glide under way, if any (a finished one is no longer among its animations). */
 function findGlide(element: HTMLElement): Animation | undefined {
   return element.getAnimations().find((animation) => animation.id === GLIDE_ANIMATION_ID);
+}
+
+/** Finds the drawn element of a list's entry by the entry's id; undefined when it isn't drawn. */
+export function findListEntryElement(
+  content: HTMLElement,
+  entryId: string,
+): HTMLElement | undefined {
+  return findEntryElements(content).find((element) => readEntryId(element) === entryId);
 }
 
 /** The drawn entries' elements. */

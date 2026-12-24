@@ -1,3 +1,4 @@
+import type { ListedEpisode } from "@shared/sources/listed-episode";
 import type { SourceKindId } from "@shared/sources/source-kinds";
 import { isStoppedOnRequest, PlainFailure } from "../../failures/plain-failure";
 import type {
@@ -10,12 +11,23 @@ import type {
   SourceDescription,
   SourceKind,
 } from "../source-kind";
+import type { FeedListState } from "./feed-conditions";
 import { readPodcastFeed, type FeedReading } from "./feed-reader";
 import { describeFeedSoundFormat, fetchFeedEpisodeSound } from "./feed-sound";
 import { findLinkedFeedEpisode, type LinkedEpisodeHint } from "./linked-feed-episode";
 
 /** The key of a feed's address in a source's locator. */
 const FEED_URL_LOCATOR_KEY = "feedUrl";
+
+/** The key, in a source's list state, of the form of the list the state is of. */
+const LIST_FORM_KEY = "listForm";
+
+/**
+ * The form of the lists made now. A list state of another form is of a list made differently (e.g. before
+ * episodes got their pages from the place that lists the show), so its feed is read whole once more and
+ * the list made again.
+ */
+const LIST_FORM = "2";
 
 /** A show's podcast feed as found from a link. */
 export interface FoundShowFeed {
@@ -24,6 +36,16 @@ export interface FoundShowFeed {
   showLink: string;
   /** What tells the episode the link was of in the feed; null for a show's link. */
   linkedEpisode: LinkedEpisodeHint | null;
+}
+
+/** What a place that lists podcasts is asked for the pages of a show's episodes with. */
+export interface EpisodePagesRequest {
+  /** The show's link in this place, in its tidy form. */
+  showLink: string;
+  feedUrl: string;
+  /** The episodes whose feed names no page of their own. */
+  episodes: readonly ListedEpisode[];
+  signal: AbortSignal;
 }
 
 /**
@@ -35,12 +57,18 @@ export interface ShowFeedFinder {
   recognize(link: string): Pick<RecognizedLink, "link" | "isOfOneItem"> | null;
   /** Finds the feed of the show a recognized link leads to. Fails plainly when the show has none. */
   findFeed(link: string, signal: AbortSignal): Promise<FoundShowFeed>;
+  /**
+   * Finds the pages this place has of episodes whose feed names none, by the episodes' ids; an episode it
+   * has no page of is left out. A place without pages of its own for episodes doesn't offer this.
+   */
+  findEpisodePages?(request: EpisodePagesRequest): Promise<ReadonlyMap<string, string>>;
 }
 
 /**
  * Creates a kind of source that reads its shows through their podcast feeds: the finder leads from a
- * link to the feed, and everything else is the feed's. When a feed's address stops answering, the finder
- * is asked again, and a new address is handed back to be kept with the source.
+ * link to the feed, and everything else is the feed's, but the page of an episode whose feed names none:
+ * that is the finder's, where it has one. When a feed's address stops answering, the finder is asked
+ * again, and a new address is handed back to be kept with the source.
  */
 export function createFeedBackedKind(kindId: SourceKindId, finder: ShowFeedFinder): SourceKind {
   return new FeedBackedKind(kindId, finder);
@@ -60,6 +88,7 @@ class FeedBackedKind implements SourceKind {
   async describe(link: RecognizedLink, signal: AbortSignal): Promise<SourceDescription> {
     const foundFeed = await this.finder.findFeed(link.link, signal);
     const { feed, listState } = await readWholeFeed(foundFeed.feedUrl, signal);
+    const episodes = await this.giveEpisodesPages(feed.episodes, foundFeed, signal);
     const linkedEpisode =
       foundFeed.linkedEpisode &&
       findLinkedFeedEpisode(feed.episodes, foundFeed.linkedEpisode, foundFeed.feedUrl);
@@ -69,7 +98,7 @@ class FeedBackedKind implements SourceKind {
       name: feed.name,
       pictureUrl: feed.pictureUrl,
       locator: { [FEED_URL_LOCATOR_KEY]: foundFeed.feedUrl },
-      listing: { episodes: feed.episodes, coverage: "all", hasOlder: false, listState },
+      listing: { episodes, coverage: "all", hasOlder: false, listState: markListForm(listState) },
       linkedEpisodeId: linkedEpisode?.id ?? null,
     };
   }
@@ -89,7 +118,7 @@ class FeedBackedKind implements SourceKind {
       return this.listFromFeedFoundAgain(request, undefined);
     }
     try {
-      return await listFeed(feedUrl, request);
+      return await this.listFeed({ feedUrl, showLink: request.source.link }, request);
     } catch (error) {
       if (isStoppedOnRequest(error)) {
         throw error;
@@ -118,7 +147,8 @@ class FeedBackedKind implements SourceKind {
     }
     return {
       kindId: this.id,
-      episode,
+      // The link is of this episode: its page, where the feed names none
+      episode: { ...episode, pageUrl: episode.pageUrl ?? link.link },
       sourceName: feed.name,
       pictureUrl: feed.pictureUrl,
       videoQualities: [],
@@ -144,9 +174,72 @@ class FeedBackedKind implements SourceKind {
       throw failed.failure;
     }
     // The list state was the old address's: the new one is read whole
-    const listing = await listFeed(foundFeed.feedUrl, { ...request, listState: {} });
+    const listing = await this.listFeed(foundFeed, { ...request, listState: {} });
     return { ...listing, locator: { [FEED_URL_LOCATOR_KEY]: foundFeed.feedUrl } };
   }
+
+  /**
+   * Lists a feed's episodes for a request: all of them, or "unchanged" when the host says the feed is as
+   * the request's list state knows it (asked only while episodes of it are known, in the form lists are
+   * made in now).
+   */
+  private async listFeed(
+    show: Pick<FoundShowFeed, "feedUrl" | "showLink">,
+    request: Pick<EpisodeListRequest, "knownEpisodeIds" | "listState" | "signal">,
+  ): Promise<EpisodeListing> {
+    const isListKnown =
+      request.knownEpisodeIds.size > 0 && request.listState[LIST_FORM_KEY] === LIST_FORM;
+    const { feed, listState } = await readPodcastFeed(
+      show.feedUrl,
+      isListKnown ? request.listState : {},
+      request.signal,
+    );
+    if (!feed) {
+      return { episodes: [], coverage: "unchanged", hasOlder: false, listState };
+    }
+    const episodes = await this.giveEpisodesPages(feed.episodes, show, request.signal);
+    return { episodes, coverage: "all", hasOlder: false, listState: markListForm(listState) };
+  }
+
+  /**
+   * Gives the episodes whose feed names no page the page the finder has of them. Where the finder can't
+   * be asked they stay without one: a missing link fails no listing.
+   */
+  private async giveEpisodesPages(
+    episodes: ListedEpisode[],
+    show: Pick<FoundShowFeed, "feedUrl" | "showLink">,
+    signal: AbortSignal,
+  ): Promise<ListedEpisode[]> {
+    const pagelessEpisodes = episodes.filter((episode) => episode.pageUrl === null);
+    if (!this.finder.findEpisodePages || pagelessEpisodes.length === 0) {
+      return episodes;
+    }
+    let pageUrlsById: ReadonlyMap<string, string>;
+    try {
+      pageUrlsById = await this.finder.findEpisodePages({
+        showLink: show.showLink,
+        feedUrl: show.feedUrl,
+        episodes: pagelessEpisodes,
+        signal,
+      });
+    } catch (error) {
+      if (isStoppedOnRequest(error)) {
+        throw error;
+      }
+      console.warn(`The pages of the episodes of "${show.showLink}" could not be found.`, error);
+      return episodes;
+    }
+    return episodes.map((episode) =>
+      episode.pageUrl === null
+        ? { ...episode, pageUrl: pageUrlsById.get(episode.id) ?? null }
+        : episode,
+    );
+  }
+}
+
+/** Returns a list state marked as of a list in the form lists are made in now. */
+function markListForm(listState: Readonly<FeedListState>): FeedListState {
+  return { ...listState, [LIST_FORM_KEY]: LIST_FORM };
 }
 
 /** Reads a feed whatever was known of it before. */
@@ -160,19 +253,4 @@ async function readWholeFeed(
     throw new PlainFailure("The feed's host gave no feed.");
   }
   return { feed: reading.feed, listState: reading.listState };
-}
-
-/**
- * Lists a feed's episodes for a request: all of them, or "unchanged" when the host says the feed is as
- * the request's list state knows it (asked only while episodes of it are known).
- */
-async function listFeed(
-  feedUrl: string,
-  request: Pick<EpisodeListRequest, "knownEpisodeIds" | "listState" | "signal">,
-): Promise<EpisodeListing> {
-  const knownListState = request.knownEpisodeIds.size > 0 ? request.listState : {};
-  const { feed, listState } = await readPodcastFeed(feedUrl, knownListState, request.signal);
-  return feed
-    ? { episodes: feed.episodes, coverage: "all", hasOlder: false, listState }
-    : { episodes: [], coverage: "unchanged", hasOlder: false, listState };
 }

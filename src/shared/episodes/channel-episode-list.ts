@@ -182,6 +182,8 @@ function toRow(
       key: taken.key,
       channelId: input.channel.id,
       title: taken.episode.title,
+      pageUrl:
+        group.entries.find((entry) => entry.episode.pageUrl !== null)?.episode.pageUrl ?? null,
       publishedAt: episodeDate,
       isPublishedAtApproximate: dated.publishedAt !== null && dated.isPublishedAtApproximate,
       lengthSeconds,

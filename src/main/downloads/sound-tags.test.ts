@@ -6,6 +6,7 @@ const EPISODE = {
   albumName: "News",
   title: "19.12 Morning briefing",
   publishedDay: { year: 2026, month: 12, day: 19 },
+  pageUrl: null,
 };
 
 describe("createSoundTags", () => {
@@ -16,6 +17,7 @@ describe("createSoundTags", () => {
       title: "19.12 Morning briefing",
       date: "2026-12-19",
       genre: "Podcast",
+      pageUrl: null,
     });
   });
 
@@ -36,12 +38,10 @@ describe("createSoundTags", () => {
 
 describe("createGivenSoundTags", () => {
   it("tags a file of its own as the user gave the tags, each on one line, without a genre", () => {
-    const tags = createGivenSoundTags({
-      title: " Me at the zoo\n",
-      artist: "jawed",
-      album: "Early  videos",
-      date: "2005",
-    });
+    const tags = createGivenSoundTags(
+      { title: " Me at the zoo\n", artist: "jawed", album: "Early  videos", date: "2005" },
+      "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+    );
 
     expect(tags).toEqual({
       title: "Me at the zoo",
@@ -49,12 +49,13 @@ describe("createGivenSoundTags", () => {
       album: "Early videos",
       date: "2005",
       genre: null,
+      pageUrl: "https://www.youtube.com/watch?v=jNQXAC9IVRw",
     });
     expect(createTagArguments(tags).some((argument) => argument.startsWith("genre="))).toBe(false);
   });
 
   it("writes no date where the user gave none", () => {
-    const tags = createGivenSoundTags({ title: "Talk", artist: "", album: "", date: "  " });
+    const tags = createGivenSoundTags({ title: "Talk", artist: "", album: "", date: "  " }, null);
 
     expect(tags.date).toBeNull();
   });
@@ -86,6 +87,17 @@ describe("createTagArguments", () => {
       "-metadata",
       "date=2026-12-19",
     ]);
+  });
+
+  it("writes the link of the episode's page as the page tag, last", () => {
+    const pageUrl = "https://www.youtube.com/watch?v=lgeYBYtqzn0&t=5";
+    const tagArguments = createTagArguments(createSoundTags({ ...EPISODE, pageUrl }));
+    expect(tagArguments.slice(-2)).toEqual(["-metadata", `purl=${pageUrl}`]);
+  });
+
+  it("writes no page tag when the page is not known", () => {
+    const tagArguments = createTagArguments(createSoundTags(EPISODE));
+    expect(tagArguments.some((argument) => argument.startsWith("purl="))).toBe(false);
   });
 
   it("writes no date when there is none", () => {

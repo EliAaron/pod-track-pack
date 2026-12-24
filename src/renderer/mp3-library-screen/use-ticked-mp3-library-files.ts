@@ -1,38 +1,37 @@
 import { useMemo } from "react";
-import type { Mp3LibraryAlbum, Mp3LibraryFile } from "@shared/mp3-library/mp3-library";
 import { useTickedKeys } from "@/state/ticked-keys";
+import { getRowKey, type ListedAlbum, type ListedFile } from "./listed-file";
 
-/** The ticked files of the MP3 library's list, with ways to change the ticks. */
+/** The ticked files of one of the MP3 library screen's lists, with ways to change the ticks. */
 export interface TickedMp3LibraryFiles {
-  /** The ticked files' paths below the MP3 library's folder. */
-  tickedPaths: ReadonlySet<string>;
+  /** The ticked files, by `getRowKey`. */
+  tickedKeys: ReadonlySet<string>;
   /** The ticked files, in the list's order. */
-  tickedFiles: Mp3LibraryFile[];
-  /** Ticks or unticks the files with the given paths (one file, or all of an album). */
-  setFilesTicked: (relativePaths: readonly string[], isTicked: boolean) => void;
+  tickedFiles: ListedFile[];
+  /** Ticks or unticks the files with the given row keys (one file, or all of an album). */
+  setFilesTicked: (rowKeys: readonly string[], isTicked: boolean) => void;
   /** Unticks every file. */
   clearTicks: () => void;
 }
 
 /**
- * Keeps which files of the MP3 library's list are ticked. A file that is no longer in the MP3 library is
- * no longer ticked.
+ * Keeps which files of a list are ticked. A file that is no longer in the list is no longer ticked.
  *
- * @param albums What is in the MP3 library; null while it isn't read yet.
+ * @param albums The list's files; null while they aren't read yet.
  */
 export function useTickedMp3LibraryFiles(
-  albums: readonly Mp3LibraryAlbum[] | null,
+  albums: readonly ListedAlbum[] | null,
 ): TickedMp3LibraryFiles {
   const files = useMemo(() => (albums ?? []).flatMap((album) => album.files), [albums]);
-  const filePaths = useMemo(() => files.map((file) => file.relativePath), [files]);
-  const { tickedKeys, setTicked, clearTicked } = useTickedKeys(filePaths);
+  const rowKeys = useMemo(() => files.map(getRowKey), [files]);
+  const { tickedKeys, setTicked, clearTicked } = useTickedKeys(rowKeys);
   const tickedFiles = useMemo(
-    () => files.filter((file) => tickedKeys.has(file.relativePath)),
+    () => files.filter((file) => tickedKeys.has(getRowKey(file))),
     [files, tickedKeys],
   );
 
   return {
-    tickedPaths: tickedKeys,
+    tickedKeys,
     tickedFiles,
     setFilesTicked: setTicked,
     clearTicks: clearTicked,

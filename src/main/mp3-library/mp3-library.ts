@@ -1,17 +1,31 @@
+import type { Download, DownloadsStatus } from "@shared/downloads/download";
+import type { Unsubscribe } from "@shared/ipc/subscription";
 import {
-  isMoreWaitingThanFits,
   readSendingDoneFraction,
   UNKNOWN_MP3_LIBRARY_STATUS,
   type Mp3LibraryAlbum,
+  type Mp3LibraryFile,
   type Mp3LibraryStatus,
   type OrganizingProgress,
   type SendingProgress,
+  type SentFile,
   type WaitingFiles,
 } from "@shared/mp3-library/mp3-library";
 import {
   mp3LibraryOrganizingSettingsSection,
   mp3LibrarySendingSettingsSection,
 } from "@shared/mp3-library/mp3-library-settings";
+import {
+  isWaitingFileSentWhenReady,
+  keepMarksOf,
+  leaveMarkedFiles,
+  listDownloadsToCome,
+  markFiles,
+  moveMarkToFile,
+  type DownloadedFile,
+  type FilesToSendSelection,
+  type SendWhenReadyMarks,
+} from "@shared/mp3-library/send-when-ready";
 import { Listeners } from "../events/listeners";
 import { describeFailure, PlainFailure } from "../failures/plain-failure";
 import { areFoldersApart } from "../files/folder-relations";
@@ -35,14 +49,19 @@ import { markMp3LibraryFolder } from "./mp3-library-marker";
 import { organizeMp3LibraryFiles } from "./mp3-library-organizing";
 import { joinDrivePath, splitDrivePath } from "./mp3-library-paths";
 import { sendFilesToMp3Library } from "./mp3-library-sending";
-import { FilesToSend, leaveOutSentFile } from "./files-to-send";
+import { FilesToSend, findWaitingFileAlbumName, leaveOutSentFile } from "./files-to-send";
+import { SendWhenReadyRecord } from "./send-when-ready-record";
 import { SoundTagReader } from "./sound-tag-reader";
-import type { WaitingFile } from "./waiting-files";
+import {
+  getWaitingFileRelativePath,
+  toWaitingFileRelativePath,
+  type WaitingFile,
+} from "./waiting-files";
 
 /** How often the MP3 library is looked for and its status read again. */
 const REFRESH_INTERVAL_MILLISECONDS = 4000;
 
-/** What is said when the waiting files aren't sent by themselves because they don't all fit. */
+/** What is said when the marked files aren't sent by themselves because they don't all fit. */
 const TOO_MUCH_TO_SEND_REASON = "Not sent automatically: not enough free space in the MP3 library.";
 
 const NOT_CONNECTED_REASON = "MP3 library not connected.";
@@ -69,13 +88,28 @@ interface Mp3LibraryDependencies {
   getWaitingFolderPath: () => string;
   /** Gives ffmpeg, which changes files' tags when they are organized. */
   helperPrograms: HelperProgramProvider;
+  /**
+   * The downloads: one for the MP3 library can be marked before its file is there, and its finished file
+   * joins the waiting files.
+   */
+  downloads: {
+    getStatus(): Pick<DownloadsStatus, "downloads">;
+    subscribeToFinished(listener: (download: Download) => void): Unsubscribe;
+  };
+}
+
+/** What a reading of the waiting folder found. */
+interface WaitingFilesReading {
+  waitingFiles: WaitingFiles;
+  /** The finished downloads whose files the reading has: they take their places with it. */
+  arrivedDownloads: readonly DownloadedFile[];
 }
 
 /**
  * The MP3 library: the folder the MP3 files are sent to (on an MP3 player, a memory card, or the
  * computer). Finds it at whatever drive letter by the marker file in its chosen folder, keeps its status
- * for the pages (connected, room, files waiting, sending, organizing), sends the waiting files to it, and
- * lists, organizes, and deletes what is in it.
+ * for the pages (connected, room, files waiting, sending, organizing), sends the waiting files to it (by
+ * themselves the ones marked "Send when ready"), and lists, organizes, and deletes what is in it.
  */
 export class Mp3Library {
   private status: Mp3LibraryStatus = UNKNOWN_MP3_LIBRARY_STATUS;
@@ -83,21 +117,32 @@ export class Mp3Library {
   private readonly finder = new Mp3LibraryFinder();
   private readonly tagReader = new SoundTagReader();
   private readonly filesToSend: FilesToSend;
+  private readonly sendWhenReady: SendWhenReadyRecord;
+  /** The finished downloads whose files no reading of the waiting folder has taken in yet. */
+  private arrivedDownloads: DownloadedFile[] = [];
   /** The reading of the status that runs now, if one does. */
   private runningRefresh: Promise<void> | null = null;
   private isSending = false;
-  /** True when files began to wait while a sending or an organizing ran: they are sent after it. */
+  /** True when files were to be sent while a sending or an organizing ran: they are sent after it. */
   private isSendingWantedAgain = false;
   private isOrganizing = false;
   /** How many files were sent in this run of the app. */
   private sentFileCount = 0;
 
   constructor(private readonly dependencies: Mp3LibraryDependencies) {
+    const { settingsStore, downloads } = dependencies;
     this.filesToSend = new FilesToSend({ ...dependencies, tagReader: this.tagReader });
+    this.sendWhenReady = new SendWhenReadyRecord(settingsStore);
     // What Organize would change shows in the MP3 library's list, which is read again when the rules change
-    dependencies.settingsStore.onSectionSaved(mp3LibraryOrganizingSettingsSection.name, () =>
+    settingsStore.onSectionSaved(mp3LibraryOrganizingSettingsSection.name, () =>
       this.changeStatus({ contentRevision: this.status.contentRevision + 1 }),
     );
+    // Switching `Send automatically` marks every file to send, or none
+    settingsStore.onSectionSaved(mp3LibrarySendingSettingsSection.name, () => {
+      this.changeMarks((marks) => marks);
+      this.sendMarkedFilesIfReady();
+    });
+    downloads.subscribeToFinished((download) => this.noteDownloadFinished(download));
   }
 
   /** Starts looking for the MP3 library, now and every few seconds while the app runs. */
@@ -113,14 +158,6 @@ export class Mp3Library {
 
   /** Calls the listener with the status whenever it changes. */
   readonly subscribeToStatus = this.statusListeners.subscribe;
-
-  /**
-   * Tells the MP3 library that the waiting folder got a new file (a download finished): the status is read
-   * again, and the waiting files are sent by themselves where that is wanted.
-   */
-  noteWaitingFilesChanged(): void {
-    void this.refreshAfterChange().then(() => this.sendByItselfIfWanted());
-  }
 
   /**
    * Makes a folder the MP3 library's: marks it with the marker file and remembers it. Fails with a plain
@@ -145,26 +182,60 @@ export class Mp3Library {
       chosenPathBelowDrive: pathBelowDrive,
       folderPath: joinDrivePath(driveLetter, pathBelowDrive),
       sendingFailureReason: null,
+      // The files sent before are another folder's
+      sentFiles: [],
       contentRevision: this.status.contentRevision + 1,
     });
     await this.refreshAfterChange();
-    this.sendByItselfIfWanted();
+    this.sendMarkedFilesIfReady();
   }
 
   /**
-   * Sends waiting files to the MP3 library, in order, until all are sent or one can't be. How it goes and how
-   * it ended show in the status; a call while a sending or an organizing runs does nothing.
-   *
-   * @param relativePaths The files to send, by their paths below the waiting folder; all when null.
+   * Sends waiting files to the MP3 library now, named by their paths below the waiting folder (all of
+   * them when null), in order, until all are sent or one can't be. Nothing is sent while the MP3 library
+   * isn't connected, or while a sending or an organizing runs. How it goes and how it ended show in the
+   * status.
    */
-  async sendWaitingFiles(relativePaths: readonly string[] | null = null): Promise<void> {
+  async sendFiles(relativePaths: readonly string[] | null): Promise<void> {
+    const { folderPath, waitingFiles } = this.status;
+    const sentPaths =
+      relativePaths ??
+      waitingFiles.albums.flatMap((album) => album.files.map((file) => file.relativePath));
+    if (folderPath !== null && sentPaths.length > 0) {
+      await this.sendWaitingFiles(sentPaths, () => true);
+    }
+  }
+
+  /**
+   * Marks files of the To send list "Send when ready", or takes their marks back. A marked file is sent
+   * by itself once it is downloaded and the MP3 library is connected: at once when both already are. One
+   * whose mark is taken back waits until it is sent by hand; one that is being copied is still sent.
+   */
+  setFilesSentWhenReady(files: FilesToSendSelection, isSentWhenReady: boolean): void {
+    const namedFiles = this.resolveFilesToSend(files);
+    this.changeMarks((marks) => markFiles(marks, namedFiles, isSentWhenReady));
+    if (isSentWhenReady) {
+      this.sendMarkedFilesIfReady();
+    }
+  }
+
+  /**
+   * Sends waiting files to the MP3 library, named by their paths below the waiting folder, in order, until
+   * all are sent or one can't be; one that isn't wanted any more when its turn comes is left out. A call
+   * while a sending or an organizing runs does nothing.
+   */
+  private async sendWaitingFiles(
+    relativePaths: readonly string[],
+    isStillWanted: (relativePath: string) => boolean,
+  ): Promise<void> {
     if (this.isSending || this.isOrganizing) {
       return;
     }
     this.isSending = true;
+    this.changeStatus({ sentFiles: [] });
     let failureReason: string | null;
     try {
-      failureReason = await this.runSending(relativePaths);
+      failureReason = await this.runSending(relativePaths, isStillWanted);
     } finally {
       this.isSending = false;
     }
@@ -177,7 +248,7 @@ export class Mp3Library {
     const isSentAgain = this.isSendingWantedAgain && failureReason === null;
     this.isSendingWantedAgain = false;
     if (isSentAgain) {
-      this.sendByItselfIfWanted();
+      this.sendMarkedFilesIfReady();
     }
   }
 
@@ -234,8 +305,8 @@ export class Mp3Library {
       // The files of an MP3 library that is gone look deleted, but they are still on it
       throw new PlainFailure(DISCONNECTED_WHILE_DELETING_REASON);
     }
-    // The room this made may be what the waiting files were held back for
-    this.sendByItselfIfWanted();
+    // The room this made may be what the marked files were held back for
+    this.sendMarkedFilesIfReady();
     if (notDeletedCount > 0) {
       throw new PlainFailure(
         notDeletedCount === 1
@@ -271,9 +342,9 @@ export class Mp3Library {
       this.changeStatus({ organizing: null, contentRevision: this.status.contentRevision + 1 });
     }
     await this.refreshAfterChange();
-    // Files that began to wait meanwhile are sent now, where that is wanted
+    // Files that were to be sent meanwhile are sent now
     this.isSendingWantedAgain = false;
-    this.sendByItselfIfWanted();
+    this.sendMarkedFilesIfReady();
     if (notChangedCount > 0) {
       throw new PlainFailure(
         notChangedCount === 1
@@ -314,11 +385,11 @@ export class Mp3Library {
     };
   }
 
-  /**
-   * Sends the named waiting files (all when null); returns why not everything was sent, in plain words, or
-   * null when it was.
-   */
-  private async runSending(relativePaths: readonly string[] | null): Promise<string | null> {
+  /** Sends the named waiting files; returns why not everything was sent, in plain words, or null when it was. */
+  private async runSending(
+    relativePaths: readonly string[],
+    isStillWanted: (relativePath: string) => boolean,
+  ): Promise<string | null> {
     const { folderPath } = this.status;
     if (folderPath === null) {
       return NOT_CONNECTED_REASON;
@@ -337,6 +408,7 @@ export class Mp3Library {
     try {
       await sendFilesToMp3Library(files, folderPath, {
         isComputerCopyRemoved,
+        isStillWanted: (file) => isStillWanted(getWaitingFileRelativePath(file)),
         onProgress: (sending) => timedProgress.note(sending),
         onFileSent: (file, isComputerCopyLeft) => this.noteFileSent(file, isComputerCopyLeft),
       });
@@ -351,37 +423,130 @@ export class Mp3Library {
     }
   }
 
-  /** Shows a file that was just sent in the MP3 library instead of among the waiting ones. */
+  /** Shows a file that was just sent in the MP3 library, as a new one, instead of among the waiting ones. */
   private noteFileSent(file: WaitingFile, isComputerCopyLeft: boolean): void {
     if (isComputerCopyLeft) {
       this.filesToSend.noteSent(file);
     }
     this.sentFileCount += 1;
+    const { waitingFiles, sentFiles } = this.status;
+    const relativePath = getWaitingFileRelativePath(file);
+    const contentRevision = this.status.contentRevision + 1;
+    const sentFile: SentFile = {
+      relativePath,
+      name: file.name,
+      albumName: findWaitingFileAlbumName(waitingFiles, relativePath) ?? file.albumFolderName,
+      sizeBytes: file.sizeBytes,
+      sentAtRevision: contentRevision,
+    };
     this.changeStatus({
-      waitingFiles: leaveOutSentFile(this.status.waitingFiles, file),
-      contentRevision: this.status.contentRevision + 1,
+      waitingFiles: leaveOutSentFile(waitingFiles, file),
+      // Nothing is kept of its mark: a later file of its name starts anew
+      sendWhenReady: this.sendWhenReady.change((marks) =>
+        markFiles(
+          marks,
+          { relativePaths: [relativePath], downloadIds: [] },
+          marks.isMarkedByDefault,
+        ),
+      ),
+      sentFiles: [...sentFiles, sentFile],
+      contentRevision,
     });
   }
 
   /**
-   * Sends the waiting files without being asked, when the setting says so, the MP3 library is connected, and
-   * they all fit; when they don't fit, says so instead of sending a part.
+   * Sends the waiting files that are marked "Send when ready", without being asked, while the MP3 library is
+   * connected and they all fit; when they don't fit, says so instead of sending a part.
    */
-  private sendByItselfIfWanted(): void {
-    const { isSentAutomatically } = this.dependencies.settingsStore.loadSection(
-      mp3LibrarySendingSettingsSection,
-    );
-    const { folderPath, waitingFiles } = this.status;
-    if (!isSentAutomatically || folderPath === null || waitingFiles.count === 0) {
+  private sendMarkedFilesIfReady(): void {
+    const markedFiles = this.listMarkedWaitingFiles();
+    if (this.status.folderPath === null || markedFiles.length === 0) {
       return;
     }
     if (this.isSending || this.isOrganizing) {
       this.isSendingWantedAgain = true;
-    } else if (isMoreWaitingThanFits(this.status)) {
+    } else if (this.isMoreMarkedThanFits()) {
       this.changeStatus({ sendingFailureReason: TOO_MUCH_TO_SEND_REASON });
     } else {
-      void this.sendWaitingFiles();
+      // A file whose mark is taken back before its turn is left out
+      void this.sendWaitingFiles(
+        markedFiles.map((file) => file.relativePath),
+        (relativePath) => isWaitingFileSentWhenReady(this.status.sendWhenReady, relativePath),
+      );
     }
+  }
+
+  /** Returns the waiting files that are marked "Send when ready", in the order they are sent. */
+  private listMarkedWaitingFiles(): Mp3LibraryFile[] {
+    const { waitingFiles, sendWhenReady } = this.status;
+    return leaveMarkedFiles(
+      waitingFiles.albums.flatMap((album) => album.files),
+      sendWhenReady,
+    );
+  }
+
+  /** True when the marked waiting files take more than the MP3 library's free space (as far as it is known). */
+  private isMoreMarkedThanFits(): boolean {
+    const markedBytes = this.listMarkedWaitingFiles().reduce(
+      (sizeBytes, file) => sizeBytes + file.sizeBytes,
+      0,
+    );
+    return this.status.freeBytes !== null && markedBytes > this.status.freeBytes;
+  }
+
+  /** Changes the "Send when ready" marks, keeps them, and shows them. */
+  private changeMarks(changeMarks: (marks: SendWhenReadyMarks) => SendWhenReadyMarks): void {
+    this.changeStatus({ sendWhenReady: this.sendWhenReady.change(changeMarks) });
+    this.dropOutdatedTooMuchReason();
+  }
+
+  /**
+   * Returns the files a request names as they are now: a download whose file has taken its place
+   * meanwhile is named by its file.
+   */
+  private resolveFilesToSend(files: FilesToSendSelection): FilesToSendSelection {
+    const pathsByDownloadId = new Map(
+      this.status.downloadedFiles.map((file) => [file.downloadId, file.relativePath]),
+    );
+    return {
+      relativePaths: [
+        ...files.relativePaths,
+        ...files.downloadIds.flatMap((downloadId) => pathsByDownloadId.get(downloadId) ?? []),
+      ],
+      downloadIds: files.downloadIds.filter((downloadId) => !pathsByDownloadId.has(downloadId)),
+    };
+  }
+
+  /** Returns all the files to send: the waiting ones, and the downloads whose files are still to come. */
+  private listFilesToSend(
+    waitingFiles: WaitingFiles,
+    downloadedFiles: readonly DownloadedFile[],
+  ): FilesToSendSelection {
+    const { downloads } = this.dependencies.downloads.getStatus();
+    return {
+      relativePaths: waitingFiles.albums.flatMap((album) =>
+        album.files.map((file) => file.relativePath),
+      ),
+      downloadIds: listDownloadsToCome(downloads, downloadedFiles).map((download) => download.id),
+    };
+  }
+
+  /**
+   * Lets the finished file of a download for the MP3 library join the waiting files, with the next reading
+   * of the waiting folder (see `takeInWaitingFiles`).
+   */
+  private noteDownloadFinished(download: Download): void {
+    if (download.form !== "sound" || download.filePath === null) {
+      return;
+    }
+    this.arrivedDownloads.push({
+      downloadId: download.id,
+      relativePath: toWaitingFileRelativePath(
+        this.dependencies.getWaitingFolderPath(),
+        download.filePath,
+      ),
+    });
+    void this.refreshAfterChange();
   }
 
   /** Reads the status again. A call that comes while a reading runs gets that one instead. */
@@ -410,7 +575,7 @@ export class Mp3Library {
       ? await this.finder.find(chosenFolder, this.status.folderPath)
       : null;
     const space = folderPath === null ? null : await readDriveSpace(folderPath);
-    const waitingFiles = await this.readWaitingFiles();
+    const reading = await this.readWaitingFiles();
     const isJustConnected = folderPath !== null && !wasConnected;
     this.changeStatus({
       isKnown: true,
@@ -418,28 +583,57 @@ export class Mp3Library {
       folderPath,
       freeBytes: space?.freeBytes ?? null,
       totalBytes: space?.totalBytes ?? null,
-      waitingFiles,
+      ...(reading ? this.takeInWaitingFiles(reading) : {}),
       contentRevision: this.status.contentRevision + (isJustConnected ? 1 : 0),
       // What an earlier sending ended with says nothing about the MP3 library connected now
       ...(isJustConnected ? { sendingFailureReason: null } : {}),
     });
     this.dropOutdatedTooMuchReason();
-    if (isJustConnected) {
-      this.sendByItselfIfWanted();
+    if (isJustConnected || (reading !== null && reading.arrivedDownloads.length > 0)) {
+      this.sendMarkedFilesIfReady();
     }
   }
 
-  /** Reads the files that wait; as the status has them when one was sent during the reading. */
-  private async readWaitingFiles(): Promise<WaitingFiles> {
+  /**
+   * Reads the files that wait, with the downloads finished before the reading, whose files it has. Null
+   * when a file was sent during the reading: the status has the waiting files as they are now.
+   */
+  private async readWaitingFiles(): Promise<WaitingFilesReading | null> {
     const sentFileCountBefore = this.sentFileCount;
+    const arrivedDownloads = [...this.arrivedDownloads];
     const waitingFiles = await this.filesToSend.describe();
-    return this.sentFileCount === sentFileCountBefore ? waitingFiles : this.status.waitingFiles;
+    return this.sentFileCount === sentFileCountBefore ? { waitingFiles, arrivedDownloads } : null;
   }
 
-  /** Takes back the note that the waiting files don't fit, once they do (or none wait any more). */
+  /**
+   * Returns what a reading of the waiting folder changes in the status: the waiting files, the downloads
+   * whose files have taken their places among them, each file marked as its download was, and the marks
+   * without what they kept of files that are gone.
+   */
+  private takeInWaitingFiles({
+    waitingFiles,
+    arrivedDownloads,
+  }: WaitingFilesReading): Pick<
+    Mp3LibraryStatus,
+    "waitingFiles" | "downloadedFiles" | "sendWhenReady"
+  > {
+    this.arrivedDownloads = this.arrivedDownloads.slice(arrivedDownloads.length);
+    const downloadedFiles = [...this.status.downloadedFiles, ...arrivedDownloads];
+    const filesToSend = this.listFilesToSend(waitingFiles, downloadedFiles);
+    const sendWhenReady = this.sendWhenReady.change((marks) => {
+      const movedMarks = arrivedDownloads.reduce(moveMarkToFile, marks);
+      // No file listed may mean the waiting folder is out of reach for a moment: nothing is forgotten then
+      const knownPaths =
+        waitingFiles.count > 0 ? filesToSend.relativePaths : movedMarks.exceptions.relativePaths;
+      return keepMarksOf(movedMarks, { ...filesToSend, relativePaths: knownPaths });
+    });
+    return { waitingFiles, downloadedFiles, sendWhenReady };
+  }
+
+  /** Takes back the note that the marked files don't fit, once they do (or none is marked any more). */
   private dropOutdatedTooMuchReason(): void {
     const isNoteShown = this.status.sendingFailureReason === TOO_MUCH_TO_SEND_REASON;
-    if (isNoteShown && !isMoreWaitingThanFits(this.status)) {
+    if (isNoteShown && !this.isMoreMarkedThanFits()) {
       this.changeStatus({ sendingFailureReason: null });
     }
   }

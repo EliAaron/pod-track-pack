@@ -1,5 +1,6 @@
 import type { Outcome } from "@shared/ipc/outcome";
 import type { Mp3LibraryAlbum, Mp3LibraryStatus } from "@shared/mp3-library/mp3-library";
+import type { FilesToSendSelection } from "@shared/mp3-library/send-when-ready";
 import type { Unsubscribe } from "@shared/ipc/subscription";
 import { getPreloadApi } from "./preload-api-access";
 
@@ -19,11 +20,23 @@ export function chooseMp3LibraryFolder(): Promise<Outcome<void>> {
 }
 
 /**
- * Sends waiting files to the MP3 library: those named by their paths below the waiting folder, or all when
- * null. How it goes and how it ended show in its status.
+ * Sends waiting files to the MP3 library now, named by their paths below the waiting folder (all of them
+ * when null). Nothing is sent while the MP3 library isn't connected, or while a sending or an organizing
+ * runs. How it goes and how it ended show in its status.
  */
-export function sendWaitingFilesToMp3Library(relativePaths: string[] | null): Promise<void> {
-  return getPreloadApi().mp3Library.sendWaitingFiles(relativePaths);
+export function sendFilesToMp3Library(relativePaths: string[] | null): Promise<void> {
+  return getPreloadApi().mp3Library.sendFiles(relativePaths);
+}
+
+/**
+ * Marks files of the To send list as sent automatically (once downloaded and the MP3 library is
+ * connected), or takes that back.
+ */
+export function setFilesSentAutomatically(
+  files: FilesToSendSelection,
+  isSentAutomatically: boolean,
+): Promise<void> {
+  return getPreloadApi().mp3Library.setFilesSentWhenReady(files, isSentAutomatically);
 }
 
 /**

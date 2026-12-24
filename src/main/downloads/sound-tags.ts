@@ -6,6 +6,12 @@ import { formatSortableDay, type LocalDay } from "./local-day";
 /** The genre every episode's file is tagged with. */
 const GENRE = "Podcast";
 
+/**
+ * The name of the tag that holds the link of the page a file came from: the name ffmpeg and yt-dlp know
+ * it by. In an MP3 file it is a text tag of the user's own kind (a TXXX frame), which players pass over.
+ */
+export const PAGE_URL_TAG_NAME = "purl";
+
 /** The tags written into an MP3 file. */
 export interface SoundTags {
   album: string;
@@ -16,6 +22,8 @@ export interface SoundTags {
   date: string | null;
   /** Null for none. */
   genre: string | null;
+  /** The link of the page it came from (e.g. the episode's); null for none. */
+  pageUrl: string | null;
 }
 
 /** What an episode's tags are made from. */
@@ -26,6 +34,8 @@ interface TaggedEpisode {
   title: string;
   /** The day the episode came out; null when not known. */
   publishedDay: LocalDay | null;
+  /** The link of the episode's page; null when not known. */
+  pageUrl: string | null;
 }
 
 /** Returns the tags of an episode's MP3 file. */
@@ -37,20 +47,27 @@ export function createSoundTags(episode: TaggedEpisode): SoundTags {
     title: toOneLine(episode.title),
     date: publishedDay ? formatSortableDay(publishedDay) : null,
     genre: GENRE,
+    pageUrl: episode.pageUrl,
   };
 }
 
 /**
  * Returns the tags of an MP3 file of its own as the user gave them, each on one line; an empty date
  * writes none, and no genre is written (what the file holds is the user's to say).
+ *
+ * @param pageUrl The link of the page the file came from; null when not known.
  */
-export function createGivenSoundTags(given: Omit<Mp3FileTags, "hasCover">): SoundTags {
+export function createGivenSoundTags(
+  given: Omit<Mp3FileTags, "hasCover">,
+  pageUrl: string | null,
+): SoundTags {
   return {
     album: toOneLine(given.album),
     artist: toOneLine(given.artist),
     title: toOneLine(given.title),
     date: toOneLine(given.date) || null,
     genre: null,
+    pageUrl,
   };
 }
 
@@ -92,6 +109,7 @@ export function createTagArguments(tags: SoundTags): string[] {
     ...createTagArgument("album_artist", tags.artist),
     ...(tags.genre === null ? [] : createTagArgument("genre", tags.genre)),
     ...(tags.date === null ? [] : createTagArgument("date", tags.date)),
+    ...(tags.pageUrl === null ? [] : createTagArgument(PAGE_URL_TAG_NAME, tags.pageUrl)),
   ];
 }
 

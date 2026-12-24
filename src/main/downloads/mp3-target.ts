@@ -140,7 +140,12 @@ async function prepareLibraryFileTarget(
     },
     publishedAt,
     coverFilePath,
-    tags: createSoundTags({ albumName: request.albumName, title: episodeName, publishedDay }),
+    tags: createSoundTags({
+      albumName: request.albumName,
+      title: episodeName,
+      publishedDay,
+      pageUrl: request.episode.pageUrl,
+    }),
   };
 }
 
@@ -170,7 +175,7 @@ async function prepareOwnFileTarget(
     },
     publishedAt,
     coverFilePath: givenTags.hasCover ? await getCoverFilePath(setup) : null,
-    tags: createGivenSoundTags(givenTags),
+    tags: createGivenSoundTags(givenTags, setup.request.episode.pageUrl),
   };
 }
 

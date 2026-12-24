@@ -59,6 +59,7 @@ export function createSoundDownloadTask(
       episodeKey: request.episodeKey,
       channelId: request.channelId,
       title: request.ownFileTags?.title ?? request.episode.title,
+      pageUrl: request.episode.pageUrl,
       albumName: request.ownFileTags?.album ?? request.albumName,
       qualityLabel: null,
     },

@@ -40,7 +40,7 @@ export function IconButton({
           "flex shrink-0 items-center justify-center rounded-md transition-[color,background-color,opacity] disabled:pointer-events-none disabled:opacity-40",
           size === "small" ? "size-6 [&_svg]:size-3.5" : "size-8 [&_svg]:size-4",
           isPressed
-            ? "bg-sky-300/15 text-sky-100 hover:bg-sky-300/25"
+            ? "bg-sky-300/15 text-sky-300 hover:bg-sky-300/25"
             : "text-muted-foreground hover:bg-white/10 hover:text-foreground",
         )}
       >

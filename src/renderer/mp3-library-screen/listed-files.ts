@@ -1,10 +1,40 @@
-import type { Mp3LibraryAlbum } from "@shared/mp3-library/mp3-library";
+import { getRowKey, type ListedAlbum, type ListedFile } from "./listed-file";
 import type { TickedMp3LibraryFiles } from "./use-ticked-mp3-library-files";
 
-/** The files of one section of the MP3 library screen's list, as it shows them. */
+/** How a sending shows on the rows of one of the MP3 library screen's lists; files are named by `getRowKey`. */
+export interface SendingOnRows {
+  /** The file being copied, and how far its copy is (0 to 1); null while none is. */
+  copyingFile: { rowKey: string; copiedFraction: number } | null;
+  /** The files the last sending copied (the one in progress too). */
+  sentKeys: ReadonlySet<string>;
+  /** The files the list shows ahead of their arrival in it (see `ArrivingFile`). */
+  arrivingKeys: ReadonlySet<string>;
+}
+
+/** The files of one of the MP3 library screen's lists, as it shows them. */
 export interface ListedFiles {
-  albums: readonly Mp3LibraryAlbum[];
-  /** The files whose rows fade out, about to leave the list. */
-  leavingPaths: ReadonlySet<string>;
+  albums: readonly ListedAlbum[];
+  /** The files whose rows fade out, about to leave the list, by `getRowKey`. */
+  leavingKeys: ReadonlySet<string>;
   ticks: TickedMp3LibraryFiles;
+  sending: SendingOnRows;
+  /** Asks the user whether to delete the given files, and deletes them when confirmed. */
+  askToDelete: (files: readonly ListedFile[]) => void;
+  /** True while files can't be deleted (e.g. another deletion runs). */
+  isDeletionBlocked: boolean;
+}
+
+/** Returns the files that are the list's own: without the ones it shows ahead of their arrival. */
+export function leaveOutArrivingFiles(
+  files: readonly ListedFile[],
+  { arrivingKeys }: SendingOnRows,
+): readonly ListedFile[] {
+  return arrivingKeys.size === 0
+    ? files
+    : files.filter((file) => !arrivingKeys.has(getRowKey(file)));
+}
+
+/** Returns the files that are there already: without the downloads whose files are still to come. */
+export function leaveOutDownloads(files: readonly ListedFile[]): readonly ListedFile[] {
+  return files.filter((file) => file.download === undefined);
 }

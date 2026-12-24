@@ -25,6 +25,8 @@ export interface Download {
   /** The channel it was asked from; null for a single link. */
   channelId: string | null;
   title: string;
+  /** The page of the episode it is of; null where its source gives none. */
+  pageUrl: string | null;
   /** The album its file is tagged with; empty for a file without tags of the app's. */
   albumName: string;
   /**

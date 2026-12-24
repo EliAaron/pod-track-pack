@@ -45,6 +45,7 @@ export function createVideoDownloadTask(
       episodeKey: request.episodeKey,
       channelId: null,
       title: request.episode.title,
+      pageUrl: request.episode.pageUrl,
       albumName: "",
       qualityLabel: request.quality.label,
     },

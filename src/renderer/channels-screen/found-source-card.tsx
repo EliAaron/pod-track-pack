@@ -3,7 +3,7 @@ import type { SourcePreview } from "@shared/channels/channels-ipc";
 import { SOURCE_KINDS } from "@shared/sources/source-kinds";
 import { CoverPicture } from "@/components/cover-picture";
 import { Button } from "@/components/ui/button";
-import { EpisodeDate, EpisodeTitle } from "@/episodes/episode-cells";
+import { EpisodeDate, LinkedEpisodeTitle } from "@/episodes/episode-cells";
 import { formatCount } from "@/format/formats";
 
 /** How many of the found source's latest episodes show. */
@@ -46,8 +46,8 @@ export function FoundSourceCard({ preview, isOnChannelAlready, onAdd }: FoundSou
       )}
       <ul className="flex flex-col gap-0.5 text-xs">
         {episodes.slice(0, SHOWN_EPISODE_COUNT).map((episode) => (
-          <li key={episode.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3">
-            <EpisodeTitle title={episode.title} />
+          <li key={episode.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
+            <LinkedEpisodeTitle title={episode.title} pageUrl={episode.pageUrl} />
             <EpisodeDate
               publishedAt={episode.publishedAt}
               isApproximate={episode.isPublishedAtApproximate}

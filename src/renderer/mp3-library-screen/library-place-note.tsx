@@ -41,7 +41,7 @@ const EMPTY_TEXT: PlaceNoteText = {
 interface LibraryPlaceNoteProps {
   /** True once the MP3 library's folder was read, while it is connected. */
   isRead: boolean;
-  /** True under the files to send: the note is then one line; otherwise it fills the page. */
+  /** True under the files to send: the note is then one line in a box; otherwise it fills the page. */
   isCompact: boolean;
 }
 
@@ -70,11 +70,11 @@ function FullPageNote({ text }: { text: PlaceNoteText }) {
   );
 }
 
-/** The note as one line under the files to send. */
+/** The note as one line in a box of its own, under the files to send. */
 function OneLineNote({ text }: { text: PlaceNoteText }) {
   const { icon: Icon, title, explanation, offersFolderChoice } = text;
   return (
-    <div className="flex animate-in items-center gap-3 border-t border-white/10 px-3 py-3 duration-standard fade-in">
+    <div className="flex shrink-0 animate-in items-center gap-3 rounded-lg border border-white/10 px-3 py-3 duration-standard fade-in">
       <Icon className="size-4 shrink-0 text-muted-foreground" />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span>{title}</span>

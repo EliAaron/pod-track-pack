@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AudioLines, FileMusic, Headphones, Library, Video } from "lucide-react";
 import type { LinkedItem } from "@shared/single-link/linked-item";
 import { SOURCE_KINDS } from "@shared/sources/source-kinds";
+import { PageLinkButtons } from "@/components/page-link-buttons";
 import { CoverPicture } from "@/components/cover-picture";
 import { SegmentedChoice } from "@/components/segmented-choice";
 import { formatDate, formatLength } from "@/format/formats";
@@ -85,7 +86,7 @@ function LinkedItemHeader({ item }: LinkedItemCardProps) {
   return (
     <div className="flex items-center gap-4">
       <CoverPicture pictureUrl={item.pictureUrl} className="size-20 rounded-lg" />
-      <div className="flex min-w-0 flex-col gap-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span dir="auto" className="font-medium">
           {item.title}
         </span>
@@ -99,6 +100,9 @@ function LinkedItemHeader({ item }: LinkedItemCardProps) {
           {describeFacts(item)}
         </span>
       </div>
+      <span className="self-start">
+        <PageLinkButtons url={item.link} />
+      </span>
     </div>
   );
 }

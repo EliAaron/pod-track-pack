@@ -11,7 +11,11 @@ export const TRAFFIC_COLORS = { downloads: "#338ced", total: "#8f8f8f" } as cons
 
 const GRID_COLOR = "rgb(255 255 255 / 10%)";
 const POINTED_LINE_COLOR = "rgb(255 255 255 / 40%)";
-const LINE_WIDTH_PIXELS = 2;
+const LINE_WIDTH_PIXELS = 1;
+const DOT_EDGE_WIDTH_PIXELS = 2;
+
+/** How strong the fill under the downloads' line is at the graph's top; it fades out to the baseline. */
+const FILL_TOP_OPACITY = 0.55;
 const POINTED_DOT_RADIUS_PIXELS = 4;
 
 /** Room above and below the lines, so neither they nor a dot on them is cut off. */
@@ -43,8 +47,9 @@ interface GraphPoint {
 }
 
 /**
- * Draws the graph of the network traffic: the computer's as a gray area, and before it the downloads' as
- * a blue one, both on one scale; and what is pointed at, a line down the graph with a dot on each.
+ * Draws the graph of the network traffic: the computer's as a thin gray line, and before it the
+ * downloads' as a blue one with a soft fill under it, both on one scale; and what is pointed at, a line
+ * down the graph with a dot on each.
  */
 export function drawTrafficGraph(
   context: CanvasRenderingContext2D,
@@ -55,14 +60,18 @@ export function drawTrafficGraph(
   const { history } = picture;
   context.clearRect(0, 0, size.widthPixels, size.heightPixels);
   drawGridLine(context, placement, MARGIN_PIXELS);
-  drawSeries(context, placement, history, history.totalBytesPerSecond, TRAFFIC_COLORS.total);
-  drawSeries(
-    context,
+  drawGridLine(context, placement, (MARGIN_PIXELS + placement.baselineY) / 2);
+  for (const points of placeMeasuredStretches(placement, history, history.totalBytesPerSecond)) {
+    strokeLine(context, points, TRAFFIC_COLORS.total);
+  }
+  for (const points of placeMeasuredStretches(
     placement,
     history,
     history.downloadsBytesPerSecond,
-    TRAFFIC_COLORS.downloads,
-  );
+  )) {
+    fillUnderLine(context, points, placement.baselineY, TRAFFIC_COLORS.downloads);
+    strokeLine(context, points, TRAFFIC_COLORS.downloads);
+  }
   drawGridLine(context, placement, placement.baselineY);
   if (picture.pointedAtMilliseconds !== null) {
     drawPointedMoment(context, placement, history, picture.pointedAtMilliseconds);
@@ -94,20 +103,6 @@ function drawGridLine(
   context.fillRect(0, Math.round(atY), widthPixels, 1);
 }
 
-/** Draws one series: a line with a soft fill under it, open where nothing was measured. */
-function drawSeries(
-  context: CanvasRenderingContext2D,
-  placement: GraphPlacement,
-  history: TrafficHistory,
-  speedsBytesPerSecond: readonly (number | null)[],
-  color: string,
-): void {
-  for (const points of placeMeasuredStretches(placement, history, speedsBytesPerSecond)) {
-    fillUnderLine(context, points, placement.baselineY, color);
-    strokeLine(context, points, color);
-  }
-}
-
 /** Places a series' samples, as one list of points for each stretch measured without a break. */
 function placeMeasuredStretches(
   { placeTime, placeSpeed }: GraphPlacement,
@@ -133,6 +128,7 @@ function placeMeasuredStretches(
   return stretches;
 }
 
+/** Fills what lies under a line with its color, fading out from the graph's top to the baseline. */
 function fillUnderLine(
   context: CanvasRenderingContext2D,
   points: readonly GraphPoint[],
@@ -144,13 +140,17 @@ function fillUnderLine(
   if (!firstPoint || !lastPoint) {
     return;
   }
+  const fading = context.createLinearGradient(0, MARGIN_PIXELS, 0, baselineY);
+  fading.addColorStop(0, color);
+  fading.addColorStop(1, "transparent");
   context.beginPath();
   context.moveTo(firstPoint.x, baselineY);
-  points.forEach(({ x, y }) => context.lineTo(x, y));
+  context.lineTo(firstPoint.x, firstPoint.y);
+  traceSmoothLine(context, points);
   context.lineTo(lastPoint.x, baselineY);
   context.closePath();
-  context.globalAlpha = 0.2;
-  context.fillStyle = color;
+  context.globalAlpha = FILL_TOP_OPACITY;
+  context.fillStyle = fading;
   context.fill();
   context.globalAlpha = 1;
 }
@@ -160,12 +160,37 @@ function strokeLine(
   points: readonly GraphPoint[],
   color: string,
 ): void {
+  const firstPoint = points[0];
+  if (!firstPoint) {
+    return;
+  }
   context.beginPath();
-  points.forEach(({ x, y }) => context.lineTo(x, y));
+  context.moveTo(firstPoint.x, firstPoint.y);
+  traceSmoothLine(context, points);
   context.strokeStyle = color;
   context.lineWidth = LINE_WIDTH_PIXELS;
   context.lineJoin = "round";
   context.stroke();
+}
+
+/**
+ * Continues the path from the first point through the others, rounding every corner: each point bends a
+ * curve that runs between the middles of the stretches beside it.
+ */
+function traceSmoothLine(context: CanvasRenderingContext2D, points: readonly GraphPoint[]): void {
+  const lastPoint = points.at(-1);
+  points.slice(1, -1).forEach((point, index) => {
+    const nextPoint = points[index + 2] ?? point;
+    context.quadraticCurveTo(
+      point.x,
+      point.y,
+      (point.x + nextPoint.x) / 2,
+      (point.y + nextPoint.y) / 2,
+    );
+  });
+  if (lastPoint) {
+    context.lineTo(lastPoint.x, lastPoint.y);
+  }
 }
 
 /** Draws a line down the graph at the moment pointed at, and a dot on each series there. */
@@ -197,6 +222,6 @@ function drawDot(context: CanvasRenderingContext2D, { x, y }: GraphPoint, color:
   context.fillStyle = color;
   context.fill();
   context.strokeStyle = APP_DARK_COLOR;
-  context.lineWidth = LINE_WIDTH_PIXELS;
+  context.lineWidth = DOT_EDGE_WIDTH_PIXELS;
   context.stroke();
 }

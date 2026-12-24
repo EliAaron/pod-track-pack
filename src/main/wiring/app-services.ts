@@ -132,19 +132,19 @@ function createDownloadingParts(appDataPath: string, stores: DataStores): Downlo
     isYoutubeSignInAllowed: () =>
       settingsStore.loadSection(youtubeSignInSettingsSection).isFirefoxSignInUsed,
   });
-  const mp3Library = new Mp3Library({
-    settingsStore,
-    getWaitingFolderPath: () => appFolders.getWaitingFolderPath(),
-    helperPrograms,
-  });
   const networkTraffic = new NetworkTraffic();
   const downloadQueue = createDownloadQueue(appDataPath, stores, {
     appFolders,
     helperPrograms,
     pictureCache,
     sourceKinds,
-    mp3Library,
     networkTraffic,
+  });
+  const mp3Library = new Mp3Library({
+    settingsStore,
+    getWaitingFolderPath: () => appFolders.getWaitingFolderPath(),
+    helperPrograms,
+    downloads: downloadQueue,
   });
   const savedFiles = new SavedFiles({
     savedFileStore: new SavedFileStore(join(appDataPath, DATA_PLACES.savedFilesFile)),
@@ -168,14 +168,14 @@ function createDownloadingParts(appDataPath: string, stores: DataStores): Downlo
 
 /**
  * Creates the download queue, with what its tasks work with. A finished download for the MP3 library is
- * remembered for good, and the MP3 library is told that a file waits for it.
+ * remembered for good.
  */
 function createDownloadQueue(
   appDataPath: string,
   stores: DataStores,
-  parts: Omit<DownloadingParts, "downloadQueue" | "savedFiles">,
+  parts: Omit<DownloadingParts, "downloadQueue" | "savedFiles" | "mp3Library">,
 ): DownloadQueue {
-  const { appFolders, helperPrograms, sourceKinds, mp3Library, networkTraffic } = parts;
+  const { appFolders, helperPrograms, sourceKinds, networkTraffic } = parts;
   const getSettings = () => stores.settingsStore.loadSection(downloadSettingsSection);
   const taskDependencies: DownloadTaskDependencies = {
     sourceKinds,
@@ -185,10 +185,7 @@ function createDownloadQueue(
     getWaitingFolderPath: () => appFolders.getWaitingFolderPath(),
     getAudioFolderPath: () => appFolders.getAudioFolderPath(),
     getVideosFolderPath: () => appFolders.getVideosFolderPath(),
-    onFinished: (finished) => {
-      rememberDownloadedEpisode(stores.rememberedEpisodeStore, finished);
-      mp3Library.noteWaitingFilesChanged();
-    },
+    onFinished: (finished) => rememberDownloadedEpisode(stores.rememberedEpisodeStore, finished),
   };
   return new DownloadQueue({
     temporaryFolderPath: join(appDataPath, DATA_PLACES.unfinishedDownloadsFolder),

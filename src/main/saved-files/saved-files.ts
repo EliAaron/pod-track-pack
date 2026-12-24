@@ -138,6 +138,7 @@ export class SavedFiles {
     const savedFile: SavedFile = {
       id: randomUUID(),
       title: download.title,
+      pageUrl: download.pageUrl,
       form,
       formatLabel: download.qualityLabel ?? "MP3",
       filePath,

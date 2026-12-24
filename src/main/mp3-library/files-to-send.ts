@@ -74,6 +74,17 @@ export class FilesToSend {
   }
 }
 
+/** Returns the album a waiting file shows in, named by its path below the waiting folder; null when it doesn't wait. */
+export function findWaitingFileAlbumName(
+  waitingFiles: WaitingFiles,
+  relativePath: string,
+): string | null {
+  const album = waitingFiles.albums.find((waitingAlbum) =>
+    waitingAlbum.files.some((file) => file.relativePath === relativePath),
+  );
+  return album?.name ?? null;
+}
+
 /** Returns the waiting files without one that was just sent. */
 export function leaveOutSentFile(waitingFiles: WaitingFiles, sentFile: WaitingFile): WaitingFiles {
   const sentPath = getWaitingFileRelativePath(sentFile);

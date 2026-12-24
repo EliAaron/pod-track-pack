@@ -1,13 +1,14 @@
 import { cn } from "cn";
 import type { ChannelEpisode, EpisodeMark } from "@shared/episodes/channel-episode";
 import { SOURCE_KINDS } from "@shared/sources/source-kinds";
+import { isolateDirection } from "@shared/text/text-direction";
 import { useChannelOverview } from "@/channels/channels-status";
+import { PageLinkButtons } from "@/components/page-link-buttons";
 import { WithTooltip } from "@/components/with-tooltip";
 import { DownloadControlButtons } from "@/downloads/download-control-buttons";
 import { DownloadStateNote } from "@/downloads/download-state-note";
 import { useEpisodeSoundDownload } from "@/downloads/downloads-status";
 import { formatDate, formatLength, formatSize } from "@/format/formats";
-import { isolateDirection } from "@/format/text-direction";
 
 // What a list of episodes shows of one episode, the same on the What's new screen and on a channel's page.
 
@@ -19,6 +20,25 @@ export function EpisodeTitle({ title }: { title: string }) {
         {title}
       </span>
     </WithTooltip>
+  );
+}
+
+/** Props of `LinkedEpisodeTitle`. */
+interface LinkedEpisodeTitleProps {
+  title: string;
+  /** The episode's page; null where it isn't known. */
+  pageUrl: string | null;
+}
+
+/** An episode's title (see `EpisodeTitle`), and before it the buttons of its page's link. */
+export function LinkedEpisodeTitle({ title, pageUrl }: LinkedEpisodeTitleProps) {
+  return (
+    <span className="flex min-w-0 items-center gap-1.5">
+      <PageLinkButtons url={pageUrl} size="small" />
+      <span className="min-w-0 flex-1">
+        <EpisodeTitle title={title} />
+      </span>
+    </span>
   );
 }
 

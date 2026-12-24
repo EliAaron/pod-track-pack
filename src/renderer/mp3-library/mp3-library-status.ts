@@ -13,3 +13,6 @@ const followedMp3LibraryStatus = createFollowedStatus(
  * status says so (`isKnown`).
  */
 export const useMp3LibraryStatus = followedMp3LibraryStatus.useStatus;
+
+/** Returns the MP3 library's latest status, outside a component's drawing (e.g. when a reading starts). */
+export const getMp3LibraryStatus = followedMp3LibraryStatus.getStatus;

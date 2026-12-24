@@ -27,19 +27,26 @@ export function DownloadControlButtons({ download, size }: DownloadControlButton
   return (
     <span className="flex items-center gap-0.5">
       <GoOnOrPauseButton download={download} size={size} />
-      <IconButton
-        label="Cancel"
-        size={size}
-        onClick={() => runDownloadRequest(cancelDownload(download.id))}
-      >
-        <X />
-      </IconButton>
+      <CancelDownloadButton download={download} size={size} />
     </span>
   );
 }
 
+/** The button that cancels a download. */
+export function CancelDownloadButton({ download, size }: DownloadControlButtonsProps) {
+  return (
+    <IconButton
+      label="Cancel"
+      size={size}
+      onClick={() => runDownloadRequest(cancelDownload(download.id))}
+    >
+      <X />
+    </IconButton>
+  );
+}
+
 /** The button that lets a download go on, or stop for a while, whichever it doesn't do now. */
-function GoOnOrPauseButton({ download, size }: DownloadControlButtonsProps) {
+export function GoOnOrPauseButton({ download, size }: DownloadControlButtonsProps) {
   switch (download.state) {
     case "paused":
       return (

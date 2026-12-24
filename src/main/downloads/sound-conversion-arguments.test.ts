@@ -10,6 +10,7 @@ const TAGS: SoundTags = {
   title: "הם יגלו שיש גבול",
   date: "2026-12-18",
   genre: "Podcast",
+  pageUrl: null,
 };
 
 const TAG_ARGUMENTS = [

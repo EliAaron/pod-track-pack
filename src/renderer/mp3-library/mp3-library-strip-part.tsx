@@ -14,7 +14,8 @@ import { SendToMp3LibraryButton } from "./send-to-mp3-library-button";
  * The MP3 library's half of the strip along the window's bottom: whether the MP3 library is connected
  * and its free space (a click shows the MP3 library screen), how many files wait for it, the Send to MP3
  * library button (or how far a sending or an organizing is), and why the last sending didn't send
- * everything. It fades in once the MP3 library was looked for.
+ * everything, in the room that is left before them. It takes the strip's free width, with its parts at
+ * the right end, and fades in once the MP3 library was looked for.
  */
 export function Mp3LibraryStripPart() {
   const status = useMp3LibraryStatus();
@@ -23,9 +24,11 @@ export function Mp3LibraryStripPart() {
     return null;
   }
   return (
-    <div className="flex min-w-0 animate-in items-center gap-3 text-xs whitespace-nowrap text-muted-foreground duration-standard fade-in">
-      {/* First, so that it comes and goes at the part's free end without moving the rest */}
-      {status.sendingFailureReason && <FailureNote reason={status.sendingFailureReason} />}
+    <div className="flex min-w-0 flex-1 animate-in items-center gap-3 text-xs whitespace-nowrap text-muted-foreground duration-standard fade-in">
+      {/* The free room: the reason comes and goes in it, cut off where it is longer, without moving the rest */}
+      <span className="flex min-w-0 flex-1 justify-end">
+        {status.sendingFailureReason && <FailureNote reason={status.sendingFailureReason} />}
+      </span>
       <Mp3LibraryPresenceButton status={status} />
       <span className="hidden shrink-0 @4xl:inline">
         {describeWaitingFiles(status.waitingFiles)}

@@ -1,7 +1,7 @@
 import { LoaderCircle, TriangleAlert } from "lucide-react";
 import type { ChannelOverview } from "@shared/channels/channels-ipc";
+import { isolateDirection } from "@shared/text/text-direction";
 import { WithTooltip } from "@/components/with-tooltip";
-import { isolateDirection } from "@/format/text-direction";
 
 /**
  * A small sign after a channel's name: a turning circle while its sources are asked, or a warning when

@@ -59,6 +59,49 @@
   transition-duration: var(--motion-automatic);
 }
 
+/* The rows of the MP3 library screen's lists during a sending (see `FileListRow` and `RowFill`), as
+   `animate-row-open` and the others. */
+@theme inline {
+  /* A row that joins a list by itself: it opens from nothing, moving the rows below gently, and fades in */
+  --animate-row-open: row-open var(--motion-standard) var(--motion-easing);
+  /* A row whose file was just sent: it stays for the glow of its fill, then fades out */
+  --animate-row-sent-leave: row-sent-leave var(--motion-slow) var(--motion-easing) forwards;
+  /* A row's fill once its file was sent: from its soft tint (`opacity-45`) it glows, then fades away */
+  --animate-row-fill-glow: row-fill-glow var(--tw-duration, var(--motion-automatic))
+    var(--motion-easing) forwards;
+
+  @keyframes row-open {
+    from {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+    to {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+  }
+  @keyframes row-sent-leave {
+    from,
+    40% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes row-fill-glow {
+    from {
+      opacity: 0.45;
+    }
+    25% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+}
+
 /* Light theme (shadcn/ui neutral). */
 :root {
   --radius: 0.625rem;

@@ -8,6 +8,12 @@ import type { Mp3Library } from "./mp3-library";
 /** The files a page names, by their paths below the MP3 library's folder or the waiting folder. */
 const RELATIVE_PATHS_SCHEMA = z.array(z.string().min(1));
 
+/** The files of the To send list a page names: waiting files by their paths, downloads by their ids. */
+const FILES_TO_SEND_SCHEMA = z.object({
+  relativePaths: RELATIVE_PATHS_SCHEMA,
+  downloadIds: z.array(z.string().min(1)),
+});
+
 /** Answers the pages' requests about the MP3 library, and sends them its status on every change. */
 export function registerMp3LibraryIpcHandlers(mp3Library: Mp3Library): void {
   registerStatusFollowers(mp3Library, {
@@ -27,8 +33,17 @@ export function registerMp3LibraryIpcHandlers(mp3Library: Mp3Library): void {
     }),
   );
 
-  ipcMain.handle(MP3_LIBRARY_CHANNELS.sendWaitingFiles, (_event, relativePaths: unknown) =>
-    mp3Library.sendWaitingFiles(RELATIVE_PATHS_SCHEMA.nullable().parse(relativePaths)),
+  ipcMain.handle(MP3_LIBRARY_CHANNELS.sendFiles, (_event, relativePaths: unknown) =>
+    mp3Library.sendFiles(RELATIVE_PATHS_SCHEMA.nullable().parse(relativePaths)),
+  );
+
+  ipcMain.handle(
+    MP3_LIBRARY_CHANNELS.setFilesSentWhenReady,
+    (_event, files: unknown, isSentWhenReady: unknown) =>
+      mp3Library.setFilesSentWhenReady(
+        FILES_TO_SEND_SCHEMA.parse(files),
+        z.boolean().parse(isSentWhenReady),
+      ),
   );
 
   ipcMain.handle(MP3_LIBRARY_CHANNELS.deleteWaitingFiles, (_event, relativePaths: unknown) =>

@@ -8,7 +8,7 @@ import {
   EpisodeSize,
   EpisodeSources,
   EpisodeState,
-  EpisodeTitle,
+  LinkedEpisodeTitle,
 } from "@/episodes/episode-cells";
 
 /**
@@ -28,7 +28,7 @@ interface WhatsNewRowProps {
 }
 
 /**
- * One new episode: its tick box, title, sources, date, length, estimated size, and its download once one
+ * One new episode: its tick box, the button that copies its page's link, title, sources, date, length, estimated size, and its download once one
  * was asked for. A click anywhere on the row ticks it.
  */
 function WhatsNewRow({ episode, tickKey, isTicked, onToggleTicked }: WhatsNewRowProps) {
@@ -41,7 +41,7 @@ function WhatsNewRow({ episode, tickKey, isTicked, onToggleTicked }: WhatsNewRow
       )}
     >
       <Checkbox checked={isTicked} onCheckedChange={() => onToggleTicked(tickKey)} />
-      <EpisodeTitle title={episode.title} />
+      <LinkedEpisodeTitle title={episode.title} pageUrl={episode.pageUrl} />
       <span className="hidden min-w-0 @4xl:block">
         <EpisodeSources episode={episode} />
       </span>

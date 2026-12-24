@@ -41,6 +41,7 @@ async function describeFile(filePath: string): Promise<SavedFile | null> {
   return {
     id: randomUUID(),
     title: parse(filePath).name,
+    pageUrl: null,
     form,
     formatLabel: extension.slice(1).toUpperCase(),
     filePath,

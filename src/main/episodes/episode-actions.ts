@@ -60,12 +60,13 @@ export class EpisodeActions {
       episodeKey: row.episode.key,
       channelId: channel.id,
       kindId: takenEntry.source.kindId,
-      // The row's time and length are the best known among the sources that have the episode
+      // The row's time, length, and page are the best known among the sources that have the episode
       episode: {
         ...takenEntry.episode,
         publishedAt: row.episode.publishedAt,
         isPublishedAtApproximate: row.episode.isPublishedAtApproximate,
         lengthSeconds: row.episode.lengthSeconds,
+        pageUrl: row.episode.pageUrl,
       },
       albumName: getChannelTagName(channel),
       pictureUrl: findChannelPictureUrl(channel),

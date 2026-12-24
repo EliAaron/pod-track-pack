@@ -1,7 +1,7 @@
 import { WandSparkles } from "lucide-react";
 import type { PlannedFileChanges, Mp3LibraryFile } from "@shared/mp3-library/mp3-library";
+import { isolateDirection } from "@shared/text/text-direction";
 import { WithTooltip } from "@/components/with-tooltip";
-import { isolateDirection } from "@/format/text-direction";
 
 /** Props of `PlannedChangesMark`. */
 interface PlannedChangesMarkProps {

@@ -1,6 +1,6 @@
 import { readdir, stat } from "node:fs/promises";
-import { join } from "node:path";
-import { compareNames } from "./name-order";
+import { join, relative } from "node:path";
+import { compareNames } from "@shared/mp3-library/name-order";
 
 /** A finished MP3 file that waits on the computer to be sent to the MP3 library. */
 export interface WaitingFile {
@@ -32,6 +32,11 @@ export async function listWaitingFiles(waitingFolderPath: string): Promise<Waiti
 /** Returns a file's path below the waiting folder, e.g. "Health\\2026-12-19 Sleep.mp3". */
 export function getWaitingFileRelativePath(file: WaitingFile): string {
   return `${file.albumFolderName}\\${file.name}`;
+}
+
+/** Returns the path below the waiting folder of a file in it, as `getWaitingFileRelativePath` writes it. */
+export function toWaitingFileRelativePath(waitingFolderPath: string, filePath: string): string {
+  return relative(waitingFolderPath, filePath);
 }
 
 /** Lists the MP3 files directly in one album folder of the waiting folder, by name. */

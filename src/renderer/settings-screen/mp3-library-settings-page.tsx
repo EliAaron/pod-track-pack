@@ -95,7 +95,7 @@ function Mp3LibrarySendingSettings() {
         }
       />
       <SettingNote>
-        Whenever the MP3 library is connected. Otherwise files are sent from the MP3 library screen.
+        Every file is sent once it is downloaded and the MP3 library is connected.
       </SettingNote>
       <SettingSwitch
         label="Delete local copy after sending"

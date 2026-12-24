@@ -1,6 +1,6 @@
 import type { Source, TitleFilter, TitleTermsPlace } from "@shared/channels/channel";
+import { isolateDirection } from "@shared/text/text-direction";
 import { describeLengthFilter } from "@/channels/channel-summary";
-import { isolateDirection } from "@/format/text-direction";
 
 /** Writes a list of words in quotes, e.g. `"Ep.", "Interview"`, each in its own language's direction. */
 function quoteTerms(terms: readonly string[]): string {

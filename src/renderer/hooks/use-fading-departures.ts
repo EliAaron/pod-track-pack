@@ -14,10 +14,13 @@ interface FadingDepartures<TList> {
  *
  * @param list The list; the same object between redraws unless it changes.
  * @param listKeys Returns the keys of the list's entries; the same function between redraws.
+ * @param fadeMilliseconds How long the rows take to fade out; the motion set's standard duration when not
+ *   given.
  */
 export function useFadingDepartures<TList>(
   list: TList,
   listKeys: (list: TList) => string[],
+  fadeMilliseconds: number = MOTION_MILLISECONDS.standard,
 ): FadingDepartures<TList> {
   const [shownList, setShownList] = useState(list);
   const latestListRef = useRef(list);
@@ -38,12 +41,9 @@ export function useFadingDepartures<TList>(
     if (!isFading) {
       return undefined;
     }
-    const timer = setTimeout(
-      () => setShownList(latestListRef.current),
-      MOTION_MILLISECONDS.standard,
-    );
+    const timer = setTimeout(() => setShownList(latestListRef.current), fadeMilliseconds);
     return () => clearTimeout(timer);
-  }, [isFading]);
+  }, [isFading, fadeMilliseconds]);
 
   return { shownList, leavingKeys };
 }

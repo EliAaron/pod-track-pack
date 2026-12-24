@@ -7,7 +7,7 @@ import {
   EpisodeSize,
   EpisodeSources,
   EpisodeState,
-  EpisodeTitle,
+  LinkedEpisodeTitle,
 } from "@/episodes/episode-cells";
 import { HeaderTickBox, RowTickBox } from "./episode-tick-boxes";
 
@@ -23,7 +23,9 @@ export const CHANNEL_EPISODE_COLUMNS: ColumnDef<ChannelEpisode>[] = [
   {
     id: "title",
     header: "Title",
-    cell: ({ row }) => <EpisodeTitle title={row.original.title} />,
+    cell: ({ row }) => (
+      <LinkedEpisodeTitle title={row.original.title} pageUrl={row.original.pageUrl} />
+    ),
     size: 260,
     minSize: 140,
   },

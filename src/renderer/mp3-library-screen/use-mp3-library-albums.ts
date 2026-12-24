@@ -1,12 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Mp3LibraryAlbum } from "@shared/mp3-library/mp3-library";
 import { listMp3LibraryAlbums } from "@/platform/mp3-library";
-import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
+import { getMp3LibraryStatus, useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
+
+/** What a reading of the MP3 library's folder found. */
+interface ReadAlbums {
+  albums: Mp3LibraryAlbum[];
+  /** The status's `contentRevision` when the reading began: it has whatever was in the folder by then. */
+  readAtRevision: number;
+}
 
 /** What is in the MP3 library's folder, with a way to read it again. */
-interface Mp3LibraryAlbumsReading {
+export interface Mp3LibraryAlbumsReading {
   /** The MP3 library's files by album; null until they were read, and while it isn't connected. */
   albums: Mp3LibraryAlbum[] | null;
+  /** The status's `contentRevision` that the albums are at least as new as; 0 while they are null. */
+  readAtRevision: number;
   /** Reads the MP3 library's folder again now; settles once what it read shows (or something newer does). */
   reloadAlbums: () => Promise<void>;
 }
@@ -20,24 +29,25 @@ export function useMp3LibraryAlbums(): Mp3LibraryAlbumsReading {
   const contentRevision = useMp3LibraryStatus((status) => status.contentRevision);
   const isConnected = useMp3LibraryStatus((status) => status.folderPath !== null);
   const organizedCount = useMp3LibraryStatus((status) => status.organizing?.organizedCount ?? 0);
-  const [albums, setAlbums] = useState<Mp3LibraryAlbum[] | null>(null);
+  const [readAlbums, setReadAlbums] = useState<ReadAlbums | null>(null);
   const startedReadingCountRef = useRef(0);
   const shownReadingNumberRef = useRef(0);
 
   const reloadAlbums = useCallback(async (): Promise<void> => {
     startedReadingCountRef.current += 1;
     const readingNumber = startedReadingCountRef.current;
-    const readAlbums = await listMp3LibraryAlbums();
+    const readAtRevision = getMp3LibraryStatus().contentRevision;
+    const albums = await listMp3LibraryAlbums();
     // A reading that arrives after a newer one is dropped
     if (readingNumber > shownReadingNumberRef.current) {
       shownReadingNumberRef.current = readingNumber;
-      setAlbums(readAlbums);
+      setReadAlbums({ albums, readAtRevision });
     }
   }, []);
 
-  if (!isConnected && albums !== null) {
+  if (!isConnected && readAlbums !== null) {
     // React draws again at once, before showing anything
-    setAlbums(null);
+    setReadAlbums(null);
   }
   useEffect(() => {
     if (!isConnected) {
@@ -48,5 +58,9 @@ export function useMp3LibraryAlbums(): Mp3LibraryAlbumsReading {
     );
   }, [reloadAlbums, isConnected, contentRevision, organizedCount]);
 
-  return { albums, reloadAlbums };
+  return {
+    albums: readAlbums?.albums ?? null,
+    readAtRevision: readAlbums?.readAtRevision ?? 0,
+    reloadAlbums,
+  };
 }

@@ -2,7 +2,9 @@ import { contextBridge } from "electron";
 import { PRELOAD_API_GLOBAL_NAME, type PreloadApi } from "@shared/preload-api";
 import { appInfoApi } from "./app-info-api";
 import { backupApi } from "./backup-api";
+import { browserApi } from "./browser-api";
 import { channelsApi } from "./channels-api";
+import { clipboardApi } from "./clipboard-api";
 import { downloadsApi } from "./downloads-api";
 import { episodesApi } from "./episodes-api";
 import { foldersApi } from "./folders-api";
@@ -19,7 +21,9 @@ import { singleLinkApi } from "./single-link-api";
 const preloadApi: PreloadApi = {
   appInfo: appInfoApi,
   backup: backupApi,
+  browser: browserApi,
   channels: channelsApi,
+  clipboard: clipboardApi,
   downloads: downloadsApi,
   episodes: episodesApi,
   folders: foldersApi,
