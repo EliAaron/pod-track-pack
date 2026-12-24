@@ -1,9 +1,13 @@
 import { cn } from "cn";
 import { APP_NAME } from "@shared/app-info/app-name";
 import { useAppVersion } from "@/app-info/use-app-version";
+import { AppUpdateGroup } from "./app-update-group";
 import { SettingsGroup, SettingsPage } from "./settings-page";
 
-/** The About page: the app's name and version (fading in once it is known), and what it does. */
+/**
+ * The About page: the app's name and version (fading in once it is known), what it does, and its
+ * updates.
+ */
 export function AboutSettingsPage() {
   const appVersion = useAppVersion();
   return (
@@ -22,6 +26,7 @@ export function AboutSettingsPage() {
         </div>
         <p className="text-muted-foreground">Collects new podcast episodes as tagged MP3 files.</p>
       </SettingsGroup>
+      <AppUpdateGroup />
     </SettingsPage>
   );
 }

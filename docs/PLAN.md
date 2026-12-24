@@ -307,13 +307,16 @@ Not tried: the real player. Open: the owner's try.
 Not tried: marked files that don't fit in the MP3 library (the test drive has room for all), a download on hold, and the real player. Open: the owner's try.
 
 ## Step 17 - Icon, installer, and finish
-- [ ] An icon for the app.
-- [ ] The installer is built and installed on this computer; the installed app keeps its data apart from development's.
-- [ ] **The installed app updates itself:** Breather's update parts copied (its update controller, the update card in Settings, and the release tool that publishes a version). The versions are published as releases of the project's GitHub repository (`EliAaron/pod-track-pack`), as Breather does, read with an access token kept on the computer if the repository is private.
+- [ ] An icon for the app. (2026-12-24: three options drawn, in `build/icon-options/`, with `preview.png` showing them at Windows' sizes; the owner picks one.)
+- [x] The installer is built and installed on this computer; the installed app keeps its data apart from development's. (2026-12-24: 0.1.0 for the current Windows user, with the default icon; its data folder is `%APPDATA%\PodTrackPack`.)
+- [x] **The installed app updates itself:** Breather's update parts copied (its update controller, the update card in Settings, and the release tool that publishes a version). The versions are published as releases of the project's GitHub repository (`EliAaron/pod-track-pack`), as Breather does, read with an access token kept on the computer if the repository is private. (2026-12-24, decision 84: the repository is public, so no token is kept; one switch, "Install updates automatically"; tried with a local folder standing in for the releases. The first release is the owner's to publish.)
+- [x] **"Starting"** on a download until its file begins to arrive (2026-12-24, decision 83).
 - [ ] A pass through the spec, section by section, against the running app; each difference is fixed or the spec corrected.
 - [ ] Guides for the owner, if asked.
 
 ## Open points for the owner
+- **The icon** (step 17): pick one of the three options in `build/icon-options/preview.png`, or ask for others.
+- **The first release** (step 17): once the icon is in, `npm run release -- 0.1.1` publishes it (the `GH_TOKEN` in use must be allowed to write this repository's contents); the 0.1.0 installed on this computer then updates itself.
 - **The tag test on the real player** (step 3): the test files wait in `.dev-data/player-tag-test/`.
 - **Parallel downloading** (step 12): measured for short and long files; it gains nothing at any size on this connection (`DECISIONS.md` 61), so the proposal is not to build it. Waits for the owner's word.
 - **Changing tags on the player** (the owner's question, 2026-12-21): writing a file again on the computer and copying it back reads and writes the same amount as writing it again on the player, so it isn't faster; changing the tags in place is (step 13, approved 2026-12-22).

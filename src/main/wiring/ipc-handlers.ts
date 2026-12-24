@@ -1,4 +1,5 @@
 import { registerAppInfoIpcHandlers } from "../app-info/app-info-ipc-handlers";
+import { registerAppUpdatesIpcHandlers } from "../app-updates/app-updates-ipc-handlers";
 import { registerClipboardIpcHandlers } from "../clipboard/clipboard-ipc-handlers";
 import { registerBackupIpcHandlers } from "../backup/backup-ipc-handlers";
 import { registerBrowserIpcHandlers } from "../browser/browser-ipc-handlers";
@@ -21,6 +22,7 @@ import type { AppServices } from "./app-services";
  */
 export function registerIpcHandlers(services: AppServices): void {
   registerAppInfoIpcHandlers();
+  registerAppUpdatesIpcHandlers(services.appUpdateController);
   registerClipboardIpcHandlers();
   registerBrowserIpcHandlers();
   registerSettingsIpcHandlers(services.settingsStore);

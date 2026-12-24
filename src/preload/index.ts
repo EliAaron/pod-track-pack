@@ -1,6 +1,7 @@
 import { contextBridge } from "electron";
 import { PRELOAD_API_GLOBAL_NAME, type PreloadApi } from "@shared/preload-api";
 import { appInfoApi } from "./app-info-api";
+import { appUpdatesApi } from "./app-updates-api";
 import { backupApi } from "./backup-api";
 import { browserApi } from "./browser-api";
 import { channelsApi } from "./channels-api";
@@ -20,6 +21,7 @@ import { singleLinkApi } from "./single-link-api";
 
 const preloadApi: PreloadApi = {
   appInfo: appInfoApi,
+  appUpdates: appUpdatesApi,
   backup: backupApi,
   browser: browserApi,
   channels: channelsApi,

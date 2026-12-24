@@ -12,7 +12,7 @@ const LONGEST_QUIT_WAIT_MILLISECONDS = 3000;
  * Starts what the app does without being asked: clearing what an earlier run left unfinished, looking
  * for the MP3 library, carrying on with the downloads an earlier run left unfinished, checking the sources
  * at start (a setting), downloading the new episodes of the channels set to it after every check, keeping
- * the computer awake meanwhile (a setting), and keeping the helper programs current.
+ * the computer awake meanwhile (a setting), and keeping the helper programs and the app itself current.
  */
 export function startBackgroundWork(services: AppServices): void {
   const { settingsStore, sourceChecker, downloadQueue } = services;
@@ -31,6 +31,7 @@ export function startBackgroundWork(services: AppServices): void {
     void sourceChecker.checkAll();
   }
   void services.helperPrograms.updateOutdatedPrograms();
+  services.appUpdateController.start();
 }
 
 /**

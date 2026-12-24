@@ -1,6 +1,6 @@
 import { Check, Clock, TriangleAlert } from "lucide-react";
 import { cn } from "cn";
-import type { Download } from "@shared/downloads/download";
+import { isDownloadStarting, type Download } from "@shared/downloads/download";
 import { readDownloadDoneFraction } from "@shared/downloads/download-progress";
 import { ProgressBar } from "@/components/progress-bar";
 import { WithTooltip } from "@/components/with-tooltip";
@@ -83,7 +83,7 @@ interface ProgressView {
   doneFraction: number | null;
   /** What has arrived of a sound, shown lighter behind the fill (it is converted as it arrives). */
   bufferedFraction: number | null;
-  /** What it is doing now, e.g. "Downloading", "Merging video and audio", "Paused". */
+  /** What it is doing now, e.g. "Starting", "Downloading", "Merging video and audio", "Paused". */
   stepLabel: string;
   /** True while it stands still: it is paused, or waits its turn to carry on. */
   isStill: boolean;
@@ -100,7 +100,7 @@ function readProgressView(download: Download): ProgressView {
     bufferedFraction: isConvertedAsItArrives(download) ? download.fetchedFraction : null,
     stepLabel: describeStep(download),
     isStill,
-    isStepUntold: !isStill && stepFraction === null,
+    isStepUntold: !isStill && (stepFraction === null || isDownloadStarting(download)),
   };
 }
 
@@ -110,7 +110,8 @@ function isConvertedAsItArrives(download: Download): boolean {
 }
 
 /** Names what a download that shows a bar is doing now. */
-function describeStep({ state, form }: Download): string {
+function describeStep(download: Download): string {
+  const { state, form } = download;
   switch (state) {
     case "paused":
       return "Paused";
@@ -119,7 +120,7 @@ function describeStep({ state, form }: Download): string {
     case "converting":
       return form === "video" ? "Merging video and audio" : "Converting";
     default:
-      return "Downloading";
+      return isDownloadStarting(download) ? "Starting" : "Downloading";
   }
 }
 

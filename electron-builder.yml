@@ -22,3 +22,11 @@ nsis:
   artifactName: PodTrackPack-Setup-${version}.${ext}
 portable:
   artifactName: PodTrackPack-Portable-${version}.${ext}
+# Where the installers are published (`npm run release`) and where the installed app looks for updates
+# (the app sets the same place itself, `src/main/app-updates/update-source.ts`). Also makes `latest.yml`,
+# the description of the newest version that the installed app reads.
+publish:
+  provider: github
+  owner: EliAaron
+  repo: pod-track-pack
+  releaseType: release

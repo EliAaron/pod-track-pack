@@ -38,6 +38,7 @@ Read the relevant parts of these before starting a task.
 - **Network:** this computer's network filter (Netspark) replaces HTTPS certificates, and everything the app fetches goes through it as a browser's requests do. In the main process use Electron's `net.fetch` (Chromium's network, which trusts the Windows certificate store); helper programs are told to use the Windows certificate store (yt-dlp: `--compat-options no-certifi`). Never switch certificate checking off or route around the filter; what the filter blocks is reported as a plain failure.
 - The app's name is written once: `APP_NAME` (`src/shared/app-info/app-name.ts`).
 - One PodTrackPack at a time (Electron's single-instance lock): a second start brings the running one's window to the front and quits.
+- **Updates** (`src/main/app-updates/`, `src/renderer/app-updates/`, copied from Breather and trimmed): the installed app updates itself through `electron-updater` from the GitHub releases that `npm run release` publishes. `AppUpdateController` looks a minute after start and every 4 hours (unless the setting is off), downloads at once or when asked, and installs on quit or on "Restart now"; the development app and the portable exe never update. Where the releases are is in `update-source.ts` and `electron-builder.yml` (`publish`), which must agree. The repository is public, so no access token is kept (Breather's token parts would be copied if it became private). Trying updates without publishing: start the installed app with `PODTRACKPACK_UPDATE_FEED_URL` set to the web address of a folder holding `latest.yml`, the installer and its block map, and with `--user-data-dir=<a test folder>`.
 
 ## Owner and communication
 - The owner has 15 years of experience in C/C++ embedded and C# WinForms/WPF desktop development, plus some Python, and no web experience (JavaScript/TypeScript, React, Node, HTML, CSS).
@@ -89,7 +90,8 @@ The owner is strict about clean, modular code.
 - `npm run dev` - run the app with live reload
 - `npm run build` - type-check and build into `out/`
 - `npm run preview` - build and run the production build
-- `npm run package` - build the Windows installer into `dist/` (`package:portable` for a single portable exe, `package:unpacked` for an unpacked folder). Configured but not run yet; the app has no icon of its own yet.
+- `npm run package` - build the Windows installer into `dist/` (`package:portable` for a single portable exe, `package:unpacked` for an unpacked folder); none of them publishes. Behind the network filter set `NODE_OPTIONS=--use-system-ca` first. The app has no icon of its own yet.
+- `npm run release` - publish a new version (`tools/release.mjs`, copied from Breather): raises the version, commits and tags it, pushes, builds the installer, and uploads it as a GitHub release, where the installed apps find it. Needs `GH_TOKEN`, a GitHub access token that may write this repository's contents. Usage: `npm run release -- [patch | minor | major | <version>] [--notes "<text>"]`. Only the owner runs it.
 - `npm run typecheck` - type-check only
 - `npm run lint` - ESLint
 - `npm run knip` - unused files, exports, and types (the shadcn/ui components keep their full surface)

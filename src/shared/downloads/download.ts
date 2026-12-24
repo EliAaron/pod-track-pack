@@ -92,6 +92,14 @@ export function isDownloadActive(download: Pick<Download, "state">): boolean {
   );
 }
 
+/**
+ * Returns true for a download that is worked on but none of whose file has arrived yet: its source is
+ * still being asked for it (YouTube takes several seconds to look a video up).
+ */
+export function isDownloadStarting(download: Pick<Download, "state" | "receivedBytes">): boolean {
+  return download.state === "fetching" && download.receivedBytes === 0;
+}
+
 /** Returns true for a download that can be paused: one waiting, worked on, or held. */
 export function isDownloadPausable(download: Pick<Download, "state">): boolean {
   return isDownloadActive(download) || download.state === "held";

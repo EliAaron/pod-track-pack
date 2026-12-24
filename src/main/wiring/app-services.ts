@@ -4,6 +4,7 @@ import type { ChannelsStatus } from "@shared/channels/channels-ipc";
 import { downloadSettingsSection } from "@shared/downloads/download-settings";
 import type { WhatsNewStatus } from "@shared/episodes/episodes-ipc";
 import { youtubeSignInSettingsSection } from "@shared/sources/youtube-sign-in-settings";
+import { AppUpdateController } from "../app-updates/app-update-controller";
 import { Backup } from "../backup/backup";
 import { ChannelEditor } from "../channels/channel-editor";
 import { ChannelStore } from "../stores/channel-store";
@@ -84,6 +85,7 @@ interface EpisodeParts {
 export interface AppServices extends DataStores, DownloadingParts, EpisodeParts {
   singleLink: SingleLink;
   backup: Backup;
+  appUpdateController: AppUpdateController;
 }
 
 /** Creates the main process's parts, reading their stored data from the app's data folder. */
@@ -102,6 +104,7 @@ export function createAppServices(): AppServices {
       downloadQueue: downloading.downloadQueue,
     }),
     backup: new Backup({ ...stores, sourceChecker: episodes.sourceChecker }),
+    appUpdateController: new AppUpdateController(stores.settingsStore),
   };
 }
 

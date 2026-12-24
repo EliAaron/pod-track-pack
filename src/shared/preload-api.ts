@@ -1,4 +1,5 @@
 import type { AppInfoApi } from "@shared/app-info/app-info-ipc";
+import type { AppUpdatesApi } from "@shared/app-updates/app-updates-ipc";
 import type { BackupApi } from "@shared/backup/backup-ipc";
 import type { BrowserApi } from "@shared/browser/browser-ipc";
 import type { ChannelsApi } from "@shared/channels/channels-ipc";
@@ -22,6 +23,7 @@ export const PRELOAD_API_GLOBAL_NAME = "api";
  */
 export interface PreloadApi {
   appInfo: AppInfoApi;
+  appUpdates: AppUpdatesApi;
   backup: BackupApi;
   browser: BrowserApi;
   channels: ChannelsApi;

@@ -1,6 +1,10 @@
 import { RotateCcw } from "lucide-react";
 import { cn } from "cn";
-import { isDownloadUnfinished, type Download } from "@shared/downloads/download";
+import {
+  isDownloadStarting,
+  isDownloadUnfinished,
+  type Download,
+} from "@shared/downloads/download";
 import { readDownloadDoneFraction } from "@shared/downloads/download-progress";
 import { IconButton } from "@/components/icon-button";
 import { WithTooltip } from "@/components/with-tooltip";
@@ -63,9 +67,9 @@ interface DownloadToComeNoteProps {
 }
 
 /**
- * Where a download whose file is still to come stands, at the place of a file's size: e.g. "42%",
- * "Queued", "Paused" (why it failed or is on hold on hover), and the button that pauses it, lets it
- * continue, or tries it again. Cancel is among the row's own buttons (see `FileRowActions`).
+ * Where a download whose file is still to come stands, at the place of a file's size: e.g. "Starting",
+ * "42%", "Queued", "Paused" (why it failed or is on hold on hover), and the button that pauses it, lets
+ * it continue, or tries it again. Cancel is among the row's own buttons (see `FileRowActions`).
  */
 export function DownloadToComeNote({ download }: DownloadToComeNoteProps) {
   const standing = describeStanding(download);
@@ -112,12 +116,16 @@ function describeStanding(download: Download): DownloadStanding {
     case "failed":
       return { text: "Failed", tone: "trouble", detail: download.failureReason ?? undefined };
     case "fetching":
-    case "finished": {
-      const fraction = readDownloadDoneFraction(download);
-      return {
-        text: fraction === null ? "Downloading" : `${Math.round(fraction * 100)}%`,
-        tone: "going",
-      };
-    }
+    case "finished":
+      return { text: describeFetching(download), tone: "going" };
   }
+}
+
+/** How far a download being fetched is: "Starting" until its file begins to arrive, then its percent. */
+function describeFetching(download: Download): string {
+  if (isDownloadStarting(download)) {
+    return "Starting";
+  }
+  const fraction = readDownloadDoneFraction(download);
+  return fraction === null ? "Downloading" : `${Math.round(fraction * 100)}%`;
 }
