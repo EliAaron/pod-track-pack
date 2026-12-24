@@ -90,7 +90,7 @@ The owner is strict about clean, modular code.
 - `npm run dev` - run the app with live reload
 - `npm run build` - type-check and build into `out/`
 - `npm run preview` - build and run the production build
-- `npm run package` - build the Windows installer into `dist/` (`package:portable` for a single portable exe, `package:unpacked` for an unpacked folder); none of them publishes. Behind the network filter set `NODE_OPTIONS=--use-system-ca` first. The app has no icon of its own yet.
+- `npm run package` - build the Windows installer into `dist/` (`package:portable` for a single portable exe, `package:unpacked` for an unpacked folder); none of them publishes. Behind the network filter set `NODE_OPTIONS=--use-system-ca` first. The app's icon is `build/icon.svg`; `build/icon.ico` is made from it with `npx electron tools/icons/svg-to-ico.mjs build/icon.svg build/icon.ico` (unset `ELECTRON_RUN_AS_NODE` first).
 - `npm run release` - publish a new version (`tools/release.mjs`, copied from Breather): raises the version, commits and tags it, pushes, builds the installer, and uploads it as a GitHub release, where the installed apps find it. Needs `GH_TOKEN`, a GitHub access token that may write this repository's contents. Usage: `npm run release -- [patch | minor | major | <version>] [--notes "<text>"]`. Only the owner runs it.
 - `npm run typecheck` - type-check only
 - `npm run lint` - ESLint

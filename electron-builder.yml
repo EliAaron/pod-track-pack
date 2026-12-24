@@ -10,6 +10,8 @@ files:
   - out/**
   - package.json
 win:
+  # Made from build/icon.svg by tools/icons/svg-to-ico.mjs
+  icon: build/icon.ico
   target:
     - target: nsis
       arch: x64
