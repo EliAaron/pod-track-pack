@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { FolderDown, X } from "lucide-react";
-import type { SavedFile } from "@shared/saved-files/saved-files-ipc";
+import type { SavedFile, SavedFileForm } from "@shared/saved-files/saved-files-ipc";
 import { DeleteFilesButton } from "@/components/delete-files-button";
 import { EmptyNote } from "@/components/empty-note";
 import { FailureNote } from "@/components/failure-note";
@@ -18,26 +18,38 @@ import { SavedFileList } from "./saved-file-list";
 import { useSavedFileActions, type SavedFileActions } from "./use-saved-file-actions";
 import { useHaveSavedFilesArrived, useSavedFiles } from "./use-saved-files";
 
+/** What a saved file is to the user. */
+type SavedMedium = "audio" | "video" | "other";
+
 /** Which saved files the list shows. */
-type MediaChoice = "all" | "audio" | "video";
+type MediaChoice = "all" | SavedMedium;
 
 const MEDIA_OPTIONS: readonly SettingOption<MediaChoice>[] = [
   { value: "all", label: "All" },
   { value: "audio", label: "Audio" },
   { value: "video", label: "Video" },
+  { value: "other", label: "Other" },
 ];
+
+const MEDIA_BY_FORM: Readonly<Record<SavedFileForm, SavedMedium>> = {
+  mp3File: "audio",
+  originalAudio: "audio",
+  video: "video",
+  linkedFile: "other",
+};
 
 /** What is said while there is nothing to show, by which files are chosen. */
 const EMPTY_TITLES: Readonly<Record<MediaChoice, string>> = {
   all: "No saved files",
   audio: "No audio files",
   video: "No videos",
+  other: "No other files",
 };
 
 /**
- * The Saved files screen: every audio file and video the app downloaded for itself, not for the MP3
- * library, that is still where it was saved, the latest first: each to be played, shown in its folder,
- * taken off the list, or deleted, and the ticked ones together.
+ * The Saved files screen: every file the app downloaded for itself (audio, videos, the files of other
+ * links), not for the MP3 library, that is still where it was saved, the latest first: each to be opened,
+ * shown in its folder, taken off the list, or deleted, and the ticked ones together.
  */
 export function SavedFilesScreen() {
   const hasArrived = useHaveSavedFilesArrived();
@@ -77,7 +89,7 @@ export function SavedFilesScreen() {
       ) : (
         hasArrived && (
           <EmptyNote icon={FolderDown} title={EMPTY_TITLES[media]}>
-            Audio and video saved outside the MP3 library appear here.
+            Files saved outside the MP3 library appear here.
           </EmptyNote>
         )
       )}
@@ -147,5 +159,5 @@ function listFileIds(files: readonly SavedFile[]): string[] {
 }
 
 function isOfMedia(file: SavedFile, media: MediaChoice): boolean {
-  return media === "all" || (file.form === "video") === (media === "video");
+  return media === "all" || MEDIA_BY_FORM[file.form] === media;
 }

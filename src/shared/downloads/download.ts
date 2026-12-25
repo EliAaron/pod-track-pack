@@ -11,27 +11,29 @@ export type DownloadState =
 /**
  * What a download makes: an MP3 file for the MP3 library ("sound"), named and tagged by its episode in
  * its album's folder in the waiting folder; or a file of its own: an MP3 file with the tags given
- * ("mp3File") or the source's own sound stream as it is ("originalAudio"), in the audio folder, or a video
- * file ("video"), in the videos folder.
+ * ("mp3File") or the source's own sound stream as it is ("originalAudio"), in the audio folder, a video
+ * file ("video"), in the videos folder, or the file of any type a link leads to ("linkedFile"), in the
+ * files folder.
  */
-export type DownloadForm = "sound" | "mp3File" | "originalAudio" | "video";
+export type DownloadForm = "sound" | "mp3File" | "originalAudio" | "video" | "linkedFile";
 
 /** One download as the pages show it. */
 export interface Download {
   id: string;
   form: DownloadForm;
-  /** The key of the episode it is of (see `createEpisodeKey`). */
+  /** The key of the episode it is of (see `createEpisodeKey`), or of the linked file (`LinkedFile.key`). */
   episodeKey: string;
   /** The channel it was asked from; null for a single link. */
   channelId: string | null;
+  /** The title of the episode it is of, or the linked file's name. */
   title: string;
-  /** The page of the episode it is of; null where its source gives none. */
+  /** The page of the episode it is of, or the linked file's link; null where its source gives none. */
   pageUrl: string | null;
   /** The album its file is tagged with; empty for a file without tags of the app's. */
   albumName: string;
   /**
-   * The quality or format a video file or the source's own sound stream is saved in, e.g. "720p",
-   * "Opus, 135 kbps (WEBM)"; null for an MP3 file.
+   * The quality or format a video file or the source's own sound stream is saved in, or a linked file's
+   * type, e.g. "720p", "Opus, 135 kbps (WEBM)", "ZIP"; null for an MP3 file, and where the type isn't known.
    */
   qualityLabel: string | null;
   /**

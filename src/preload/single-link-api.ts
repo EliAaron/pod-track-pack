@@ -1,12 +1,12 @@
 import { ipcRenderer } from "electron";
 import type { Outcome } from "@shared/ipc/outcome";
-import type { LinkedItem } from "@shared/single-link/linked-item";
+import type { LinkTarget } from "@shared/single-link/link-target";
 import { SINGLE_LINK_CHANNELS, type SingleLinkApi } from "@shared/single-link/single-link-ipc";
 
 /** Renderer side of the single link feature: forwards calls to the main process over IPC. */
 export const singleLinkApi: SingleLinkApi = {
   describeLink: (link) =>
-    ipcRenderer.invoke(SINGLE_LINK_CHANNELS.describeLink, link) as Promise<Outcome<LinkedItem>>,
+    ipcRenderer.invoke(SINGLE_LINK_CHANNELS.describeLink, link) as Promise<Outcome<LinkTarget>>,
   downloadSound: (link, albumName) =>
     ipcRenderer.invoke(SINGLE_LINK_CHANNELS.downloadSound, link, albumName) as Promise<
       Outcome<void>
@@ -21,4 +21,6 @@ export const singleLinkApi: SingleLinkApi = {
     ipcRenderer.invoke(SINGLE_LINK_CHANNELS.downloadVideo, link, videoQualityId) as Promise<
       Outcome<void>
     >,
+  downloadFile: (link) =>
+    ipcRenderer.invoke(SINGLE_LINK_CHANNELS.downloadFile, link) as Promise<Outcome<void>>,
 };

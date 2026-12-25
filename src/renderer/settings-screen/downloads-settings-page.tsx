@@ -69,8 +69,8 @@ function useDownloadSettings(): DownloadSettingsChanger {
 
 /**
  * The Downloads page: the quality files are kept in, even loudness, how files are named, the folders
- * finished files, audio files, and videos go to, how many downloads run at a time, whether the computer is
- * kept awake meanwhile, and whether YouTube downloads may use Firefox's sign-in.
+ * finished files, audio files, videos, and other files go to, how many downloads run at a time, whether the
+ * computer is kept awake meanwhile, and whether YouTube downloads may use Firefox's sign-in.
  */
 export function DownloadsSettingsPage() {
   const settings = useDownloadSettings();
@@ -145,7 +145,7 @@ function NamesGroup({ values, change }: DownloadSettingsChanger) {
   );
 }
 
-/** Where finished files wait for the MP3 library, and where audio files and videos are saved. */
+/** Where finished files wait for the MP3 library, and where the files saved outside it go. */
 function FoldersGroup({ values, change }: DownloadSettingsChanger) {
   const defaultFolders = useDefaultFolders();
   return (
@@ -171,6 +171,15 @@ function FoldersGroup({ values, change }: DownloadSettingsChanger) {
         defaultFolderPath={defaultFolders?.videosFolderPath}
         onChange={(videosFolderPath) => change({ videosFolderPath })}
       />
+      <FolderSetting
+        label="Other files"
+        chosenFolderPath={values.filesFolderPath}
+        defaultFolderPath={defaultFolders?.filesFolderPath}
+        onChange={(filesFolderPath) => change({ filesFolderPath })}
+      />
+      <SettingNote>
+        For direct links in Single link. Must not be inside the Files to send folder.
+      </SettingNote>
     </SettingsGroup>
   );
 }

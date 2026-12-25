@@ -9,8 +9,8 @@ import type { SettingsStore } from "../settings/settings-store";
 
 /**
  * The folders the app writes the user's files to: those chosen in Settings, otherwise the defaults
- * (folders named after the app in the user's Music and Videos folders; in development, inside the app's
- * development data, so trying things out never fills the user's own folders).
+ * (folders named after the app in the user's Music, Videos, and Downloads folders; in development, inside
+ * the app's development data, so trying things out never fills the user's own folders).
  */
 export class AppFolders {
   constructor(private readonly settingsStore: SettingsStore) {}
@@ -28,11 +28,18 @@ export class AppFolders {
   getAudioFolderPath(): string {
     const { audioFolderPath } = this.settingsStore.loadSection(downloadSettingsSection);
     const folderPath = audioFolderPath || this.getDefaultPaths().audioFolderPath;
-    if (isFolderOrBelow(this.getWaitingFolderPath(), folderPath)) {
-      throw new PlainFailure(
-        "The audio folder is inside the Files to send folder. Choose another one in Settings.",
-      );
-    }
+    this.requireOutsideWaitingFolder(folderPath, "audio folder");
+    return folderPath;
+  }
+
+  /**
+   * Returns the folder the files of other links are saved in. Fails plainly where it is the waiting folder
+   * or lies inside it, as the audio folder does.
+   */
+  getFilesFolderPath(): string {
+    const { filesFolderPath } = this.settingsStore.loadSection(downloadSettingsSection);
+    const folderPath = filesFolderPath || this.getDefaultPaths().filesFolderPath;
+    this.requireOutsideWaitingFolder(folderPath, "folder of other files");
     return folderPath;
   }
 
@@ -48,12 +55,22 @@ export class AppFolders {
       waitingFolderPath: getDefaultFolderPath("music", APP_NAME, "waiting"),
       audioFolderPath: getDefaultFolderPath("music", `${APP_NAME} audio`, "audio"),
       videosFolderPath: getDefaultFolderPath("videos", APP_NAME, "videos"),
+      filesFolderPath: getDefaultFolderPath("downloads", APP_NAME, "files"),
     };
+  }
+
+  /** Fails plainly for a folder that is the waiting folder or lies inside it. */
+  private requireOutsideWaitingFolder(folderPath: string, folderNoun: string): void {
+    if (isFolderOrBelow(this.getWaitingFolderPath(), folderPath)) {
+      throw new PlainFailure(
+        `The ${folderNoun} is inside the Files to send folder. Choose another one in Settings.`,
+      );
+    }
   }
 }
 
 function getDefaultFolderPath(
-  userFolder: "music" | "videos",
+  userFolder: "music" | "videos" | "downloads",
   folderName: string,
   developmentFolderName: string,
 ): string {

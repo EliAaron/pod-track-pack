@@ -1,6 +1,6 @@
 # PodTrackPack - Specification
 
-Parts marked *(step 20)* to *(step 23)* are planned and not built yet: the number is the step of `PLAN.md` that builds them. The mark is removed once the step is done.
+Parts marked *(step 21)* to *(step 23)* are planned and not built yet: the number is the step of `PLAN.md` that builds them. The mark is removed once the step is done.
 
 ## 1. Purpose
 One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple Podcasts as tagged MP3 files for a simple MP3 player, replacing a mix of browser extensions and tagging by hand. One click on **What's new** shows what has come out on the user's channels; a second click downloads what was picked. For personal listening, on one Windows computer.
@@ -80,9 +80,9 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
   - **Original audio:** the source's own sound as it comes, without converting or new tags. For YouTube the user picks one of the forms it offers (e.g. Opus or M4A, at their qualities), each with its estimated size; for a podcast it is the show's own file.
 - **Video** is saved as an MP4 file in the quality chosen from the ones YouTube offers for it (e.g. 360p, 720p, 1080p), each with its estimated size.
 - The MP3 file and the original audio are saved in an audio folder on the computer, and a video in a videos folder; both folders are chosen in Settings. These files are named by their titles, aren't sent to the MP3 library or remembered as downloaded, and never replace a file that is there already. The audio folder can't be inside the folder where files wait for the MP3 library.
-- **Any other file** *(step 20)*: the link of a file of any type, e.g. a ZIP or an installer, downloads the file as it is.
-  - The app shows the file's name, type, and size, as its server states them, before it is downloaded.
-  - It is saved in the files folder, chosen in Settings. The rules are those of the MP3 file and the original audio above: it never replaces a file that is there already, isn't sent to the MP3 library or remembered as downloaded, and the folder can't be inside the one where files wait for the MP3 library.
+- **Any other file:** the link of a file of any type, e.g. a ZIP or an installer, downloads the file as it is.
+  - The app shows the file's name, type, and size, as its server states them, before it is downloaded. A name the server doesn't state is taken from the link.
+  - It is saved in the folder for other files, chosen in Settings ("Downloads\PodTrackPack" unless changed). The rules are those of the MP3 file and the original audio above: it never replaces a file that is there already, isn't sent to the MP3 library or remembered as downloaded, and the folder can't be inside the one where files wait for the MP3 library.
   - It is a download as any other (6), with Pause, Continue, Cancel, and Retry, and carries on after the app was closed. Where the server can't send the rest of a file, the file starts again.
   - It is marked as coming from the internet, as browsers mark what they download, so Windows still warns before an unknown program is started.
   - A link that gives a web page or a podcast feed instead gets a plain message that says so.
@@ -189,13 +189,13 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - Google lets only apps that are registered with it connect. Each user registers the app once, in their own Google account and free of charge, following a guide, and enters what Google gives them in Settings.
 
 ## 9. Saved files
-- The **Saved files** screen lists what the app downloaded outside the MP3 library (Single link's MP3 files, original audio, and videos), newest first, for as long as each file is where it was saved. Each shows its title, form and quality, size, and the day it was saved; the list can be narrowed to audio or video. The files of other links (7) are listed too, and the list can be narrowed to them *(step 20)*.
+- The **Saved files** screen lists what the app downloaded outside the MP3 library (Single link's MP3 files, original audio, and videos), newest first, for as long as each file is where it was saved. The files of other links (7) are listed too. Each shows its title, form and quality, size, and the day it was saved; the list can be narrowed to audio, video, or other files.
 - Only the app's own downloads are listed, not other files in the same folders. Files in a folder chosen before stay listed after another one is chosen in Settings. A file that was deleted, moved, or renamed in Windows leaves the list. One whose drive isn't connected is left out until it is.
-- Each file can be played (in the computer's usual program for it), shown in its folder, removed from the list (the file stays; Undo is offered for a few seconds), or deleted (to the Recycle Bin). Ticked files can be removed from the list or deleted together.
+- Each file can be played or opened (in the computer's usual program for it), shown in its folder, removed from the list (the file stays; Undo is offered for a few seconds), or deleted (to the Recycle Bin). Ticked files can be removed from the list or deleted together.
 
 ## 10. Limits
 - Only what is public is fetched. The app signs in nowhere, except to YouTube with Firefox's sign-in, when that setting is on and YouTube asks for one, and to Google Drive, when the user makes it an MP3 library *(step 23)*. Videos that need an account (members only, age-restricted) and shows that exist only inside Apple's app can't be downloaded.
-- A file that its site gives only to signed-in users can't be downloaded by its link: the app doesn't have the browser's sign-ins *(step 20)*.
+- A file that its site gives only to signed-in users can't be downloaded by its link: the app doesn't have the browser's sign-ins.
 - YouTube may restrict an account that programs like the app's helper use, so the YouTube sign-in setting is off unless switched on, and a spare account is safer for it. Firefox may have to be closed for its sign-in to be read.
 - Everything is fetched through this computer's network filter, as a browser does. What the filter blocks fails with a plain message.
 - YouTube videos are fetched as a browser opens them: the app reads the video's plain page first, so the filter sees the same requests as a browser's. A video the filter blocks fails with a plain message.
@@ -209,7 +209,7 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - The text on the screens is compact and professional: short labels and the usual terms.
 - Sizes are written as Windows writes them, so the two can be compared: three digits, cut off rather than rounded, e.g. `72.4 MB`, `131 MB`, `3.28 GB`.
 - Screens, as tabs in one window: What's new, Channels, Single link, Downloads, MP3 library, Saved files, Settings.
-- Settings, in categories down the screen's left side as in Breather (Downloads, MP3 library, Checking, Helper programs, Backup, About): the folder downloads wait in, the audio folder, the videos folder, the MP3 library's folder, the max bitrate, the bitrate of converted sound, loudness, the date's form in names, how many downloads run at a time, keeping the computer awake, the YouTube sign-in through Firefox, checking at start, the two sending choices, Organize's rules (8), and installing updates automatically. Planned: the files folder, "Downloads\PodTrackPack" unless changed *(step 20)*; and in place of the MP3 library's one folder, a list of the MP3 libraries, each with its name, its folder or Google Drive, its Send automatically, and the channels that go to it *(steps 21 and 23)*.
+- Settings, in categories down the screen's left side as in Breather (Downloads, MP3 library, Checking, Helper programs, Backup, About): the folder downloads wait in, the folders for audio, videos, and other files, the MP3 library's folder, the max bitrate, the bitrate of converted sound, loudness, the date's form in names, how many downloads run at a time, keeping the computer awake, the YouTube sign-in through Firefox, checking at start, the two sending choices, Organize's rules (8), and installing updates automatically. Planned: in place of the MP3 library's one folder, a list of the MP3 libraries, each with its name, its folder or Google Drive, its Send automatically, and the channels that go to it *(steps 21 and 23)*.
 - **Backup** (in Settings): the channels and the list of what was downloaded or hidden can be saved to a file and brought back. Bringing it back replaces the channels and adds to what is remembered. The settings are not part of it, and neither are the MP3 libraries: a channel brought back whose libraries aren't there goes to the first one *(step 21)*.
 - Nothing else has to be installed: the app fetches the two helper programs it works with (yt-dlp and ffmpeg) by itself the first time they are needed, and keeps yt-dlp up to date.
 - **The installed app updates itself,** as Breather does: it looks for a newer version a minute after it starts and every 4 hours, downloads it in the background, and installs it when the app is closed, or at once on "Restart now" (the app then starts again).

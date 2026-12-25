@@ -3,7 +3,7 @@ import type { Outcome } from "@shared/ipc/outcome";
 import { showFileInFolder } from "@/platform/folders";
 import {
   deleteSavedFiles,
-  playSavedFile,
+  openSavedFile,
   removeSavedFilesFromList,
   undoSavedFilesRemoval,
 } from "@/platform/saved-files";
@@ -14,7 +14,7 @@ const UNDO_MILLISECONDS = 7000;
 /** What can be done with saved files. */
 export interface SavedFileActions {
   /** Opens a file in the program Windows opens its kind with. */
-  play: (fileId: string) => void;
+  open: (fileId: string) => void;
   /** Shows a file in its folder, in Windows Explorer. */
   showInFolder: (filePath: string) => void;
   /** Takes files off the list; the files themselves stay. */
@@ -64,7 +64,7 @@ export function useSavedFileActions(): SavedFileActionsState {
 
   const actions = useMemo<SavedFileActions>(
     () => ({
-      play: (fileId) => run(playSavedFile(fileId)),
+      open: (fileId) => run(openSavedFile(fileId)),
       showInFolder: (filePath) => run(showFileInFolder(filePath)),
       removeFromList: (fileIds) => {
         run(removeSavedFilesFromList(fileIds));

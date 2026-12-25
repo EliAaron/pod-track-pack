@@ -14,6 +14,8 @@ export interface AppFolderPaths {
   videosFolderPath: string;
   /** Where audio files of their own are saved (they are not sent to the MP3 library). */
   audioFolderPath: string;
+  /** Where the files of other links are saved. */
+  filesFolderPath: string;
 }
 
 /** API of the folders feature, exposed to the renderer by the preload script. */

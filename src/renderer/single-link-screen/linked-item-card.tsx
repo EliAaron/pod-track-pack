@@ -2,11 +2,11 @@ import { useState } from "react";
 import { AudioLines, FileMusic, Headphones, Library, Video } from "lucide-react";
 import type { LinkedItem } from "@shared/single-link/linked-item";
 import { SOURCE_KINDS } from "@shared/sources/source-kinds";
-import { PageLinkButtons } from "@/components/page-link-buttons";
 import { CoverPicture } from "@/components/cover-picture";
 import { SegmentedChoice } from "@/components/segmented-choice";
 import { formatDate, formatLength } from "@/format/formats";
 import type { SettingOption } from "@/settings/setting-options";
+import { LinkCard } from "./link-card";
 import { Mp3FileDownloadPanel } from "./mp3-file-download-panel";
 import { OriginalAudioDownloadPanel } from "./original-audio-download-panel";
 import { SoundDownloadPanel } from "./sound-download-panel";
@@ -51,8 +51,13 @@ export function LinkedItemCard({ item }: LinkedItemCardProps) {
     ? audioWay
     : "mp3Library";
   return (
-    <div className="flex max-w-2xl animate-in flex-col gap-4 rounded-lg border border-white/10 bg-white/5 p-4 text-sm duration-standard fade-in">
-      <LinkedItemHeader item={item} />
+    <LinkCard
+      picture={<CoverPicture pictureUrl={item.pictureUrl} className="size-20 rounded-lg" />}
+      title={item.title}
+      titleDirection="auto"
+      facts={<LinkedItemFacts item={item} />}
+      link={item.link}
+    >
       <div className="flex flex-col items-start gap-2">
         {hasVideo && (
           <SegmentedChoice
@@ -77,33 +82,22 @@ export function LinkedItemCard({ item }: LinkedItemCardProps) {
       ) : (
         <AudioDownloadPanel item={item} way={shownAudioWay} />
       )}
-    </div>
+    </LinkCard>
   );
 }
 
-/** The item's picture, title, and what is known of it. */
-function LinkedItemHeader({ item }: LinkedItemCardProps) {
+/** What is known of the item: its show's name, its kind of source, date, and length. */
+function LinkedItemFacts({ item }: LinkedItemCardProps) {
   return (
-    <div className="flex items-center gap-4">
-      <CoverPicture pictureUrl={item.pictureUrl} className="size-20 rounded-lg" />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span dir="auto" className="font-medium">
-          {item.title}
-        </span>
-        <span className="text-muted-foreground">
-          {item.sourceName !== "" && (
-            <>
-              <bdi>{item.sourceName}</bdi>
-              {", "}
-            </>
-          )}
-          {describeFacts(item)}
-        </span>
-      </div>
-      <span className="self-start">
-        <PageLinkButtons url={item.link} />
-      </span>
-    </div>
+    <>
+      {item.sourceName !== "" && (
+        <>
+          <bdi>{item.sourceName}</bdi>
+          {", "}
+        </>
+      )}
+      {describeFacts(item)}
+    </>
   );
 }
 

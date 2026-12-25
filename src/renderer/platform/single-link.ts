@@ -1,9 +1,13 @@
 import type { Outcome } from "@shared/ipc/outcome";
-import type { LinkedItem, Mp3FileTags } from "@shared/single-link/linked-item";
+import type { LinkTarget } from "@shared/single-link/link-target";
+import type { Mp3FileTags } from "@shared/single-link/linked-item";
 import { getPreloadApi } from "./preload-api-access";
 
-/** Finds the one episode or video a pasted link is of; fails with a plain reason when it can't. */
-export function describeLink(link: string): Promise<Outcome<LinkedItem>> {
+/**
+ * Finds what a pasted link leads to: one episode or video, or a file. Fails with a plain reason when it
+ * leads to neither, or can't be looked up.
+ */
+export function describeLink(link: string): Promise<Outcome<LinkTarget>> {
   return getPreloadApi().singleLink.describeLink(link);
 }
 
@@ -28,4 +32,9 @@ export function downloadLinkedOriginalAudio(
 /** Queues a described item for saving as a video file in one of its qualities. */
 export function downloadLinkedVideo(link: string, videoQualityId: string): Promise<Outcome<void>> {
   return getPreloadApi().singleLink.downloadVideo(link, videoQualityId);
+}
+
+/** Queues a described file for saving as it is. */
+export function downloadLinkedFile(link: string): Promise<Outcome<void>> {
+  return getPreloadApi().singleLink.downloadFile(link);
 }

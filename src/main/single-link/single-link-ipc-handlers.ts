@@ -58,4 +58,7 @@ export function registerSingleLinkIpcHandlers(singleLink: SingleLink): void {
         ),
       ),
   );
+  ipcMain.handle(SINGLE_LINK_CHANNELS.downloadFile, (_event, link: unknown) =>
+    toOutcome(() => singleLink.downloadFile(requireNonEmptyString(link, "link"))),
+  );
 }

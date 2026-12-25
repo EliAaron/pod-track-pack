@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { FolderOpen, Play, Trash2, X } from "lucide-react";
+import { AppWindow, FolderOpen, Play, Trash2, X } from "lucide-react";
 import { cn } from "cn";
 import type { SavedFile } from "@shared/saved-files/saved-files-ipc";
 import { LIST_ENTRY_ID_ATTRIBUTE } from "@/components/glide-into-place";
@@ -7,8 +7,8 @@ import { PageLinkButtons } from "@/components/page-link-buttons";
 import { IconButton } from "@/components/icon-button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { WithTooltip } from "@/components/with-tooltip";
+import { DownloadTitle } from "@/downloads/download-title";
 import { OWN_FILE_ICONS } from "@/downloads/own-file-icons";
-import { EpisodeTitle } from "@/episodes/episode-cells";
 import { formatDate, formatSize } from "@/format/formats";
 import type { SavedFileActions } from "./use-saved-file-actions";
 
@@ -31,8 +31,8 @@ interface SavedFileRowProps {
 
 /**
  * One saved file: its tick box, what it is and its title, format, size, the day it was saved, and its
- * buttons: Open in browser and Copy link (of the page it came from), Play, Show in folder, Remove from
- * list, and Delete. A click anywhere else on the row ticks it.
+ * buttons: Open in browser and Copy link (of the page it came from), Play or Open, Show in folder, Remove
+ * from list, and Delete. A click anywhere else on the row ticks it.
  */
 function SavedFileRow({ file, isTicked, isLeaving, onToggleTicked, actions }: SavedFileRowProps) {
   const Icon = OWN_FILE_ICONS[file.form];
@@ -54,7 +54,7 @@ function SavedFileRow({ file, isTicked, isLeaving, onToggleTicked, actions }: Sa
         <Checkbox checked={isTicked} onCheckedChange={() => onToggleTicked(file.id)} />
         <span className="flex min-w-0 items-center gap-2">
           <Icon aria-hidden className="size-4 shrink-0 text-sky-200" />
-          <EpisodeTitle title={file.title} />
+          <DownloadTitle title={file.title} form={file.form} />
         </span>
         <WithTooltip text={file.formatLabel} isShownOnlyWhenCutOff>
           <span className="hidden truncate text-muted-foreground @2xl:block">
@@ -81,9 +81,7 @@ function SavedFileButtons({ file, actions }: Pick<SavedFileRowProps, "file" | "a
   return (
     <span className="flex items-center justify-end">
       <PageLinkButtons url={file.pageUrl} />
-      <IconButton label="Play" onClick={() => actions.play(file.id)}>
-        <Play />
-      </IconButton>
+      <OpenFileButton file={file} onOpen={() => actions.open(file.id)} />
       <IconButton label="Show in folder" onClick={() => actions.showInFolder(file.filePath)}>
         <FolderOpen />
       </IconButton>
@@ -94,5 +92,21 @@ function SavedFileButtons({ file, actions }: Pick<SavedFileRowProps, "file" | "a
         <Trash2 />
       </IconButton>
     </span>
+  );
+}
+
+/** Props of `OpenFileButton`. */
+interface OpenFileButtonProps {
+  file: SavedFile;
+  onOpen: () => void;
+}
+
+/** Opens a file in the computer's usual program for it: audio and video are played. */
+function OpenFileButton({ file, onOpen }: OpenFileButtonProps) {
+  const isPlayed = file.form !== "linkedFile";
+  return (
+    <IconButton label={isPlayed ? "Play" : "Open"} onClick={onOpen}>
+      {isPlayed ? <Play /> : <AppWindow />}
+    </IconButton>
   );
 }

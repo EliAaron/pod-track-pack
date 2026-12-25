@@ -53,8 +53,19 @@ export function requireAcceptedStatus(
   options: WebRequestOptions,
 ): void {
   if (!response.ok && !options.acceptedStatuses?.includes(response.status)) {
-    throw new PlainFailure(`${describeHost(url)} answered with an error (${response.status}).`);
+    throw createStatusFailure(response.status, url);
   }
+}
+
+/** Returns the failure of an address that answered with an error. */
+export function createStatusFailure(status: number, url: string): PlainFailure {
+  return new PlainFailure(`${describeHost(url)} answered with an error (${status}).`);
+}
+
+/** Reads how many bytes a "Content-Length" header says are coming; null where it doesn't say. */
+export function readStatedLength(contentLength: string | null): number | null {
+  const statedLength = Number(contentLength);
+  return Number.isFinite(statedLength) && statedLength > 0 ? statedLength : null;
 }
 
 /** Watches an answer for going quiet: its signal stops the request when nothing arrives for long. */
@@ -94,6 +105,10 @@ export function createStallWatch(outerSignal: AbortSignal | undefined): StallWat
 const NETWORK_ERROR_REASONS: readonly (readonly [codePattern: RegExp, reason: string])[] = [
   [/ERR_INTERNET_DISCONNECTED|ERR_NETWORK_CHANGED|ERR_ADDRESS_UNREACHABLE/, "No connection."],
   [/ERR_NAME_NOT_RESOLVED/, "The address wasn't found."],
+  [
+    /ERR_CONNECTION_(?:RESET|CLOSED|ABORTED)|ERR_CONTENT_LENGTH_MISMATCH|ERR_INCOMPLETE_CHUNKED_ENCODING/,
+    "The connection was cut off.",
+  ],
   [/ERR_CONNECTION_|ERR_EMPTY_RESPONSE|ERR_TIMED_OUT/, "The address couldn't be reached."],
   [/ERR_CERT_|ERR_SSL_/, "The connection couldn't be trusted (certificate)."],
   [/ERR_INVALID_URL|ERR_UNKNOWN_URL_SCHEME/, "This is not a web address."],

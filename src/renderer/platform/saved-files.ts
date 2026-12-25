@@ -17,8 +17,8 @@ export function refreshSavedFiles(): Promise<void> {
 }
 
 /** Opens a saved file in the program Windows opens its kind with. */
-export function playSavedFile(fileId: string): Promise<Outcome<void>> {
-  return getPreloadApi().savedFiles.playFile(fileId);
+export function openSavedFile(fileId: string): Promise<Outcome<void>> {
+  return getPreloadApi().savedFiles.openFile(fileId);
 }
 
 /** Takes saved files off the list; the files themselves stay. */

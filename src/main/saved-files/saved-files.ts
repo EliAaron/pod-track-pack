@@ -85,7 +85,7 @@ export class SavedFiles {
   }
 
   /** Opens a file in the program Windows opens its kind with. */
-  async play(fileId: string): Promise<void> {
+  async open(fileId: string): Promise<void> {
     const [file] = this.findFiles([fileId]);
     if (!file || (await findFilePresence(file.filePath)).kind !== "there") {
       await this.refresh();
@@ -140,7 +140,7 @@ export class SavedFiles {
       title: download.title,
       pageUrl: download.pageUrl,
       form,
-      formatLabel: download.qualityLabel ?? "MP3",
+      formatLabel: describeFormat(download),
       filePath,
       sizeBytes: 0,
       savedAt: new Date().toISOString(),
@@ -161,6 +161,11 @@ export class SavedFiles {
       this.statusListeners.notify(filesThere);
     }
   }
+}
+
+/** Returns a finished download's format; empty for a linked file whose type isn't known. */
+function describeFormat({ form, qualityLabel }: Download): string {
+  return form === "mp3File" ? "MP3" : (qualityLabel ?? "");
 }
 
 function isSavedFileForm(form: Download["form"]): form is SavedFileForm {

@@ -4,7 +4,7 @@ import { PlainFailure } from "../failures/plain-failure";
 import { makeSafeFileName } from "./safe-file-name";
 
 /** The longest name a file of its own gets without its extension and a number after it. */
-const LONGEST_OWN_FILE_NAME_LENGTH = 110;
+export const LONGEST_OWN_FILE_NAME_LENGTH = 110;
 
 /** A finished file of its own (a video, an audio file), as it is put in its folder. */
 interface OwnFile {

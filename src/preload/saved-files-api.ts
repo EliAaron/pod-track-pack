@@ -13,8 +13,8 @@ const filesChannel = new FollowedStatusChannel<SavedFile[]>(SAVED_FILES_CHANNELS
 export const savedFilesApi: SavedFilesApi = {
   subscribeToFiles: (listener) => filesChannel.subscribe(listener),
   refresh: () => ipcRenderer.invoke(SAVED_FILES_CHANNELS.refresh) as Promise<void>,
-  playFile: (fileId) =>
-    ipcRenderer.invoke(SAVED_FILES_CHANNELS.playFile, fileId) as Promise<Outcome<void>>,
+  openFile: (fileId) =>
+    ipcRenderer.invoke(SAVED_FILES_CHANNELS.openFile, fileId) as Promise<Outcome<void>>,
   removeFromList: (fileIds) =>
     ipcRenderer.invoke(SAVED_FILES_CHANNELS.removeFromList, fileIds) as Promise<void>,
   undoRemoval: () => ipcRenderer.invoke(SAVED_FILES_CHANNELS.undoRemoval) as Promise<void>,

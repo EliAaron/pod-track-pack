@@ -4,10 +4,10 @@ import { isolateDirection } from "@shared/text/text-direction";
 import { IconButton } from "@/components/icon-button";
 import { DownloadControlButtons } from "@/downloads/download-control-buttons";
 import { DownloadStateNote } from "@/downloads/download-state-note";
+import { DownloadTitle } from "@/downloads/download-title";
 import { OWN_FILE_ICONS } from "@/downloads/own-file-icons";
 import { runDownloadRequest } from "@/downloads/run-download-request";
 import { PageLinkButtons } from "@/components/page-link-buttons";
-import { EpisodeTitle } from "@/episodes/episode-cells";
 import { formatSize, formatSizeProgress, formatSpeed } from "@/format/formats";
 import { retryDownload } from "@/platform/downloads";
 import { showFileInFolder } from "@/platform/folders";
@@ -28,7 +28,7 @@ export function DownloadRow({ download }: DownloadRowProps) {
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="flex min-w-0 items-center gap-2">
           <DownloadFormIcon download={download} />
-          <EpisodeTitle title={download.title} />
+          <DownloadTitle title={download.title} form={download.form} />
         </span>
         <span dir="auto" className="max-w-full self-start truncate text-xs text-muted-foreground">
           {describeSavedAs(download)}
@@ -49,7 +49,7 @@ export function DownloadRow({ download }: DownloadRowProps) {
   );
 }
 
-/** Marks a file saved for itself (an audio file, a video); a file for the MP3 library has no mark. */
+/** Marks a file saved for itself (e.g. an audio file, a video); a file for the MP3 library has no mark. */
 function DownloadFormIcon({ download }: DownloadRowProps) {
   if (download.form === "sound") {
     return null;
@@ -69,6 +69,8 @@ function describeSavedAs({ form, albumName, qualityLabel }: Download): string {
       return joinParts("Original audio", qualityLabel);
     case "video":
       return joinParts("Video", qualityLabel);
+    case "linkedFile":
+      return joinParts("File", qualityLabel);
   }
 }
 

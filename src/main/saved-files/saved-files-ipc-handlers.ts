@@ -12,8 +12,8 @@ const FILE_IDS_SCHEMA = z.array(z.string().min(1));
 export function registerSavedFilesIpcHandlers(savedFiles: SavedFiles): void {
   registerStatusFollowers(savedFiles, SAVED_FILES_CHANNELS);
   ipcMain.handle(SAVED_FILES_CHANNELS.refresh, () => savedFiles.refresh());
-  ipcMain.handle(SAVED_FILES_CHANNELS.playFile, (_event, fileId: unknown) =>
-    toOutcome(() => savedFiles.play(requireNonEmptyString(fileId, "fileId"))),
+  ipcMain.handle(SAVED_FILES_CHANNELS.openFile, (_event, fileId: unknown) =>
+    toOutcome(() => savedFiles.open(requireNonEmptyString(fileId, "fileId"))),
   );
   ipcMain.handle(SAVED_FILES_CHANNELS.removeFromList, (_event, fileIds: unknown) =>
     savedFiles.removeFromList(FILE_IDS_SCHEMA.parse(fileIds)),

@@ -240,3 +240,9 @@ Newest at the bottom. Each entry: the decision and why. If a decision is reverse
     - **The narrowest permission,** the app's own files alone: the app needs no more, and Google asks for no review for it. The price is that files the user adds to its folder by hand don't show.
     - **A second exception to signing in nowhere** (the first is YouTube, 68). The user signs in at Google, in the browser, and the app never has the password.
     - The agent's own choices, open to the owner: what Google gives at the registration is entered in Settings rather than kept in the code, as the repository is public and Google's Personal mode works only with the account that registered; no Organize there.
+97. **Direct links as built (2026-12-25; the agent's choices while building step 20, open to the owner).**
+    - **A file's name** is the one its server states, otherwise the one in the address it is really at (after redirects), otherwise the one in the link. A name without an extension gets the usual one of the file's type, and so does one that ends in a server program's extension (`download.php`). Any other extension stays whatever type the server states, as many servers state a wrong one.
+    - **A link gives a web page** when its server says so and doesn't mark the page as a file to save.
+    - **Files are asked for as they are, not packed for the way** (podcasts too): otherwise the size the server states isn't the file's, and the rest of a paused file can't be asked for.
+    - **Saved files** says Open for these files where it says Play for the others, and the choice that shows them alone is called Other.
+    - **Retry starts a failed file from its beginning,** as with every other download; Pause and Continue, and closing the app, keep what has arrived.

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { EPISODE_FORMS, type ListedEpisode } from "@shared/sources/listed-episode";
 import type { Mp3FileTags } from "@shared/single-link/linked-item";
 import { SOURCE_KIND_IDS } from "@shared/sources/source-kinds";
+import type { LinkedFileDownloadRequest } from "./linked-file-download-task";
 import type { OriginalAudioDownloadRequest } from "./original-audio-download-task";
 import type { SoundDownloadRequest } from "./sound-download-request";
 import type { VideoDownloadRequest } from "./video-download-task";
@@ -13,7 +14,8 @@ import type { VideoDownloadRequest } from "./video-download-task";
 export type DownloadRequest =
   | { kind: "sound"; sound: SoundDownloadRequest }
   | { kind: "originalAudio"; originalAudio: OriginalAudioDownloadRequest }
-  | { kind: "video"; video: VideoDownloadRequest };
+  | { kind: "video"; video: VideoDownloadRequest }
+  | { kind: "linkedFile"; linkedFile: LinkedFileDownloadRequest };
 
 const listedEpisodeSchema: z.ZodType<ListedEpisode> = z.object({
   id: z.string().min(1),
@@ -66,6 +68,15 @@ export const downloadRequestSchema: z.ZodType<DownloadRequest, unknown> = z.disc
     z.object({
       kind: z.literal("video"),
       video: z.object({ ...requestedEpisodeFields, quality: offeredFormSchema }),
+    }),
+    z.object({
+      kind: z.literal("linkedFile"),
+      linkedFile: z.object({
+        key: z.string().min(1),
+        link: z.string().min(1),
+        name: z.string().min(1),
+        typeLabel: z.string().nullable(),
+      }),
     }),
   ],
 );

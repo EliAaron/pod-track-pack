@@ -1,4 +1,5 @@
 import { createWriteStream } from "node:fs";
+import { parse } from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { PlainFailure } from "../failures/plain-failure";
@@ -14,12 +15,22 @@ import {
 import { isRestOfFile } from "./content-range";
 import {
   createStallWatch,
+  readStatedLength,
   requestAddress,
   requireAcceptedStatus,
   toPlainFailure,
   type StallWatch,
   type WebRequestOptions,
 } from "./web-answers";
+import { isWebPageAnswer } from "./web-page-answer";
+
+/**
+ * What a file is asked for with: as it is, not packed for the way, so its stated size is its own and a part
+ * of it can be asked for.
+ */
+export const FILE_REQUEST_HEADERS: Readonly<Record<string, string>> = {
+  "accept-encoding": "identity",
+};
 
 /** How much of a page that came instead of a file is read to see what it says. */
 const PAGE_SAMPLE_BYTES = 8192;
@@ -69,7 +80,7 @@ export function downloadWebFile(
 ): Promise<WebDownloadResult> {
   return withStallWatch(url, options.signal, async (stallWatch) => {
     const response = await requestFile(url, { ...options, signal: stallWatch.signal });
-    const totalBytes = readStatedLength(response);
+    const totalBytes = readStatedLength(response.headers.get("content-length"));
     const sizeBytes = await writeAnswer(readContent(response), {
       filePath,
       stallWatch,
@@ -127,7 +138,7 @@ async function tryCarryingOn(
   const firstByte = startBytes - lastBytes.length;
   try {
     const response = await requestAddress(fileUrl, {
-      headers: { ...options.headers, range: `bytes=${firstByte}-` },
+      headers: { ...FILE_REQUEST_HEADERS, ...options.headers, range: `bytes=${firstByte}-` },
       signal: stallWatch.signal,
     });
     if (
@@ -163,7 +174,7 @@ async function startOver(
 ): Promise<WebDownloadResult> {
   await removeArrivedPart(filePath);
   const response = await requestFile(url, { ...options, signal: stallWatch.signal });
-  const totalBytes = readStatedLength(response);
+  const totalBytes = readStatedLength(response.headers.get("content-length"));
   const contentType = response.headers.get("content-type");
   const fileUrl = response.url || url;
   if (totalBytes !== null) {
@@ -200,9 +211,16 @@ async function withStallWatch(
 
 /** Requests a file; fails plainly when an error or a web page comes instead. */
 async function requestFile(url: string, options: WebRequestOptions): Promise<Response> {
-  const response = await requestAddress(url, options);
+  const response = await requestAddress(url, {
+    ...options,
+    headers: { ...FILE_REQUEST_HEADERS, ...options.headers },
+  });
   requireAcceptedStatus(response, url, {});
-  if (response.headers.get("content-type")?.startsWith("text/html")) {
+  const isWebPage = isWebPageAnswer({
+    contentType: response.headers.get("content-type"),
+    contentDisposition: response.headers.get("content-disposition"),
+  });
+  if (isWebPage) {
     throw await describePageInsteadOfFile(response);
   }
   return response;
@@ -225,12 +243,6 @@ function readContent(response: Response): Readable {
   return Readable.fromWeb(response.body);
 }
 
-/** Returns how much an answer says it brings; null where it doesn't. */
-function readStatedLength(response: Response): number | null {
-  const statedLength = Number(response.headers.get("content-length"));
-  return Number.isFinite(statedLength) && statedLength > 0 ? statedLength : null;
-}
-
 /** Where an answer's content goes, and who follows it. */
 interface AnswerWriting {
   filePath: string;
@@ -241,12 +253,15 @@ interface AnswerWriting {
   onProgress: WebDownloadOptions["onProgress"];
 }
 
-/** Writes an answer's content to a file, reporting how far it is; returns the file's size then. */
+/**
+ * Writes an answer's content to a file, reporting how far it is; returns the file's size then. Fails plainly
+ * when the file's drive is full.
+ */
 async function writeAnswer(
   content: Readable | AsyncIterable<Buffer>,
   writing: AnswerWriting,
 ): Promise<number> {
-  const { startBytes, totalBytes } = writing;
+  const { filePath, startBytes, totalBytes } = writing;
   let receivedBytes = startBytes;
   const progressCounter = new Transform({
     transform(chunk: Buffer, _encoding, passOn) {
@@ -256,7 +271,13 @@ async function writeAnswer(
       passOn(null, chunk);
     },
   });
-  const file = createWriteStream(writing.filePath, { flags: startBytes === 0 ? "w" : "a" });
-  await pipeline(content, progressCounter, file);
+  const file = createWriteStream(filePath, { flags: startBytes === 0 ? "w" : "a" });
+  try {
+    await pipeline(content, progressCounter, file);
+  } catch (error) {
+    throw (error as NodeJS.ErrnoException).code === "ENOSPC"
+      ? new PlainFailure(`Drive ${parse(filePath).root} is full.`, { cause: error })
+      : error;
+  }
   return receivedBytes;
 }

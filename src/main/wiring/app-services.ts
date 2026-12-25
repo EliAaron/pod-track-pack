@@ -188,6 +188,7 @@ function createDownloadQueue(
     getWaitingFolderPath: () => appFolders.getWaitingFolderPath(),
     getAudioFolderPath: () => appFolders.getAudioFolderPath(),
     getVideosFolderPath: () => appFolders.getVideosFolderPath(),
+    getFilesFolderPath: () => appFolders.getFilesFolderPath(),
     onFinished: (finished) => rememberDownloadedEpisode(stores.rememberedEpisodeStore, finished),
   };
   return new DownloadQueue({

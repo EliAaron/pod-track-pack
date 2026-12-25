@@ -3,6 +3,7 @@ import type { ChannelEpisode, EpisodeMark } from "@shared/episodes/channel-episo
 import { SOURCE_KINDS } from "@shared/sources/source-kinds";
 import { isolateDirection } from "@shared/text/text-direction";
 import { useChannelOverview } from "@/channels/channels-status";
+import { CutOffText } from "@/components/cut-off-text";
 import { PageLinkButtons } from "@/components/page-link-buttons";
 import { WithTooltip } from "@/components/with-tooltip";
 import { DownloadControlButtons } from "@/downloads/download-control-buttons";
@@ -12,17 +13,6 @@ import { formatDate, formatLength, formatSize } from "@/format/formats";
 
 // What a list of episodes shows of one episode, the same on the What's new screen and on a channel's page.
 
-/** An episode's title in its own direction (Hebrew right to left), cut off with "…" and in full on hover. */
-export function EpisodeTitle({ title }: { title: string }) {
-  return (
-    <WithTooltip text={title} isShownOnlyWhenCutOff>
-      <span dir="auto" className="block truncate">
-        {title}
-      </span>
-    </WithTooltip>
-  );
-}
-
 /** Props of `LinkedEpisodeTitle`. */
 interface LinkedEpisodeTitleProps {
   title: string;
@@ -30,13 +20,13 @@ interface LinkedEpisodeTitleProps {
   pageUrl: string | null;
 }
 
-/** An episode's title (see `EpisodeTitle`), and before it the buttons of its page's link. */
+/** An episode's title in its own direction, and before it the buttons of its page's link. */
 export function LinkedEpisodeTitle({ title, pageUrl }: LinkedEpisodeTitleProps) {
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       <PageLinkButtons url={pageUrl} size="small" />
       <span className="min-w-0 flex-1">
-        <EpisodeTitle title={title} />
+        <CutOffText text={title} direction="auto" />
       </span>
     </span>
   );

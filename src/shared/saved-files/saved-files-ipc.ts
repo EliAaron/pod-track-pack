@@ -7,6 +7,7 @@ export const SAVED_FILE_FORMS = [
   "mp3File",
   "originalAudio",
   "video",
+  "linkedFile",
 ] as const satisfies readonly DownloadForm[];
 
 /** What a saved file is. */
@@ -15,11 +16,12 @@ export type SavedFileForm = (typeof SAVED_FILE_FORMS)[number];
 /** A file the app downloaded and saved for itself, not for the MP3 library. */
 export interface SavedFile {
   id: string;
+  /** Its title; the name of a linked file. */
   title: string;
-  /** The page it was downloaded from; null where that isn't known. */
+  /** The page it was downloaded from, or a linked file's link; null where that isn't known. */
   pageUrl: string | null;
   form: SavedFileForm;
-  /** Its format, or a video's quality, e.g. "MP3", "Opus, 135 kbps", "720p". */
+  /** Its format, or a video's quality, e.g. "MP3", "Opus, 135 kbps", "720p"; empty where it isn't known. */
   formatLabel: string;
   /** Its full path on the computer. */
   filePath: string;
@@ -33,7 +35,7 @@ export const SAVED_FILES_CHANNELS = {
   requestStatus: "saved-files:request-status",
   statusChanged: "saved-files:status-changed",
   refresh: "saved-files:refresh",
-  playFile: "saved-files:play-file",
+  openFile: "saved-files:open-file",
   removeFromList: "saved-files:remove-from-list",
   undoRemoval: "saved-files:undo-removal",
   deleteFiles: "saved-files:delete-files",
@@ -51,7 +53,7 @@ export interface SavedFilesApi {
   refresh(): Promise<void>;
 
   /** Opens a file in the program Windows opens its kind with. Fails with a plain reason. */
-  playFile(fileId: string): Promise<Outcome<void>>;
+  openFile(fileId: string): Promise<Outcome<void>>;
 
   /** Takes files off the list; the files themselves stay. */
   removeFromList(fileIds: string[]): Promise<void>;

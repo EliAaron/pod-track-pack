@@ -4,13 +4,14 @@ import type { Download, DownloadForm } from "./download";
  * The share of a download's progress that its second step makes up, after fetching: writing an MP3 file
  * (which can go on while fetching does, where the sound is converted as it arrives), or joining a video's
  * picture and sound (about a tenth of a video's time: fetching runs at the line's speed, joining at the
- * disk's). The source's own sound stream is kept as it is: fetching is all.
+ * disk's). The source's own sound stream and a linked file are kept as they are: fetching is all.
  */
 const SECOND_STEP_SHARES: Readonly<Record<DownloadForm, number>> = {
   sound: 0.5,
   mp3File: 0.5,
   originalAudio: 0,
   video: 0.1,
+  linkedFile: 0,
 };
 
 /**

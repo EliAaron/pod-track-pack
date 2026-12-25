@@ -1,6 +1,6 @@
 # PodTrackPack - Build Plan
 
-The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; steps 11, 12, and 13 are built and wait for the owner's try; steps 14, 15, and 16 are built and wait for the owner's try; steps 17 to 19 are built (17 but for the guides, which wait to be asked for). Steps 20 to 23 are planned (2026-12-25, `DECISIONS.md` 93 to 96) and not started.
+The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; steps 11, 12, and 13 are built and wait for the owner's try; steps 14, 15, and 16 are built and wait for the owner's try; steps 17 to 19 are built (17 but for the guides, which wait to be asked for). Step 20 is built and waits for the owner's try, but for measuring the speed, which waits for the owner's links. Steps 21 to 23 are planned (2026-12-25, `DECISIONS.md` 94 to 96).
 
 Tick items as they are completed. Add, reorder, or split items freely; record significant changes in `DECISIONS.md`.
 
@@ -354,15 +354,22 @@ Not tried: the real player.
 - Any web address that isn't YouTube's, Apple's, or Podcast Addict's is taken for a podcast feed today, so Single link refuses it as not the link of one episode or video.
 - Download managers are faster than browsers because they fetch a file over several connections at once. That helps only where the server limits each connection. For podcasts and YouTube one connection already filled this computer's line, about 4 MB/s (`DECISIONS.md` 52, 61).
 
-- [ ] **Looking a link up:** an address that no kind of source takes for one episode or video is asked for its file: its name (as the server states it, otherwise from the link), type, and size. A web page or a podcast feed gets a plain message instead; the feed's says that it is added on the Channels screen.
-- [ ] **Downloading:** a form of download of its own, saved as it comes, with all that the others have: the queue, progress and speed, pause and continue, retry, and carrying on after the app was closed.
-- [ ] **The files folder** in Settings, Downloads: "Downloads\PodTrackPack" unless changed, and never inside the Files to send folder.
-- [ ] **The mark of a file from the internet** (`Zone.Identifier`), as browsers write it, which Windows goes by when an unknown program is started.
-- [ ] **Saved files** lists these files, with a choice for them beside All, Audio, and Video.
+- [x] **Looking a link up:** an address that no kind of source takes for one episode or video is asked for its file: its name (as the server states it, otherwise from the link), type, and size. A web page or a podcast feed gets a plain message instead; the feed's says that it is added on the Channels screen.
+- [x] **Downloading:** a form of download of its own, saved as it comes, with all that the others have: the queue, progress and speed, pause and continue, retry, and carrying on after the app was closed.
+- [x] **The files folder** in Settings, Downloads: "Downloads\PodTrackPack" unless changed, and never inside the Files to send folder.
+- [x] **The mark of a file from the internet** (`Zone.Identifier`), as browsers write it, which Windows goes by when an unknown program is started.
+- [x] **Saved files** lists these files, with a choice for them beside All, Audio, and Video.
 - [ ] **Speed, measured before anything is built for it:** links that were slow in the owner's browser (Open points) are fetched by the browser, over one connection, and over several. Fetching over several at once is built only if it is clearly faster, and for these files alone. YouTube isn't part of the measuring: such tests may be what made it ask for a sign-in (`DECISIONS.md` 61).
-- [ ] Unit tests for the pure logic: a file's name from what the server states and from the link, Hebrew names too.
+- [x] Unit tests for the pure logic: a file's name from what the server states and from the link, Hebrew names too.
 
 **Try it:** a ZIP or an installer from its link: pause and continue it, close the app in the middle, and find it in Saved files.
+
+Tried in the test copy (2026-12-25; decision 97):
+- Real files through the network filter, from GitHub, 7-zip.org, python.org, and w3.org: ZIP files, an installer, and a PDF of up to 11 MB, each the same byte for byte as when fetched outside the app, and each with the mark of a file from the internet.
+- With a test server on this computer: names from the server, from a redirect, and from the link, Hebrew too; a web page, a feed, a refused and a missing file, each with its plain message; a file of unknown size and type; a second copy numbered; Pause and Continue, also with a server that sends only whole files; a connection cut off in the middle, then Retry; closing the app in the middle, after which the next start carried on.
+- Files in Saved files, and a files folder inside the Files to send folder refused.
+
+Not tried: large files (hundreds of MB), and files behind a sign-in, which the app doesn't support.
 
 ## Step 21 - Several MP3 libraries
 **What it adds:** more than one MP3 library, each with its own page, and a choice per channel of the libraries it goes to (`SPEC.md` 8, Several MP3 libraries).
