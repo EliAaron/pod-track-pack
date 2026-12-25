@@ -309,7 +309,7 @@ Not tried: marked files that don't fit in the MP3 library (the test drive has ro
 ## Step 17 - Icon, installer, and finish
 - [x] An icon for the app. (2026-12-25: the podcast sign dropping into a tray, the owner's pick of three; decision 85.)
 - [x] The installer is built and installed on this computer; the installed app keeps its data apart from development's. (2026-12-24: 0.1.0 for the current Windows user, with the default icon; its data folder is `%APPDATA%\PodTrackPack`.)
-- [x] **The installed app updates itself:** Breather's update parts copied (its update controller, the update card in Settings, and the release tool that publishes a version). The versions are published as releases of the project's GitHub repository (`EliAaron/pod-track-pack`), as Breather does, read with an access token kept on the computer if the repository is private. (2026-12-24, decision 84: the repository is public, so no token is kept; one switch, "Install updates automatically"; tried with a local folder standing in for the releases. The first release is the owner's to publish.)
+- [x] **The installed app updates itself:** Breather's update parts copied (its update controller, the update card in Settings, and the release tool that publishes a version). The versions are published as releases of the project's GitHub repository (`EliAaron/pod-track-pack`), as Breather does, read with an access token kept on the computer if the repository is private. (2026-12-24, decision 84: the repository is public, so no token is kept; one switch, "Install updates automatically"; tried with a local folder standing in for the releases. The owner published the first release, 0.1.1, on 2026-12-25, and the installed app updated itself to it.)
 - [x] **"Starting"** on a download until its file begins to arrive (2026-12-24, decision 83).
 - [x] A pass through the spec, section by section, against the running app; each difference is fixed or the spec corrected. (2026-12-25: every screen and Settings page looked at in the test copy, and the spec's numbers, defaults, and limits checked in the code; four wordings of the spec corrected, no difference in the app. The MP3 library's section is checked with step 18.)
 - [ ] Guides for the owner, if asked.
@@ -321,6 +321,22 @@ Asked for by the owner on 2026-12-25, approved as proposed; decisions 86 to 88.
 - [x] The app's icon at the left end of the window's top row.
 
 Tried in the test copy (2026-12-25): the last known room and files that don't fit while not connected, both views at window widths from 1100 to 640 pixels, and a sending side by side until To send closed. Not tried: the real player.
+
+## Step 19 - Changes after the owner's look at step 18 (2026-12-25)
+Asked for by the owner on 2026-12-25, approved as proposed; decisions 89 to 92.
+- [x] Ticking files moves nothing: a list's heading turns, in its place, into the ticked files' buttons.
+- [x] "After sending" counts the files sent automatically too, says which files it is about, and tells the free space.
+- [x] The figure stays the same during a sending; it went up and back before.
+- [x] Sizes written as Windows writes them, on every screen.
+- [x] The app's icon in the top row larger, 28 pixels instead of 20.
+
+Tried in the test copy (2026-12-25), its library made to behave like the owner's player (7.79 GB, written slowly, its free space counted ahead of the copying):
+- A sending of 5 files: "After sending" stayed at 3.07 GB free from start to end, and the blue part's end didn't move. With step 18's build the same sending wandered by 60 MB, as on the owner's player.
+- Ticking and unticking in both lists, stacked and side by side: nothing moved, also with the count going from 2 to 13. The ticked files' buttons at window widths from 950 to 1530 pixels.
+- Files that don't fit, a paused download counted by its estimate, and automatic files while not connected.
+- The tabs beside the larger icon in real windows from 700 to 1530 pixels, and sizes on every screen.
+
+Not tried: the real player.
 
 ## Open points for the owner
 - **The tag test on the real player** (step 3): the test files wait in `.dev-data/player-tag-test/`.

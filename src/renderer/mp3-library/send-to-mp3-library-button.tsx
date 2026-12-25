@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Send } from "lucide-react";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import { Button } from "@/components/ui/button";
+import { WithTooltip } from "@/components/with-tooltip";
 import { formatSize } from "@/format/formats";
 import { sumSizes } from "@/format/sum-sizes";
 import { sendFilesToMp3Library } from "@/platform/mp3-library";
@@ -12,6 +13,8 @@ import { useMp3LibraryStatus } from "./mp3-library-status";
 interface SendToMp3LibraryButtonProps {
   /** The button's text, e.g. "Send to MP3 library". */
   label: string;
+  /** False shows the icon alone, with the text as its tooltip. */
+  showsLabel?: boolean;
   /** The waiting files it sends, by their paths below the waiting folder; all of them when not given. */
   relativePaths?: readonly string[];
   /** "xs" for the strip along the window's bottom, "sm" in a page. */
@@ -27,6 +30,7 @@ interface SendToMp3LibraryButtonProps {
  */
 export function SendToMp3LibraryButton({
   label,
+  showsLabel = true,
   relativePaths,
   size,
   variant = "secondary",
@@ -49,15 +53,18 @@ export function SendToMp3LibraryButton({
 
   return (
     <>
-      <Button
-        variant={variant}
-        size={size}
-        disabled={sentFiles.length === 0 || !canSendToMp3Library(status)}
-        onClick={() => (sizeBytes > freeBytes ? setIsAskingAboutRoom(true) : send())}
-      >
-        <Send />
-        {label}
-      </Button>
+      <WithTooltip text={showsLabel ? undefined : label}>
+        <Button
+          variant={variant}
+          size={showsLabel ? size : `icon-${size}`}
+          aria-label={showsLabel ? undefined : label}
+          disabled={sentFiles.length === 0 || !canSendToMp3Library(status)}
+          onClick={() => (sizeBytes > freeBytes ? setIsAskingAboutRoom(true) : send())}
+        >
+          <Send />
+          {showsLabel && label}
+        </Button>
+      </WithTooltip>
       <ConfirmationDialog
         isOpen={isAskingAboutRoom}
         title="Not enough free space"

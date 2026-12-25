@@ -24,6 +24,15 @@ export interface ListedFiles {
   isDeletionBlocked: boolean;
 }
 
+/** Returns a list's files as they are now: without the ones whose rows are fading out. */
+export function leaveOutLeavingFiles({
+  albums,
+  leavingKeys,
+}: Pick<ListedFiles, "albums" | "leavingKeys">): readonly ListedFile[] {
+  const files = albums.flatMap((album) => album.files);
+  return leavingKeys.size === 0 ? files : files.filter((file) => !leavingKeys.has(getRowKey(file)));
+}
+
 /** Returns the files that are the list's own: without the ones it shows ahead of their arrival. */
 export function leaveOutArrivingFiles(
   files: readonly ListedFile[],

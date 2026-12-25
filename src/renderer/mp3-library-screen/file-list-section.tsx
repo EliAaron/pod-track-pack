@@ -1,8 +1,7 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { cn } from "cn";
 import { MOTION_MILLISECONDS } from "@shared/motion/motion";
 import { ContentHeightSlot } from "@/components/content-height-slot";
-import { SelectionBar } from "@/components/selection-bar";
 import { useHeldOn } from "@/hooks/use-held-on";
 import { useNaturalHeightWatch } from "@/hooks/use-natural-height-watch";
 import { areAllFilesLeaving, type FileSectionId } from "./mp3-library-list-entries";
@@ -24,17 +23,14 @@ const CONTENT_HEIGHT_SHARE = 0.4;
 /** Props of `FileListSection`. */
 interface FileListSectionProps extends Omit<SectionHeadingProps, "isToSend"> {
   sectionId: FileSectionId;
-  /** The buttons that act on the ticked files, in a bar under the heading while files are ticked. */
-  selectionActions: ReactNode;
   height: SectionHeight;
   /** How many of the files to send will join each album, by `toAlbumKey`; none when not given. */
   toSendCounts?: ReadonlyMap<string, number>;
 }
 
 /**
- * One of the MP3 library screen's lists in a box of its own: its heading (see `SectionHeading`), a bar for
- * its ticked files while there are any (see `SelectionBar`), and under them its rows, which scroll (see
- * `SectionRows`). A list as tall as its rows need opens, shrinks as rows
+ * One of the MP3 library screen's lists in a box of its own: its heading (see `SectionHeading`), and under
+ * it its rows, which scroll (see `SectionRows`). A list as tall as its rows need opens, shrinks as rows
  * leave, and closes with its last row, all smoothly; the files to send have a blue edge.
  */
 export function FileListSection({ height, ...box }: FileListSectionProps) {
@@ -63,15 +59,11 @@ interface SectionBoxProps extends Omit<FileListSectionProps, "height"> {
   onNaturalHeightChange?: (heightPixels: number) => void;
 }
 
-/**
- * A list's box: its heading, the bar for its ticked files, and its scrolling rows. It fades in, and out
- * while its last files leave.
- */
+/** A list's box: its heading and its scrolling rows. It fades in, and out while its last files leave. */
 function SectionBox({
   sectionId,
   files,
   toSendCounts,
-  selectionActions,
   onNaturalHeightChange,
   ...heading
 }: SectionBoxProps) {
@@ -100,12 +92,6 @@ function SectionBox({
     >
       <div ref={headingRef} className="shrink-0">
         <SectionHeading files={files} isToSend={isToSend} {...heading} />
-        <SelectionBar
-          selectedCount={files.ticks.tickedFiles.length}
-          onClear={files.ticks.clearTicks}
-        >
-          {selectionActions}
-        </SelectionBar>
       </div>
       <SectionRows
         sectionId={sectionId}

@@ -50,7 +50,7 @@ import { Mp3LibraryFinder } from "./mp3-library-finder";
 import { markMp3LibraryFolder } from "./mp3-library-marker";
 import { organizeMp3LibraryFiles } from "./mp3-library-organizing";
 import { joinDrivePath, splitDrivePath } from "./mp3-library-paths";
-import { sendFilesToMp3Library } from "./mp3-library-sending";
+import { sendFilesToMp3Library, type SendingReport } from "./mp3-library-sending";
 import { FilesToSend, findWaitingFileAlbumName, leaveOutSentFile } from "./files-to-send";
 import { RememberedDriveSpaceRecord } from "./remembered-drive-space";
 import { SendWhenReadyRecord } from "./send-when-ready-record";
@@ -406,9 +406,9 @@ export class Mp3Library {
     const { isComputerCopyRemoved } = this.dependencies.settingsStore.loadSection(
       mp3LibrarySendingSettingsSection,
     );
-    const timedProgress = new TimedProgress<Omit<SendingProgress, "times">>(
+    const timedProgress = new TimedProgress<SendingReport>(
       readSendingDoneFraction,
-      (sending) => this.changeStatus({ sending, sendingFailureReason: null }),
+      ({ freeBytes, ...sending }) => this.showSending(sending, freeBytes),
     );
     try {
       await sendFilesToMp3Library(files, folderPath, {
@@ -426,6 +426,16 @@ export class Mp3Library {
     } finally {
       timedProgress.stop();
     }
+  }
+
+  /** Shows how far the sending is, with the free space as far as its copying is. */
+  private showSending(sending: SendingProgress, freeBytes: number | null): void {
+    const isConnected = this.status.folderPath !== null;
+    this.changeStatus({
+      sending,
+      sendingFailureReason: null,
+      freeBytes: isConnected ? freeBytes : null,
+    });
   }
 
   /** Shows a file that was just sent in the MP3 library, as a new one, instead of among the waiting ones. */
@@ -586,7 +596,7 @@ export class Mp3Library {
       isKnown: true,
       chosenPathBelowDrive: chosenFolder?.pathBelowDrive ?? null,
       folderPath,
-      freeBytes: space?.freeBytes ?? null,
+      freeBytes: this.pickFreeBytes(space),
       totalBytes: space?.totalBytes ?? null,
       rememberedSpace: this.updateRememberedSpace(chosenFolder, space),
       ...(reading ? this.takeInWaitingFiles(reading) : {}),
@@ -598,6 +608,17 @@ export class Mp3Library {
     if (isJustConnected || (reading !== null && reading.arrivedDownloads.length > 0)) {
       this.sendMarkedFilesIfReady();
     }
+  }
+
+  /**
+   * Returns the free space to show: as just read, but during a sending what the sending tells (see
+   * `SendingReport.freeBytes`). Null while the MP3 library isn't connected.
+   */
+  private pickFreeBytes(space: DriveSpace | null): number | null {
+    if (space === null) {
+      return null;
+    }
+    return (this.isSending ? this.status.freeBytes : null) ?? space.freeBytes;
   }
 
   /**

@@ -35,21 +35,12 @@ describe("measureFilesToSend", () => {
 });
 
 describe("planRoomAfterSending", () => {
-  const space = { freeBytes: 300, totalBytes: 1000 };
-
   it("fits files up to the last free byte", () => {
-    expect(planRoomAfterSending(space, 300)).toEqual({
-      usedBytes: 700,
-      usedAfterBytes: 1000,
-      missingBytes: 0,
-    });
+    expect(planRoomAfterSending(300, 120)).toEqual({ freeBytes: 180, missingBytes: 0 });
+    expect(planRoomAfterSending(300, 300)).toEqual({ freeBytes: 0, missingBytes: 0 });
   });
 
   it("tells how much is missing for files that don't fit", () => {
-    expect(planRoomAfterSending(space, 350)).toEqual({
-      usedBytes: 700,
-      usedAfterBytes: 1050,
-      missingBytes: 50,
-    });
+    expect(planRoomAfterSending(300, 350)).toEqual({ freeBytes: 0, missingBytes: 50 });
   });
 });

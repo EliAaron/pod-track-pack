@@ -4,7 +4,8 @@ import { defineConfig } from "vitest/config";
 /** Unit test configuration. Tests live next to the code they test, named `*.test.ts`. */
 export default defineConfig({
   resolve: {
-    alias: { "@shared": resolve("src/shared") },
+    // As in electron.vite.config.ts; `@/...` is for the renderer's code only
+    alias: { "@shared": resolve("src/shared"), "@": resolve("src/renderer") },
   },
   test: {
     include: ["src/**/*.test.ts"],

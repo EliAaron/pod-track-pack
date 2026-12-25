@@ -7,7 +7,7 @@ import { FileListRow } from "./file-list-row";
 import { FileRowButtons, NarrowFileRowButtons } from "./file-row-buttons";
 import { getRowKey, type ListedFile } from "./listed-file";
 import type { SendingOnRows } from "./listed-files";
-import { useIsNarrowList } from "./narrow-list";
+import { useIsNarrowList } from "./list-width";
 import { NewFilesMark } from "./new-files-mark";
 import { PlannedChangesMark } from "./planned-changes-mark";
 import { RowFill, type RowFilling } from "./row-fill";

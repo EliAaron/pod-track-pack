@@ -1,12 +1,9 @@
-import { useMemo } from "react";
-import { leaveMarkedFiles, isDownloadSentWhenReady } from "@shared/mp3-library/send-when-ready";
 import { useDownloadsToCome } from "./downloads-to-come";
 import { useMp3LibraryStatus } from "./mp3-library-status";
 import {
   measureFilesToSend,
   planRoomAfterSending,
   type SizedFileToSend,
-  type SizeToSend,
 } from "./room-after-sending";
 
 /** The MP3 library's room: as it is, or as it was when the MP3 library was last connected. */
@@ -28,44 +25,22 @@ export function useLibraryRoom(): LibraryRoom | null {
   return rememberedSpace;
 }
 
-/** How much the files to send take: all of them, and the ones that are sent automatically. */
-interface SizesToSend {
-  all: SizeToSend;
-  sentAutomatically: SizeToSend;
-}
-
-/** Returns how much the files to send take, downloads still coming among them, kept up to date. */
-export function useSizesToSend(): SizesToSend {
-  const waitingAlbums = useMp3LibraryStatus((status) => status.waitingFiles.albums);
-  const marks = useMp3LibraryStatus((status) => status.sendWhenReady);
-  const copyingFile = useMp3LibraryStatus((status) => status.sending?.currentFile ?? null);
-  const downloads = useDownloadsToCome();
-  return useMemo(() => {
-    const waitingFiles = waitingAlbums.flatMap((album) => album.files);
-    const markedDownloads = downloads.filter((download) =>
-      isDownloadSentWhenReady(marks, download.id),
-    );
-    return {
-      all: measureFilesToSend([...waitingFiles, ...downloads.map(toFileToCome)], copyingFile),
-      sentAutomatically: measureFilesToSend(
-        [...leaveMarkedFiles(waitingFiles, marks), ...markedDownloads.map(toFileToCome)],
-        copyingFile,
-      ),
-    };
-  }, [waitingAlbums, marks, copyingFile, downloads]);
-}
-
-function toFileToCome(download: SizedFileToSend["download"]): SizedFileToSend {
-  return { relativePath: "", sizeBytes: 0, download };
-}
-
 /**
- * Returns how much room is missing in the MP3 library for all the files to send, by its last known room
- * while it isn't connected; 0 when they fit, when no room is known, and during a sending.
+ * Returns how much room is missing in the MP3 library for all the files to send, downloads still coming
+ * among them, by its last known room while it isn't connected; 0 when they fit, and when no room is known.
  */
 export function useMissingRoomBytes(): number {
   const room = useLibraryRoom();
-  const isSending = useMp3LibraryStatus((status) => status.sending !== null);
-  const { all } = useSizesToSend();
-  return room === null || isSending ? 0 : planRoomAfterSending(room, all.sizeBytes).missingBytes;
+  const waitingAlbums = useMp3LibraryStatus((status) => status.waitingFiles.albums);
+  const copyingFile = useMp3LibraryStatus((status) => status.sending?.currentFile ?? null);
+  const downloads = useDownloadsToCome();
+  if (room === null) {
+    return 0;
+  }
+  const filesToSend: SizedFileToSend[] = [
+    ...waitingAlbums.flatMap((album) => album.files),
+    ...downloads.map((download) => ({ relativePath: "", sizeBytes: 0, download })),
+  ];
+  const { sizeBytes } = measureFilesToSend(filesToSend, copyingFile);
+  return planRoomAfterSending(room.freeBytes, sizeBytes).missingBytes;
 }

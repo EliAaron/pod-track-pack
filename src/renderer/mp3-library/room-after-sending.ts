@@ -16,11 +16,10 @@ export interface SizeToSend {
   isEstimated: boolean;
 }
 
-/** The MP3 library's room, and what files to send would make of it. */
+/** What files to send leave of the MP3 library's free space. */
 export interface RoomAfterSending {
-  usedBytes: number;
-  /** How much would be used with the files sent, also where that is more than there is. */
-  usedAfterBytes: number;
+  /** How much is free with the files sent; 0 when they don't fit. */
+  freeBytes: number;
   /** How much is missing for all of the files; 0 when they fit. */
   missingBytes: number;
 }
@@ -49,15 +48,10 @@ function measureFile(
   return Math.max(0, sizeBytes - copiedBytes);
 }
 
-/** Returns what sending files of the given size would make of the MP3 library's room. */
-export function planRoomAfterSending(
-  { freeBytes, totalBytes }: { freeBytes: number; totalBytes: number },
-  sizeToSendBytes: number,
-): RoomAfterSending {
-  const usedBytes = totalBytes - freeBytes;
+/** Returns what files that take the given size leave of the MP3 library's free space. */
+export function planRoomAfterSending(freeBytes: number, sizeToSendBytes: number): RoomAfterSending {
   return {
-    usedBytes,
-    usedAfterBytes: usedBytes + sizeToSendBytes,
+    freeBytes: Math.max(0, freeBytes - sizeToSendBytes),
     missingBytes: Math.max(0, sizeToSendBytes - freeBytes),
   };
 }

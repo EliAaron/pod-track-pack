@@ -5,6 +5,7 @@ import { SelectionBarButton } from "@/components/selection-bar";
 import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
 import { toAlbumKey } from "./album-key";
 import { FileListSection } from "./file-list-section";
+import { useHasRoomForButtonWords } from "./list-width";
 import { OrganizeFilesButton } from "./organize-files-button";
 import type { FilesInLibrary } from "./use-files-in-library";
 
@@ -15,12 +16,12 @@ interface FilesInLibrarySectionProps {
 
 /**
  * What is in the MP3 library, in the height the screen's other parts leave, with the button that organizes
- * its files (so folders and file names match the tags), and Delete for the ticked files in a bar and for
- * every file on its row. Each album says how
- * many of the waiting files will join it.
+ * its files (so folders and file names match the tags), or Delete while files are ticked, and Delete for
+ * every file on its row. Each album says how many of the waiting files will join it.
  */
 export function FilesInLibrarySection({ files }: FilesInLibrarySectionProps) {
   const waitingAlbums = useMp3LibraryStatus((status) => status.waitingFiles.albums);
+  const showsLabels = useHasRoomForButtonWords();
   return (
     <>
       <FileListSection
@@ -33,18 +34,17 @@ export function FilesInLibrarySection({ files }: FilesInLibrarySectionProps) {
           new Map(waitingAlbums.map((album) => [toAlbumKey(album.name), album.files.length]))
         }
         actions={
-          <>
-            <OrganizeFilesButton
-              fileCount={countFilesToOrganize(files.albums)}
-              isOrganizing={files.isOrganizing}
-              isBlocked={files.isOrganizingBlocked}
-              onOrganize={files.organizeFiles}
-            />
-          </>
+          <OrganizeFilesButton
+            fileCount={countFilesToOrganize(files.albums)}
+            isOrganizing={files.isOrganizing}
+            isBlocked={files.isOrganizingBlocked}
+            onOrganize={files.organizeFiles}
+          />
         }
         selectionActions={
           <SelectionBarButton
             label="Delete"
+            showsLabel={showsLabels}
             isDisabled={files.isDeletionBlocked}
             onClick={() => files.askToDelete(files.ticks.tickedFiles)}
           >

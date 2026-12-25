@@ -11,36 +11,58 @@ interface SelectionBarProps {
   /** Called to untick every entry. */
   onClear: () => void;
   /** The buttons that act on the ticked entries. */
+  actions: ReactNode;
+  /** What stands in the bar's place while nothing is ticked, e.g. the list's size and its own buttons. */
   children: ReactNode;
 }
 
 /**
  * A bar with what can be done with a list's ticked entries: how many they are, the buttons that act on
- * them, and one that unticks them all. It opens smoothly while something is ticked, and closes after.
+ * them, and one that unticks them all. It takes its children's place while something is ticked: the two
+ * fade into each other, and nothing around them moves.
  */
-export function SelectionBar({ selectedCount, onClear, children }: SelectionBarProps) {
-  const isOpen = selectedCount > 0;
-  // The count stays as it was while the bar closes
-  const shownCount = useLastPresent(isOpen ? selectedCount : null);
+export function SelectionBar({ selectedCount, onClear, actions, children }: SelectionBarProps) {
+  const isShown = selectedCount > 0;
+  // The count stays as it was while the bar fades out
+  const shownCount = useLastPresent(isShown ? selectedCount : null);
+  return (
+    <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] items-center">
+      <FadingLayer isShown={!isShown} className="gap-3">
+        {children}
+      </FadingLayer>
+      <FadingLayer isShown={isShown} className="gap-1 text-sm">
+        {/* Wide enough for two digits: the buttons stay where they are from the ninth tick to the tenth */}
+        <span className="min-w-18 whitespace-nowrap tabular-nums">{shownCount ?? 0} selected</span>
+        {actions}
+        <span className="ml-auto">
+          <IconButton label="Clear selection" size="small" onClick={onClear}>
+            <X />
+          </IconButton>
+        </span>
+      </FadingLayer>
+    </div>
+  );
+}
+
+/** Props of `FadingLayer`. */
+interface FadingLayerProps {
+  isShown: boolean;
+  className: string;
+  children: ReactNode;
+}
+
+/** A row of parts that shares its place in a grid with others of its kind; only the shown one can be used. */
+function FadingLayer({ isShown, className, children }: FadingLayerProps) {
   return (
     <div
-      inert={!isOpen}
+      inert={!isShown}
       className={cn(
-        "grid transition-[grid-template-rows,opacity] duration-standard",
-        isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr] opacity-0",
+        "col-start-1 row-start-1 flex min-w-0 items-center transition-opacity duration-quick",
+        !isShown && "opacity-0",
+        className,
       )}
     >
-      <div className="min-h-0 overflow-hidden">
-        <div className="flex items-center gap-1 border-b border-white/10 bg-sky-300/10 py-1 pr-2 pl-3 text-sm">
-          <span className="mr-2 whitespace-nowrap tabular-nums">{shownCount ?? 0} selected</span>
-          {children}
-          <span className="ml-auto">
-            <IconButton label="Clear selection" size="small" onClick={onClear}>
-              <X />
-            </IconButton>
-          </span>
-        </div>
-      </div>
+      {children}
     </div>
   );
 }
@@ -49,6 +71,8 @@ export function SelectionBar({ selectedCount, onClear, children }: SelectionBarP
 interface SelectionBarButtonProps {
   /** The button's text, after its icon (given as its child). */
   label: string;
+  /** False shows the icon alone, with the text as its tooltip. */
+  showsLabel?: boolean;
   onClick: () => void;
   /** For on/off buttons: true lights the button up. Leave out for plain buttons. */
   isPressed?: boolean;
@@ -60,11 +84,19 @@ interface SelectionBarButtonProps {
 /** A quiet button of a `SelectionBar`: an icon and a word or two; on/off buttons light up while on. */
 export function SelectionBarButton({
   label,
+  showsLabel = true,
   onClick,
   isPressed,
   isDisabled = false,
   children,
 }: SelectionBarButtonProps) {
+  if (!showsLabel) {
+    return (
+      <IconButton label={label} isPressed={isPressed} isDisabled={isDisabled} onClick={onClick}>
+        {children}
+      </IconButton>
+    );
+  }
   return (
     <button
       type="button"

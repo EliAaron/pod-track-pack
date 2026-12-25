@@ -92,7 +92,7 @@ function DownloadSizeNote({ download }: DownloadRowProps) {
   );
 }
 
-/** Writes how much of a download has arrived, e.g. "12 / 72 MB"; its whole size once it is here. */
+/** Writes how much of a download has arrived, e.g. "12.0 / 72.4 MB"; its whole size once it is here. */
 function describeSize(download: Download): string {
   const { state, receivedBytes, totalBytes } = download;
   const isArriving = isDownloadUnfinished(download) && state !== "converting";

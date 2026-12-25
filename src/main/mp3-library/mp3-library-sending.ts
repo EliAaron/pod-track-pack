@@ -20,6 +20,15 @@ const COPY_CHUNK_BYTES = 1024 * 1024;
 /** The shortest time between two reports of how far a file's copying is. */
 const PROGRESS_REPORT_INTERVAL_MILLISECONDS = 250;
 
+/** How far a sending is, as it is told while it goes on. */
+export interface SendingReport extends Omit<SendingProgress, "times"> {
+  /**
+   * The MP3 library's free space as far as the copying is; null when it can't be read. The drive's own
+   * count runs ahead of the copying, so what is still to be copied would count twice.
+   */
+  freeBytes: number | null;
+}
+
 /** How a sending is done, and who hears of it. */
 interface SendingOptions {
   /** True removes a file's copy on the computer once its copy in the MP3 library was checked. */
@@ -27,7 +36,7 @@ interface SendingOptions {
   /** Asked before each file is copied: false leaves the file out (it isn't to be sent any more). */
   isStillWanted: (file: WaitingFile) => boolean;
   /** Called before each file is copied, and a few times a second while it is. */
-  onProgress: (progress: Omit<SendingProgress, "times">) => void;
+  onProgress: (progress: SendingReport) => void;
   /**
    * Called after each file was copied and checked. `isComputerCopyLeft` is true when its copy on the
    * computer stays (as asked, or because it couldn't be removed).
@@ -50,40 +59,34 @@ export async function sendFilesToMp3Library(
   options: SendingOptions,
 ): Promise<void> {
   const totalBytes = files.reduce((sum, file) => sum + file.sizeBytes, 0);
-  const tellProgress = (
-    sentCount: number,
-    currentFileName: string,
-    sentBytes: number,
-    currentFile: CopyingFile | null,
-  ) =>
-    options.onProgress({
-      sentCount,
-      totalCount: files.length,
-      currentFileName,
-      currentFile,
-      sentBytes,
-      totalBytes,
-    });
+  const tellProgress = (progress: Omit<SendingReport, "totalCount" | "totalBytes">) =>
+    options.onProgress({ ...progress, totalCount: files.length, totalBytes });
   let sentFilesBytes = 0;
+  // As read before the file that is copied now: its copying is counted from there
+  let freeBytes = await readFreeBytes(mp3LibraryFolderPath);
   for (const [index, file] of files.entries()) {
     if (!options.isStillWanted(file)) {
       sentFilesBytes += file.sizeBytes;
       continue;
     }
     const tellFileProgress = (copiedBytes: number) =>
-      tellProgress(index, file.name, sentFilesBytes + copiedBytes, {
-        relativePath: getWaitingFileRelativePath(file),
-        sizeBytes: file.sizeBytes,
-        copiedBytes,
+      tellProgress({
+        sentCount: index,
+        currentFileName: file.name,
+        currentFile: describeCopyingFile(file, copiedBytes),
+        sentBytes: sentFilesBytes + copiedBytes,
+        freeBytes: freeBytes === null ? null : Math.max(0, freeBytes - copiedBytes),
       });
     tellFileProgress(0);
     try {
       // A file removed from the waiting folder meanwhile (e.g. by hand) doesn't wait any more
       if (await isFileThere(file.path)) {
+        requireRoomFor(file, freeBytes);
         const isComputerCopyLeft = await sendFile(file, mp3LibraryFolderPath, {
           ...options,
           onCopiedBytes: throttle(tellFileProgress, PROGRESS_REPORT_INTERVAL_MILLISECONDS),
         });
+        freeBytes = await readFreeBytes(mp3LibraryFolderPath);
         options.onFileSent(file, isComputerCopyLeft);
       }
     } catch (error) {
@@ -91,8 +94,22 @@ export async function sendFilesToMp3Library(
     }
     sentFilesBytes += file.sizeBytes;
   }
-  // Everything sent: the last file stays named, as the work it was last at
-  tellProgress(files.length, files.at(-1)?.name ?? "", totalBytes, null);
+  tellProgress({
+    sentCount: files.length,
+    // The last file stays named, as the work it was last at
+    currentFileName: files.at(-1)?.name ?? "",
+    currentFile: null,
+    sentBytes: totalBytes,
+    freeBytes,
+  });
+}
+
+function describeCopyingFile(file: WaitingFile, copiedBytes: number): CopyingFile {
+  return {
+    relativePath: getWaitingFileRelativePath(file),
+    sizeBytes: file.sizeBytes,
+    copiedBytes,
+  };
 }
 
 /** How one file is sent. */
@@ -112,7 +129,6 @@ async function sendFile(
 ): Promise<boolean> {
   const albumFolderPath = join(mp3LibraryFolderPath, file.albumFolderName);
   await mkdir(albumFolderPath, { recursive: true });
-  await requireRoomFor(file, mp3LibraryFolderPath);
   await copyChecked(file.path, join(albumFolderPath, file.name), onCopiedBytes);
   return !(isComputerCopyRemoved && (await removeComputerCopy(file.path)));
 }
@@ -124,9 +140,13 @@ async function isFileThere(filePath: string): Promise<boolean> {
   );
 }
 
-async function requireRoomFor(file: WaitingFile, mp3LibraryFolderPath: string): Promise<void> {
-  const space = await readDriveSpace(mp3LibraryFolderPath);
-  if (space !== null && space.freeBytes < file.sizeBytes) {
+async function readFreeBytes(folderPath: string): Promise<number | null> {
+  const space = await readDriveSpace(folderPath);
+  return space?.freeBytes ?? null;
+}
+
+function requireRoomFor(file: WaitingFile, freeBytes: number | null): void {
+  if (freeBytes !== null && freeBytes < file.sizeBytes) {
     throw new NoRoomOnMp3Library();
   }
 }

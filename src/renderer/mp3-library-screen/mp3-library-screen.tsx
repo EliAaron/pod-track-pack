@@ -30,7 +30,7 @@ export function Mp3LibraryScreen() {
       }
       actions={<ListArrangementChoice />}
     >
-      <LibraryRoomBar tickedFiles={filesToSend.ticks.tickedFiles} />
+      <LibraryRoomBar filesToSend={filesToSend} />
       <Mp3LibraryActionPanel />
       {isKnown && <Mp3LibraryFileList filesToSend={filesToSend} filesInLibrary={filesInLibrary} />}
     </ScreenPage>

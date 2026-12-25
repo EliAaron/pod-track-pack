@@ -83,10 +83,13 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - The **MP3 library** is the folder the MP3 files are sent to, which the app keeps in step with itself: e.g. an MP3 player's Podcasts folder, a memory card, or a folder on the computer. The user picks its folder once. From then on the app knows it when it is plugged in, whatever drive letter Windows gives it.
 - Finished downloads wait in a folder on the computer. **Send to MP3 library** copies what is waiting (all of it, or only the files ticked) into the MP3 library's folder, then removes the computer's copies (a setting). A copy is removed from the computer only after its copy in the MP3 library was checked. Sending is the user's choice: **Send** sends files now, while the MP3 library is connected; a file with **Send automatically** switched on is sent by itself once it is downloaded and the MP3 library is connected. A setting of the same name (off by default) switches it on for every file.
 - A strip along the bottom of the window shows the downloads in progress and the MP3 library: connected or not, its free space, how many files wait, and how far a sending or an organizing is. The app warns before sending more than fits, and a warning sign on the strip says when the files to send don't all fit.
-- **Room:** a bar at the top of the MP3 library screen shows what is used of the MP3 library's drive and, in blue, what the files to send would add, e.g. `Used 2.2 / 7.4 GB · After sending: 2.9 GB`.
-  - "After sending" counts the ticked files, or all files to send while none is ticked. Pointing at the bar shows it for all, the selected, and the automatically sent files.
+- **Room:** a bar at the top of the MP3 library screen shows what is used of the MP3 library's drive and, in blue, what the files to send would add. A line under it says the same in numbers: at the left `Used 4.50 / 7.79 GB · 3.28 GB free`, at the right `After sending all: 3.15 GB free`.
+  - While no file is ticked, "After sending" counts all files to send. While files are ticked, it counts them and the ones with Send automatically on, which go by themselves in any case, and says `After sending selected + automatic` (`After sending selected` when no other file is sent automatically).
+  - On the bar, strong blue is what goes next (the ticked and the automatically sent files), and light blue the other files to send.
+  - Pointing at the bar shows the free space after sending all, the selected, and the automatically sent files.
+  - During a sending, `After sending` is about the files being sent and stays the same from start to end, while the gray part grows with the copying until it reaches it.
   - Downloads still coming count by their estimated size, marked `~`; failed ones don't count.
-  - What doesn't fit is red, with how much is missing, e.g. `300 MB over`.
+  - What doesn't fit is red, with how much is missing, e.g. `After sending all: 300 MB over`.
   - While the MP3 library isn't connected, its last known room shows dimmed, with when it was read, e.g. `As of 24.12, 14:05`. It is kept when the app closes.
   - For a folder on the computer, the room is its drive's.
 - While files are sent to the MP3 library or organized in it, a panel at the top of the MP3 library screen shows how far that is: a wide bar that fills as the files are copied (or rewritten for their tags), its time so far and estimated total, which file of how many, and for a sending how much of how much.
@@ -103,12 +106,12 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
   - The headings count them, e.g. `3 files · 149 MB · 2 downloading · 1 failed`.
 - **A file's buttons, and the ticked files':**
   - Every row of To send has three buttons after its tick box: **Send** (now), the **Send automatically** switch (lit while on), and **Delete**. A row in the MP3 library has Delete.
-  - While rows are ticked, a bar under the list's heading says how many, with the same buttons for all of them, and one that unticks them. Its Send automatically switches it on for all the ticked files, or off when it is on for all of them. Send and Delete act on the ticked files that are downloaded.
-  - **Send all**, in To send's heading, sends every waiting file now. No Send changes a file's Send automatically. Send is off while the MP3 library isn't connected, and while a sending or an organizing runs.
+  - While rows are ticked, the list's heading turns, in its place, into what can be done with them: how many they are, the same buttons for all of them, and one that unticks them. Nothing else moves. Side by side in a narrow window, these buttons are icons. Send automatically switches it on for all the ticked files, or off when it is on for all of them. Send and Delete act on the ticked files that are downloaded.
+  - **Send all**, in To send's heading while nothing is ticked, sends every waiting file now. No Send changes a file's Send automatically. Send is off while the MP3 library isn't connected, and while a sending or an organizing runs.
 - **Send automatically:**
   - A file with it on is sent by itself once it is downloaded and the MP3 library is connected: at once when both already are. During such a sending, a file whose switch is turned off before its turn is left out.
   - It is kept per file when the app closes.
-  - The **Send automatically** setting has a switch in To send's heading too. Switching it applies to the files in the list: on turns it on for them all, off for none; single files can be switched afterwards.
+  - The **Send automatically** setting has a switch in To send's heading too, while nothing is ticked. Switching it applies to the files in the list: on turns it on for them all, off for none; single files can be switched afterwards.
   - Files are sent by themselves only when they all fit in the MP3 library; otherwise nothing is sent and the screen says so.
 - **A sending shows on the files' own rows:**
   - The file being copied fills with blue in To send, from left to right. At the same time it appears at its place in its album in the MP3 library, dimmed, and fills with green.
@@ -143,6 +146,7 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 ## 11. Platform and look
 - A Windows desktop app on the same platform as Breather (Electron, React, TypeScript), with Breather's look: dark, simple, the same tables, lists, and settings pages.
 - The text on the screens is compact and professional: short labels and the usual terms.
+- Sizes are written as Windows writes them, so the two can be compared: three digits, cut off rather than rounded, e.g. `72.4 MB`, `131 MB`, `3.28 GB`.
 - Screens, as tabs in one window: What's new, Channels, Single link, Downloads, MP3 library, Saved files, Settings.
 - Settings, in categories down the screen's left side as in Breather (Downloads, MP3 library, Checking, Helper programs, Backup, About): the folder downloads wait in, the audio folder, the videos folder, the MP3 library's folder, the max bitrate, the bitrate of converted sound, loudness, the date's form in names, how many downloads run at a time, keeping the computer awake, the YouTube sign-in through Firefox, checking at start, the two sending choices, Organize's rules (8), and installing updates automatically.
 - **Backup** (in Settings): the channels and the list of what was downloaded or hidden can be saved to a file and brought back. Bringing it back replaces the channels and adds to what is remembered. The settings are not part of it.

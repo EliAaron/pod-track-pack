@@ -98,7 +98,7 @@ export interface Mp3LibraryStatus {
   chosenPathBelowDrive: string | null;
   /** The MP3 library's folder where it is now, e.g. "F:\Podcasts"; null while it isn't connected. */
   folderPath: string | null;
-  /** The MP3 library's free space; null while it isn't connected. */
+  /** The MP3 library's free space, during a sending as far as its copying is; null while it isn't connected. */
   freeBytes: number | null;
   /** The MP3 library's whole size; null while it isn't connected. */
   totalBytes: number | null;

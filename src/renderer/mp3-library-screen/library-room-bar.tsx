@@ -2,57 +2,60 @@ import { TriangleAlert } from "lucide-react";
 import { cn } from "cn";
 import { WithTooltip } from "@/components/with-tooltip";
 import { formatDayAndTime, formatSize, formatSizeProgress } from "@/format/formats";
-import { useLibraryRoom, useSizesToSend, type LibraryRoom } from "@/mp3-library/library-room";
+import { useLastPresent } from "@/hooks/use-last-present";
+import { useLibraryRoom, type LibraryRoom } from "@/mp3-library/library-room";
 import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
+import { planRoomAfterSending, type SizeToSend } from "@/mp3-library/room-after-sending";
+import { leaveOutLeavingFiles, type ListedFiles } from "./listed-files";
 import {
-  measureFilesToSend,
-  planRoomAfterSending,
-  type RoomAfterSending,
-  type SizeToSend,
-} from "@/mp3-library/room-after-sending";
-import type { ListedFile } from "./listed-file";
+  forecastRoom,
+  measureToSendFiles,
+  type RoomAfterFiles,
+  type RoomForecast,
+  type ToSendSizes,
+} from "./room-forecast";
 
 /** Props of `LibraryRoomBar`. */
 interface LibraryRoomBarProps {
-  /** The ticked files to send: the bar shows the room after sending them, or after all when there are none. */
-  tickedFiles: readonly ListedFile[];
+  /** The To send list: what its files take, the ticked and the automatically sent ones among them. */
+  filesToSend: ListedFiles;
 }
 
 /**
- * The MP3 library's room: a bar of what is used and what the files to send would add (red as far as it
- * doesn't fit), and the same in numbers. The room after sending all, the ticked, and the automatically
- * sent files shows on hover. While the MP3 library isn't connected, its last known room shows dimmed,
- * with when that was.
+ * The MP3 library's room: a bar of what is used and what the files to send would add, and under it the
+ * same in numbers: what is used and free, and the free space after sending (see `forecastRoom`). The free
+ * space after sending all, the ticked, and the automatically sent files shows on hover. While the MP3
+ * library isn't connected, its last known room shows dimmed, with when that was.
  */
-export function LibraryRoomBar({ tickedFiles }: LibraryRoomBarProps) {
+export function LibraryRoomBar({ filesToSend }: LibraryRoomBarProps) {
   const room = useLibraryRoom();
-  const isSending = useMp3LibraryStatus((status) => status.sending !== null);
-  const { all, sentAutomatically } = useSizesToSend();
+  const sending = useMp3LibraryStatus((status) => status.sending);
+  const marks = useMp3LibraryStatus((status) => status.sendWhenReady);
   if (room === null) {
     return null;
   }
-  const selected = tickedFiles.length > 0 ? measureFilesToSend(tickedFiles, null) : null;
-  // A sending copies its own files, whatever is ticked meanwhile
-  const shownSize = (isSending ? null : selected) ?? all;
-  const roomAfter = planRoomAfterSending(room, shownSize.sizeBytes);
+  const sizes = measureToSendFiles(leaveOutLeavingFiles(filesToSend), {
+    tickedKeys: filesToSend.ticks.tickedKeys,
+    marks,
+    copyingFile: sending?.currentFile ?? null,
+  });
+  const forecast = forecastRoom(room.freeBytes, sizes, sending);
   return (
-    <WithTooltip text={describeAllSizes(room, { all, selected, sentAutomatically })}>
-      <div className="mb-4 flex shrink-0 animate-in flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground tabular-nums duration-standard fade-in">
-        <RoomBar room={room} roomAfter={roomAfter} />
-        <span className={cn("transition-opacity", isRemembered(room) && "opacity-60")}>
-          Used {formatSizeProgress(roomAfter.usedBytes, room.totalBytes)}
-          {shownSize.sizeBytes > 0 &&
-            ` · After sending: ${formatEstimate(roomAfter.usedAfterBytes, shownSize)}`}
-        </span>
-        {roomAfter.missingBytes > 0 && !isSending && (
-          <span className="flex animate-in items-center gap-1.5 text-amber-300 duration-standard fade-in">
-            <TriangleAlert className="size-3.5 shrink-0" />
-            {formatEstimate(roomAfter.missingBytes, shownSize)} over
+    <WithTooltip text={describeFreeSpaces(room.freeBytes, sizes)}>
+      <div className="mb-4 flex shrink-0 animate-in flex-col gap-1.5 text-xs text-muted-foreground tabular-nums duration-standard fade-in">
+        <RoomBar room={room} forecast={forecast} isSending={sending !== null} />
+        {/* One line always: the lists below stay where they are, whatever it says */}
+        <div className="flex items-center justify-between gap-4 whitespace-nowrap">
+          <span
+            className={cn(
+              "min-w-0 truncate transition-opacity",
+              isRemembered(room) && "opacity-60",
+            )}
+          >
+            {describeRoom(room)}
           </span>
-        )}
-        {room.readAtMilliseconds !== null && (
-          <span className="opacity-60">As of {formatDayAndTime(room.readAtMilliseconds)}</span>
-        )}
+          <RoomAfterNote after={forecast.after} />
+        </div>
       </div>
     </WithTooltip>
   );
@@ -64,21 +67,23 @@ const LEAST_PART_WIDTH_PIXELS = 4;
 /** Props of `RoomBar`. */
 interface RoomBarProps {
   room: LibraryRoom;
-  roomAfter: RoomAfterSending;
+  forecast: RoomForecast;
+  isSending: boolean;
 }
 
-/** The bar itself: gray for what is used, blue for what would be added, red for what doesn't fit. */
-function RoomBar({ room, roomAfter }: RoomBarProps) {
-  const { usedBytes, usedAfterBytes, missingBytes } = roomAfter;
+/**
+ * The bar itself: gray for what is used, blue for the files that go next, a lighter blue for the others to
+ * send, and red for what doesn't fit. During a sending the gray grows into the blue, whose end stays.
+ */
+function RoomBar({ room, forecast: { nextBytes, laterBytes, after }, isSending }: RoomBarProps) {
+  const usedBytes = room.totalBytes - room.freeBytes;
+  const missingBytes = after?.missingBytes ?? 0;
   // Files that don't fit make the whole longer, so their part shows too
-  const wholeBytes = Math.max(room.totalBytes, usedAfterBytes, 1);
+  const wholeBytes = Math.max(1, room.totalBytes + missingBytes);
   const parts = [
     { name: "used", bytes: usedBytes, className: "bg-white/40" },
-    {
-      name: "added",
-      bytes: usedAfterBytes - usedBytes - missingBytes,
-      className: "bg-sky-400",
-    },
+    { name: "next", bytes: nextBytes, className: "bg-sky-400" },
+    { name: "later", bytes: laterBytes, className: "bg-sky-400/40" },
     { name: "missing", bytes: missingBytes, className: "bg-red-400" },
   ];
   return (
@@ -89,7 +94,7 @@ function RoomBar({ room, roomAfter }: RoomBarProps) {
       aria-valuemax={room.totalBytes}
       aria-valuenow={usedBytes}
       className={cn(
-        "flex h-2 min-w-40 flex-1 overflow-hidden rounded-full bg-white/10 transition-opacity duration-standard",
+        "flex h-2 overflow-hidden rounded-full bg-white/10 transition-opacity duration-standard",
         isRemembered(room) && "opacity-50",
       )}
     >
@@ -99,10 +104,39 @@ function RoomBar({ room, roomAfter }: RoomBarProps) {
           className={cn("h-full transition-[width,min-width] duration-standard", className)}
           style={{
             width: `${(bytes / wholeBytes) * 100}%`,
-            minWidth: bytes > 0 ? LEAST_PART_WIDTH_PIXELS : 0,
+            // What is still to be copied shrinks to nothing: a least width would hold its end back
+            minWidth: bytes > 0 && !isSending ? LEAST_PART_WIDTH_PIXELS : 0,
           }}
         />
       ))}
+    </span>
+  );
+}
+
+/**
+ * The free space after sending, or how much is missing for it. It fades in anew when it is about other
+ * files, and out once there is nothing to send.
+ */
+function RoomAfterNote({ after }: { after: RoomAfterFiles | null }) {
+  const shownAfter = useLastPresent(after);
+  if (shownAfter === null) {
+    return null;
+  }
+  const { label, missingBytes } = shownAfter;
+  return (
+    <span
+      key={label}
+      aria-hidden={after === null}
+      className={cn(
+        "flex animate-in items-center gap-1.5 transition-opacity duration-standard fade-in",
+        after === null && "opacity-0",
+      )}
+    >
+      {label}:
+      <span className={cn("flex items-center gap-1.5", missingBytes > 0 && "text-amber-300")}>
+        {missingBytes > 0 && <TriangleAlert className="size-3.5 shrink-0" />}
+        {describeRoomAfter(shownAfter)}
+      </span>
     </span>
   );
 }
@@ -111,39 +145,41 @@ function isRemembered(room: LibraryRoom): boolean {
   return room.readAtMilliseconds !== null;
 }
 
-/** The sizes the tooltip tells the room after sending of; null for none ticked. */
-interface ShownSizes {
-  all: SizeToSend;
-  selected: SizeToSend | null;
-  sentAutomatically: SizeToSend;
+/** Writes a room, e.g. "Used 4.50 / 7.79 GB · 3.28 GB free", and when it was read where that isn't now. */
+function describeRoom({ freeBytes, totalBytes, readAtMilliseconds }: LibraryRoom): string {
+  const parts = [
+    `Used ${formatSizeProgress(totalBytes - freeBytes, totalBytes)}`,
+    `${formatSize(freeBytes)} free`,
+    readAtMilliseconds !== null && `As of ${formatDayAndTime(readAtMilliseconds)}`,
+  ];
+  return parts.filter((part) => part !== false).join(" · ");
 }
 
-/** Writes the free room, and what would be used after sending each group of files, a line each. */
-function describeAllSizes(
-  room: LibraryRoom,
-  { all, selected, sentAutomatically }: ShownSizes,
-): string {
-  const describe = (label: string, size: SizeToSend) => {
-    const { usedAfterBytes, missingBytes } = planRoomAfterSending(room, size.sizeBytes);
-    const leftBytes = room.totalBytes - usedAfterBytes;
-    const restText =
-      missingBytes > 0 ? `${formatSize(missingBytes)} over` : `${formatSize(leftBytes)} free`;
-    return `${label}: ${formatEstimate(usedAfterBytes, size)} (${restText})`;
-  };
-  const freeText = `${formatSize(room.freeBytes)} free`;
-  if (all.sizeBytes === 0) {
-    return freeText;
-  }
-  return [
-    freeText,
-    "After sending:",
-    describe("All", all),
-    ...(selected ? [describe("Selected", selected)] : []),
-    describe("Send automatically", sentAutomatically),
-  ].join("\n");
+/** Writes the free space now and after sending each group of files, a line each. */
+function describeFreeSpaces(freeBytes: number, { all, selected, automatic }: ToSendSizes): string {
+  const describe = (label: string, size: SizeToSend | null) =>
+    size !== null &&
+    size.sizeBytes > 0 &&
+    `${label}: ${describeRoomAfter({
+      ...planRoomAfterSending(freeBytes, size.sizeBytes),
+      isEstimated: size.isEstimated,
+    })}`;
+  const lines = [
+    `${formatSize(freeBytes)} free`,
+    describe("After sending all", all),
+    describe("After sending selected", selected),
+    describe("After sending automatic", automatic),
+  ];
+  return lines.filter((line) => line !== false).join("\n");
 }
 
-/** Writes a size, with "~" where downloads whose sizes are only estimated are in it. */
-function formatEstimate(sizeBytes: number, { isEstimated }: SizeToSend): string {
-  return `${isEstimated ? "~" : ""}${formatSize(sizeBytes)}`;
+/** Writes the free space after sending, or how much is missing; "~" where sizes are only estimated. */
+function describeRoomAfter({
+  freeBytes,
+  missingBytes,
+  isEstimated,
+}: Omit<RoomAfterFiles, "label">): string {
+  const text =
+    missingBytes > 0 ? `${formatSize(missingBytes)} over` : `${formatSize(freeBytes)} free`;
+  return isEstimated ? `~${text}` : text;
 }

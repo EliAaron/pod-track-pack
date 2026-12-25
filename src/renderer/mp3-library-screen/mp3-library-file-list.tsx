@@ -6,12 +6,18 @@ import { FilesInLibrarySection } from "./files-in-library-section";
 import { FilesToSendSection } from "./files-to-send-section";
 import { LibraryPlaceNote } from "./library-place-note";
 import { LIST_ARRANGEMENT_SETTINGS } from "./list-arrangement";
-import { NarrowListContext } from "./narrow-list";
+import { ListWidthContext, type ListWidth } from "./list-width";
 import type { FilesInLibrary } from "./use-files-in-library";
 import type { FilesToSend } from "./use-files-to-send";
 
 /** The least width, in pixels, in which the lists stand side by side; in less they are stacked. */
 const NARROWEST_SIDE_BY_SIDE_PIXELS = 900;
+
+/**
+ * The least width, in pixels, in which lists side by side have headings with room for the words of the
+ * ticked files' buttons; in less these buttons are icons.
+ */
+const NARROWEST_SIDE_BY_SIDE_WITH_WORDS_PIXELS = 1240;
 
 /** Props of `Mp3LibraryFileList`. */
 interface Mp3LibraryFileListProps {
@@ -36,7 +42,14 @@ export function Mp3LibraryFileList(lists: Mp3LibraryFileListProps) {
     widthPixels >= NARROWEST_SIDE_BY_SIDE_PIXELS;
   return (
     <div ref={areaRef} className="flex min-h-0 flex-1 flex-col text-sm">
-      {isSideBySide ? <SideBySideLists {...lists} /> : <StackedLists {...lists} />}
+      {isSideBySide ? (
+        <SideBySideLists
+          {...lists}
+          halfWidth={widthPixels >= NARROWEST_SIDE_BY_SIDE_WITH_WORDS_PIXELS ? "half" : "tightHalf"}
+        />
+      ) : (
+        <StackedLists {...lists} />
+      )}
     </div>
   );
 }
@@ -66,19 +79,28 @@ function StackedLists({ filesToSend, filesInLibrary }: Mp3LibraryFileListProps) 
   );
 }
 
-/** The files to send at the left and the MP3 library at the right, half the width each. */
-function SideBySideLists({ filesToSend, filesInLibrary }: Mp3LibraryFileListProps) {
+/** Props of `SideBySideLists`. */
+interface SideBySideListsProps extends Mp3LibraryFileListProps {
+  /** What half the width means for a list here. */
+  halfWidth: Exclude<ListWidth, "full">;
+}
+
+/**
+ * The files to send at the left and the MP3 library at the right, half the width each; without files to
+ * send the MP3 library has all of it.
+ */
+function SideBySideLists({ filesToSend, filesInLibrary, halfWidth }: SideBySideListsProps) {
   const hasFilesToSend = filesToSend.albums.length > 0;
   return (
     <div className="flex min-h-0 flex-1 animate-in duration-standard fade-in">
-      <NarrowListContext value={hasFilesToSend}>
+      <ListWidthContext value={hasFilesToSend ? halfWidth : "full"}>
         <ClosingHalf isOpen={hasFilesToSend}>
           <FilesToSendSection files={filesToSend} height="rest" />
         </ClosingHalf>
         <div className="flex min-w-0 flex-1 flex-col">
           <FilesInLibrarySection files={filesInLibrary} />
         </div>
-      </NarrowListContext>
+      </ListWidthContext>
     </div>
   );
 }

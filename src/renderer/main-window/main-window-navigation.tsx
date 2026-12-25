@@ -40,7 +40,7 @@ const WINDOW_BUTTONS_WIDTH =
  * the window's buttons take, and at their left the app's icon's, the rest shared evenly. So the tabs stand in
  * the middle of a wide window, and move left in a narrower one instead of under the buttons.
  */
-const ROW_COLUMNS = `minmax(3rem, 1fr) auto minmax(${WINDOW_BUTTONS_WIDTH}, 1fr)`;
+const ROW_COLUMNS = `minmax(3.25rem, 1fr) auto minmax(${WINDOW_BUTTONS_WIDTH}, 1fr)`;
 
 /** Props of `MainWindowNavigation`. */
 interface MainWindowNavigationProps {
@@ -66,7 +66,7 @@ export function MainWindowNavigation({ activeScreen, onScreenChange }: MainWindo
       className="relative box-content grid shrink-0 items-center border-b border-white/10 [-webkit-app-region:drag]"
       style={{ height: MAIN_WINDOW_TITLE_BAR_HEIGHT_PIXELS, gridTemplateColumns: ROW_COLUMNS }}
     >
-      <img src={appIconUrl} alt="" draggable={false} className="ml-4 size-5" />
+      <img src={appIconUrl} alt="" draggable={false} className="ml-3 size-7" />
       <div
         role="tablist"
         className="col-start-2 flex gap-1 rounded-full bg-white/5 p-1 [-webkit-app-region:no-drag]"

@@ -5,32 +5,68 @@ import type { WorkTimes } from "@shared/timing/work-times";
 const BYTES_PER_KILOBYTE = 1024;
 const BYTES_PER_MEGABYTE = 1024 * 1024;
 const BYTES_PER_GIGABYTE = 1024 * 1024 * 1024;
+const BYTES_PER_TERABYTE = 1024 * 1024 * 1024 * 1024;
 
-/** Writes a size, e.g. "850 KB", "72 MB", "1.4 GB". */
-export function formatSize(sizeBytes: number): string {
-  if (sizeBytes >= BYTES_PER_GIGABYTE) {
-    return `${(sizeBytes / BYTES_PER_GIGABYTE).toFixed(1)} GB`;
-  }
-  if (sizeBytes >= BYTES_PER_MEGABYTE) {
-    return `${Math.round(sizeBytes / BYTES_PER_MEGABYTE)} MB`;
-  }
-  // Nothing at all is 0; any other small size at least 1
-  const kilobytes = sizeBytes > 0 ? Math.max(1, Math.round(sizeBytes / BYTES_PER_KILOBYTE)) : 0;
-  return `${kilobytes} KB`;
+/** A unit sizes are written in. */
+interface SizeUnit {
+  label: string;
+  bytes: number;
 }
 
-/** The units sizes are written in, the largest first, each with how its numbers are rounded. */
-const SIZE_UNITS = [
-  { label: "GB", bytes: BYTES_PER_GIGABYTE, decimals: 1 },
-  { label: "MB", bytes: BYTES_PER_MEGABYTE, decimals: 0 },
-  { label: "KB", bytes: BYTES_PER_KILOBYTE, decimals: 0 },
-] as const;
+const LARGEST_SIZE_UNIT: SizeUnit = { label: "TB", bytes: BYTES_PER_TERABYTE };
 
-/** Writes how much of a size is done, both in the whole size's unit, e.g. "12 / 72 MB", "0.3 / 1.4 GB". */
+/** The units sizes are written in, the smallest first. */
+const SIZE_UNITS: readonly SizeUnit[] = [
+  { label: "KB", bytes: BYTES_PER_KILOBYTE },
+  { label: "MB", bytes: BYTES_PER_MEGABYTE },
+  { label: "GB", bytes: BYTES_PER_GIGABYTE },
+  LARGEST_SIZE_UNIT,
+];
+
+/**
+ * Writes a size as Windows does, so the two can be compared: in three digits, cut off rather than rounded,
+ * e.g. "9.99 MB", "72.4 MB", "131 MB", and from 1000 of a unit on in the next one ("0.97 GB").
+ */
+export function formatSize(sizeBytes: number): string {
+  const unit = chooseSizeUnit(sizeBytes);
+  return `${formatInUnit(sizeBytes, unit, countSizeDecimals(sizeBytes, unit))} ${unit.label}`;
+}
+
+/**
+ * Writes how much of a size is done, both in the whole size's unit and with as many decimals, e.g.
+ * "12.0 / 72.4 MB", "4.50 / 7.79 GB".
+ */
 export function formatSizeProgress(doneBytes: number, totalBytes: number): string {
-  const unit = SIZE_UNITS.find(({ bytes }) => totalBytes >= bytes) ?? SIZE_UNITS[2];
-  const doneInUnit = (Math.min(doneBytes, totalBytes) / unit.bytes).toFixed(unit.decimals);
-  return `${doneInUnit} / ${formatSize(totalBytes)}`;
+  const unit = chooseSizeUnit(totalBytes);
+  const decimals = countSizeDecimals(totalBytes, unit);
+  return `${formatInUnit(Math.min(doneBytes, totalBytes), unit, decimals)} / ${formatSize(totalBytes)}`;
+}
+
+function chooseSizeUnit(sizeBytes: number): SizeUnit {
+  return SIZE_UNITS.find(({ bytes }) => sizeBytes < 1000 * bytes) ?? LARGEST_SIZE_UNIT;
+}
+
+/** Returns how many decimals make a size three digits in its unit; none for nothing at all. */
+function countSizeDecimals(sizeBytes: number, { bytes }: SizeUnit): number {
+  if (sizeBytes === 0 || sizeBytes >= 100 * bytes) {
+    return 0;
+  }
+  return sizeBytes >= 10 * bytes ? 1 : 2;
+}
+
+/** How many of a unit the next larger one has. */
+const UNITS_PER_LARGER_UNIT = 1024;
+
+/**
+ * Writes a size's number in a unit, cut off after the given number of decimals. Windows cuts the size off to
+ * whole units of the next smaller one first, so the last decimal is only the same when this does too.
+ */
+function formatInUnit(sizeBytes: number, { bytes }: SizeUnit, decimals: number): string {
+  const wholeSmallerUnits = Math.floor((sizeBytes / bytes) * UNITS_PER_LARGER_UNIT);
+  const scale = 10 ** decimals;
+  return (Math.floor((wholeSmallerUnits * scale) / UNITS_PER_LARGER_UNIT) / scale).toFixed(
+    decimals,
+  );
 }
 
 /** Writes a length, e.g. "48:45", "1:07:12". */

@@ -2,7 +2,7 @@ import { ClockArrowUp } from "lucide-react";
 import { mp3LibrarySendingSettingsSection } from "@shared/mp3-library/mp3-library-settings";
 import { SettingSwitch } from "@/components/setting-switch";
 import { usePersistentSettingsSection } from "@/settings/use-persistent-settings-section";
-import { useIsNarrowList } from "./narrow-list";
+import { useIsNarrowList } from "./list-width";
 
 /**
  * The `Send automatically` setting as a switch in the To send list's heading: on has every file to send
