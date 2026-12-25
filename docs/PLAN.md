@@ -1,6 +1,6 @@
 # PodTrackPack - Build Plan
 
-The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; steps 11, 12, and 13 are built and wait for the owner's try; steps 14, 15, and 16 are built and wait for the owner's try; step 17 is not started.
+The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; steps 11, 12, and 13 are built and wait for the owner's try; steps 14, 15, and 16 are built and wait for the owner's try; steps 17 to 19 are built (17 but for the guides, which wait to be asked for). Steps 20 to 23 are planned (2026-12-25, `DECISIONS.md` 93 to 96) and not started.
 
 Tick items as they are completed. Add, reorder, or split items freely; record significant changes in `DECISIONS.md`.
 
@@ -28,6 +28,12 @@ A step is done when its items are ticked, the checks pass (see Testing in `CLAUD
 | 15 | A sending shown on the files' own rows, in two lists |
 | 16 | Downloads still coming in To send, the "Send when ready" mark, and the Send automatically switch |
 | 17 | Icon, installer, self-update, and a last pass against the spec |
+| 18 | The MP3 library's room, two views, and the window's icon |
+| 19 | Changes after the owner's look at step 18 |
+| 20 | Direct links: any file downloaded from its link |
+| 21 | Several MP3 libraries, chosen per channel |
+| 22 | Sync, Copy, and Move between two libraries |
+| 23 | Google Drive as an MP3 library |
 
 From step 2 on the app is usable for what is built so far, with files copied to the player by hand until step 8.
 
@@ -338,8 +344,83 @@ Tried in the test copy (2026-12-25), its library made to behave like the owner's
 
 Not tried: the real player.
 
+## Step 20 - Direct links
+**What it adds:** Single link downloads a file of any type from its link, instead of the browser (`SPEC.md` 7).
+
+**Depends on:** nothing new.
+
+**What is known:**
+- Fetching a file so that it can be paused and carried on is there already, for podcasts (`src/main/network/web-file-downloads.ts`).
+- Any web address that isn't YouTube's, Apple's, or Podcast Addict's is taken for a podcast feed today, so Single link refuses it as not the link of one episode or video.
+- Download managers are faster than browsers because they fetch a file over several connections at once. That helps only where the server limits each connection. For podcasts and YouTube one connection already filled this computer's line, about 4 MB/s (`DECISIONS.md` 52, 61).
+
+- [ ] **Looking a link up:** an address that no kind of source takes for one episode or video is asked for its file: its name (as the server states it, otherwise from the link), type, and size. A web page or a podcast feed gets a plain message instead; the feed's says that it is added on the Channels screen.
+- [ ] **Downloading:** a form of download of its own, saved as it comes, with all that the others have: the queue, progress and speed, pause and continue, retry, and carrying on after the app was closed.
+- [ ] **The files folder** in Settings, Downloads: "Downloads\PodTrackPack" unless changed, and never inside the Files to send folder.
+- [ ] **The mark of a file from the internet** (`Zone.Identifier`), as browsers write it, which Windows goes by when an unknown program is started.
+- [ ] **Saved files** lists these files, with a choice for them beside All, Audio, and Video.
+- [ ] **Speed, measured before anything is built for it:** links that were slow in the owner's browser (Open points) are fetched by the browser, over one connection, and over several. Fetching over several at once is built only if it is clearly faster, and for these files alone. YouTube isn't part of the measuring: such tests may be what made it ask for a sign-in (`DECISIONS.md` 61).
+- [ ] Unit tests for the pure logic: a file's name from what the server states and from the link, Hebrew names too.
+
+**Try it:** a ZIP or an installer from its link: pause and continue it, close the app in the middle, and find it in Saved files.
+
+## Step 21 - Several MP3 libraries
+**What it adds:** more than one MP3 library, each with its own page, and a choice per channel of the libraries it goes to (`SPEC.md` 8, Several MP3 libraries).
+
+**Depends on:** nothing new. Steps 22 and 23 build on it.
+
+- [ ] **A part per library in the main process:** what `Mp3Library` does today for the one library (finding its folder, its room, To send, sending, organizing) is done for each library of a list kept in the settings, each on its own. Requests from the pages name the library they are about.
+- [ ] **Nothing changes with one library:** today's MP3 library becomes the first of the list, with its marks, its sent files, and its last known room, and every channel goes to it.
+- [ ] **Which libraries a file goes to:** a channel holds its libraries. A waiting file goes to its channel's, one from Single link to those chosen there, and any other to the first library.
+- [ ] **Which libraries have it already** is kept for each waiting file. Once all have it, the file is done, also where the computer's copy stays: a library its channel gets later doesn't make it wait again.
+- [ ] **The computer's copy** stays while any library waits for it. When none does any more, it is removed (where that setting is on) after a sending or a change of the channel's libraries, and goes to the Recycle Bin after a Delete in To send.
+- [ ] **A marker file per library:** a folder that carries another library's marker (e.g. the player's folder copied to the computer) gets a new one when it becomes a library, so the two are told apart.
+- [ ] **Screens:** the libraries' tabs on the MP3 library screen, the Send to line in the channel editor and in Single link, the strip, and in Settings the list of libraries with Add library (folder, name, and which channels go to it) and Remove. With one library, Settings shows Add library and nothing else changes.
+- [ ] **The list of the files seen in each library,** kept from this step on, so that Sync (step 22) knows from its start what was deleted.
+- [ ] Unit tests for the pure logic: which libraries a waiting file still goes to, and when its copy on the computer may go.
+
+**Try it:** a folder on the computer as the second library: one channel goes to both, one to each alone; send to one and later to the other; change a channel's libraries while its files wait. Then the real player beside it.
+
+## Step 22 - Sync between two libraries
+**What it adds:** a Sync tab beside the libraries' tabs: files copied and moved between two libraries by hand, and the two brought in line at a press (`SPEC.md` 8, Sync).
+
+**Depends on:** step 21.
+
+- [ ] **Planning a Sync, pure logic, unit-tested** (in `src/shared`, as the page marks the files with it): from the two libraries' files, the lists of files seen in them, the files that wait for them, and the three choices, which files are copied where and which are deleted. The tests cover every line of the spec's table in each direction.
+- [ ] **The lists of files seen** also note a file that was moved away with Move, and one deleted from To send without being sent: Sync neither brings such a file back nor deletes it from the other library.
+- [ ] **A reading that tells when it isn't whole:** a folder that can't be read shows as an empty one today, and Sync would take its files for deleted.
+- [ ] **Copying between libraries** as sending does it: under an unfinished name, checked, then renamed. Move deletes the original only after that.
+- [ ] **The Sync tab:** the two libraries, the three choices, the line with what Sync would do, the two lists with their marks, and Copy and Move in a list's heading while files are ticked. Nothing moves when a file is ticked or a choice is changed.
+- [ ] **Running it:** asking before deleting, deleting first and then copying, the bar and the rows' fill, why it stopped, and keeping the computer awake. A sending, an organizing, and a Sync of the same library wait for each other.
+
+**Try it:** two folders on the computer standing in for two libraries: new files in both, files deleted from each, and one moved, in each direction, with Sync deletions off and on. Then the real player.
+
+## Step 23 - Google Drive as an MP3 library
+**What it adds:** an MP3 library can be in Google Drive, connected by the app itself (`SPEC.md` 8, Google Drive as an MP3 library).
+
+**Depends on:** step 21, and step 22 for copying between it and another library.
+
+**What is known** (2026-12-25; the network filter was tested on this computer, the rest is from Google's documentation):
+- The filter lets Google Drive's address (`www.googleapis.com`) through, with its own certificate in place of Google's, which the app trusts as it does elsewhere. Google's sign-in address goes through with Google's own certificate. Uploading wasn't tried.
+- Google's narrow permission for Drive (`drive.file`) covers only the files the app made itself, or the user opened with it. Google counts it as not sensitive ([permissions](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)). The account's free space can be read with it ([room](https://developers.google.com/workspace/drive/api/reference/rest/v3/about)).
+- A desktop app signs the user in through the computer's browser, and gets Google's answer at an address on the computer itself ([sign-in](https://developers.google.com/identity/protocols/oauth2/native-app)).
+- An app registered in Google's Personal mode needs no review by Google and stays signed in, but works only with the account that registered it ([Personal mode](https://support.google.com/cloud/answer/15549945)). A sign-in not used for 6 months ends.
+- An upload can be sent in parts and carried on after it was cut off ([uploads](https://developers.google.com/workspace/drive/api/guides/manage-uploads)). Normal use is free, up to 750 GB of uploads a day ([limits](https://developers.google.com/drive/api/guides/limits)).
+
+- [ ] **The registration with Google,** done by the owner with a step-by-step guide written for it (`docs/guides/`). What Google gives (an id and a key) is entered in Settings, not kept in the code: the repository is public.
+- [ ] **A test upload before the rest is built:** a large file through the network filter, timed. If the filter doesn't let it through, the step stops here and the owner decides.
+- [ ] **Two kinds of library behind one interface,** as the kinds of source are: a folder, and Google Drive. All that is done with a library goes through it (its room, its files, putting one there, reading one, deleting one), so the screens, sending, and Sync are the same for both.
+- [ ] **Signing in and out** in the user's browser. The permission is kept encrypted by Windows (Electron's `safeStorage`), and Disconnect gives it back to Google. All requests go through Electron's `net.fetch`, as the app's others do.
+- [ ] **Sending:** uploads in parts, carried on after a cut-off, and checked against the checksum Google gives for the file.
+- [ ] **Listing without fetching:** a file's album, title, and page link are written beside it in Google Drive when it is uploaded, so showing the library doesn't fetch the files.
+- [ ] **Its page and settings:** the account's room, deleting to the trash, a new sign-in when Google asks for one, no Organize, and Google Drive as a choice in Add library.
+- [ ] **Sync, Copy, and Move** with it, in both directions.
+
+**Try it:** a channel that goes to Google Drive as well; the file in Google Drive in the browser and on another device; a file deleted there, then Sync; the connection cut off during an upload.
+
 ## Open points for the owner
+- **Links that were slow in the browser** (step 20): one or two of them, to measure whether fetching over several connections at once helps. Without them the step is built with one connection, and measured later.
 - **The tag test on the real player** (step 3): the test files wait in `.dev-data/player-tag-test/`.
-- **Parallel downloading** (step 12): measured for short and long files; it gains nothing at any size on this connection (`DECISIONS.md` 61), so the proposal is not to build it. Waits for the owner's word.
+- **Parallel downloading** (step 12): measured for short and long files; it gains nothing at any size on this connection (`DECISIONS.md` 61), so the proposal is not to build it for podcasts and YouTube. Waits for the owner's word. For direct links it is measured on its own (step 20).
 - **Changing tags on the player** (the owner's question, 2026-12-21): writing a file again on the computer and copying it back reads and writes the same amount as writing it again on the player, so it isn't faster; changing the tags in place is (step 13, approved 2026-12-22).
 - **YouTube asks this computer to sign in** (2026-12-22, about 1:00 to sometime before the owner's next downloads): for every video, when looking a link up and when downloading. It lifted by itself. Since step 13 such downloads are held and tried again; the setting to use Firefox's sign-in is off. Whether the owner is signed in to YouTube in Firefox couldn't be checked by the agent, whose access to Firefox's sign-in files is blocked.

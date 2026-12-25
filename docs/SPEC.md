@@ -1,5 +1,7 @@
 # PodTrackPack - Specification
 
+Parts marked *(step 20)* to *(step 23)* are planned and not built yet: the number is the step of `PLAN.md` that builds them. The mark is removed once the step is done.
+
 ## 1. Purpose
 One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple Podcasts as tagged MP3 files for a simple MP3 player, replacing a mix of browser extensions and tagging by hand. One click on **What's new** shows what has come out on the user's channels; a second click downloads what was picked. For personal listening, on one Windows computer.
 
@@ -11,6 +13,7 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
   - a **length** filter: at least and at most a number of minutes, for episodes from any of its sources. An episode whose source states no length is not held back by it: it shows, marked "length unknown"
   - one or more **sources**, in an order the user sets
   - **automatic download** (off unless switched on): its new episodes are downloaded without being asked, e.g. for news
+  - the **MP3 libraries** its files go to, where there is more than one (8) *(step 21)*
 - A **source** is one place that episodes come from. It is added by pasting its link, and the app recognizes its kind:
   - a YouTube channel or playlist
   - a Podcast Addict show
@@ -41,7 +44,7 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - The Channels screen lists the channels, each with its picture and its number of new episodes. Choosing one shows its page, with the channels down its left side (their pictures, names, and numbers of new episodes) to go from one to another. The page shows everything on the channel that passes the filters, newest first, each marked new, downloaded, hidden, or older; earlier episodes load as the list is scrolled.
 - Any episode can be downloaded from here, whatever its mark.
 - The list can be narrowed to one mark, e.g. only what was downloaded.
-- The channel is edited here: name, tag name, relevance, length filter, automatic download, sources, their order, and their filters. A channel or a source can be removed; what was downloaded from it stays remembered.
+- The channel is edited here: name, tag name, relevance, length filter, automatic download, sources, their order, and their filters; with several MP3 libraries also which of them it goes to *(step 21)*. A channel or a source can be removed; what was downloaded from it stays remembered.
 
 ## 6. Downloading
 - Downloads run in the background, a few at a time, while the app stays usable. Each shows its progress as one bar that only grows, through fetching and converting alike (what has arrived of the sound shows lighter behind it), with its time so far and its estimated total, e.g. "Time: 0:12 / 0:20" ("…" while there is no estimate; the time left shows when the mouse is over it). Until its file begins to arrive it says "Starting" (YouTube takes several seconds to look a video up). A finished one shows how long it took ("Completed in 0:26"). The strip along the bottom shows the downloads asked for together the same way. A slow download goes on as long as its file keeps arriving. A failed one (e.g. its connection was cut off, or nothing arrived for a minute) shows a plain reason and a Retry button, and the others go on.
@@ -72,11 +75,17 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - For downloading one item without adding a source: the user pastes the link of one YouTube video, or of one episode on Apple Podcasts or Podcast Addict (either form of Podcast Addict's episode links: the one its site shows in the address bar, and the one copied from an episode's link).
 - The app shows its title, length, and estimated size. The user saves it as **Audio** or, for a YouTube video, as **Video**.
 - Audio is saved in one of three ways:
-  - **For MP3 library:** the user chooses the album it is tagged with: the show's name as found, one of the channels' tag names, or a name typed in. It is then downloaded, converted, tagged, and sent to the MP3 library as any other episode (6, 8), and remembered as downloaded.
+  - **For MP3 library:** the user chooses the album it is tagged with: the show's name as found, one of the channels' tag names, or a name typed in. It is then downloaded, converted, tagged, and sent to the MP3 library as any other episode (6, 8), and remembered as downloaded. With several MP3 libraries, ticks choose which of them it goes to; they start as those of the channel whose album is chosen, otherwise with the first library alone *(step 21)*.
   - **MP3 file:** an MP3 with the tags the user fills in: title (which also names the file), artist, album, date, and whether the item's picture is stored as its cover.
   - **Original audio:** the source's own sound as it comes, without converting or new tags. For YouTube the user picks one of the forms it offers (e.g. Opus or M4A, at their qualities), each with its estimated size; for a podcast it is the show's own file.
 - **Video** is saved as an MP4 file in the quality chosen from the ones YouTube offers for it (e.g. 360p, 720p, 1080p), each with its estimated size.
 - The MP3 file and the original audio are saved in an audio folder on the computer, and a video in a videos folder; both folders are chosen in Settings. These files are named by their titles, aren't sent to the MP3 library or remembered as downloaded, and never replace a file that is there already. The audio folder can't be inside the folder where files wait for the MP3 library.
+- **Any other file** *(step 20)*: the link of a file of any type, e.g. a ZIP or an installer, downloads the file as it is.
+  - The app shows the file's name, type, and size, as its server states them, before it is downloaded.
+  - It is saved in the files folder, chosen in Settings. The rules are those of the MP3 file and the original audio above: it never replaces a file that is there already, isn't sent to the MP3 library or remembered as downloaded, and the folder can't be inside the one where files wait for the MP3 library.
+  - It is a download as any other (6), with Pause, Continue, Cancel, and Retry, and carries on after the app was closed. Where the server can't send the rest of a file, the file starts again.
+  - It is marked as coming from the internet, as browsers mark what they download, so Windows still warns before an unknown program is started.
+  - A link that gives a web page or a podcast feed instead gets a plain message that says so.
 - How the download goes shows under its button, as on the Downloads screen.
 
 ## 8. The MP3 library
@@ -128,13 +137,65 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - Only MP3 files' tags are changed. The app's MP3 files have room in their tags, so a title or an album is changed in place, in a moment. A file without that room is written again, with room, which takes about as long as sending it. Organize and sending wait for each other.
 - The app doesn't track what was heard on the player.
 
+### Several MP3 libraries *(step 21)*
+- There can be any number of MP3 libraries, e.g. an MP3 player and a memory card. Each has a name, a folder, and its own Send automatically, set in Settings. With one library, the screens stay as described above.
+- **A channel says which libraries its files go to:** a **Send to** line in its editor has a tick for each library; at least one is ticked. A new channel starts with the first library ticked. When a library is added, the app asks once which channels go to it, in one list.
+- **Each library has its own page** on the MP3 library screen, which works as described above: its room, its To send, what is in it, Send, and Organize. Tabs at the screen's top choose the library. A tab shows the library's name, a light that is lit while it is connected, how many files wait for it, and a warning sign when they don't all fit.
+- **An episode is downloaded once,** however many libraries it goes to. It shows in the To send of each of them until that library has it.
+- **The computer's copy** is removed (where that setting is on) only once every library it goes to has it. So the files of a library that is seldom connected wait on the computer.
+- **Libraries are independent:** each is sent to and organized on its own, also at the same time as another. A file deleted from one stays in the others.
+- **Deleting a file from a library's To send** takes it off that list only, and the confirmation names the libraries that still get it. The file goes to the Recycle Bin once no library waits for it.
+- **Changing a channel's libraries** applies to its new downloads and to its files that still wait. What was sent already is neither copied nor removed.
+- **Removing a library** makes the app forget it; its files stay where they are. A channel that went to it alone goes to the first library from then on. The last library can't be removed.
+- The strip along the window's bottom shows each library's light, name, and number of files waiting, and how far a sending to it is. Its button sends the waiting files to every connected library.
+- Organize's rules and the removing of the computer's copies are set once for all libraries.
+- The folders of two libraries can't be the same or inside each other.
+
+### Sync *(step 22)*
+- With two or more libraries, a **Sync** tab stands beside theirs. It shows two libraries, each chosen from a list, with their files side by side by album (one above the other in a narrow window).
+- **By hand:** ticked files are copied or moved to the other library with **Copy** and **Move**, in their list's heading. Move deletes the original only after its copy was checked.
+- **Sync** brings the two libraries in line. It runs when the user presses it, never by itself. Three choices say what it does, and they are remembered:
+  - **Direction:** whose changes count, a change being a new file or a deleted one. `→` carries the left library's changes to the right one, `←` the right one's to the left, and `⇄` (unless changed) carries both. E.g. with `→`, a file new on the left is copied to the right, one deleted on the left is deleted on the right (with Sync deletions on), and what changed on the right is left alone.
+  - **Files:** **Shared channels** (unless changed), the files of the channels that go to both libraries; or **All files**.
+  - **Sync deletions** (a switch, off unless switched on).
+- What happens to a file that only one of the two libraries has, where the direction carries that change:
+
+  | The other library | Sync deletions off | Sync deletions on |
+  |---|---|---|
+  | never had it | It is copied there | It is copied there |
+  | had it, and it was deleted there | It stays | It is deleted here too |
+  | had it, and it was moved here with Move | It stays | It stays |
+  | was to get it, and it was deleted from its To send | It stays | It stays |
+
+  So a deleted or moved file never comes back by itself. It can be copied back by hand.
+- **How the app knows what was deleted:** for each library it keeps a list of the files it has seen there. A file on the list that is gone was deleted, in the app or elsewhere, e.g. on the player itself. A file the app has no record of counts as new, so in doubt it is copied, never deleted.
+  - Two files are the same when their album and name are. A file that gets another name or album, by Organize or outside the app, counts as one deleted and one new.
+  - A library that gets another folder starts with an empty list.
+- A file that waits in a library's To send isn't copied there by Sync: sending brings it.
+- **Shown beforehand:** each file that Sync would copy or delete is marked with that, and a line says how many of each. The marks follow the choices at once. As with sending, the app warns when the files to copy don't all fit.
+- Before it deletes anything, Sync asks, saying how many files it deletes from which library. It deletes first, which makes room, and then copies. From a folder files are deleted for good, as with Delete; from Google Drive they go to its trash.
+- Both libraries have to be connected. When a part of one can't be read, Sync says so and doesn't run, since files that only can't be seen would look deleted.
+- How far a Sync, a Copy, or a Move is shows as a sending does, with a bar at the top and on the files' rows, and the computer is kept awake meanwhile (6). One that stops leaves what it has done. It waits for a sending or an organizing of the same libraries, and they for it.
+
+### Google Drive as an MP3 library *(step 23)*
+- An MP3 library is a folder, as above, or **Google Drive**. The app connects to Google Drive itself; Google's own program for Windows (Drive for desktop) isn't needed.
+- **Signing in:** once, on Google's page in the user's browser. The app never sees the password. It keeps the permission Google gives it on this computer, encrypted; **Disconnect** in Settings gives the permission back.
+- **The app reaches only the files it put there itself,** not the rest of the user's Drive. It makes a folder of its own there, with a folder for each album. Files added to it by hand, e.g. in the browser, don't show in the app.
+- It counts as connected while the app is signed in and Google Drive can be reached. When Google asks for a new sign-in, the library's page says so, with a button for it.
+- **Sent means uploaded:** a file counts as sent once it is in Google Drive and was checked there. An upload that is cut off leaves no broken file, and the file stays in To send.
+- Its room is the Google account's, which Gmail and Google Photos use too.
+- Files deleted from it go to Google Drive's trash.
+- It has no Organize: the app itself names and tags what it puts there.
+- Google lets only apps that are registered with it connect. Each user registers the app once, in their own Google account and free of charge, following a guide, and enters what Google gives them in Settings.
+
 ## 9. Saved files
-- The **Saved files** screen lists what the app downloaded outside the MP3 library (Single link's MP3 files, original audio, and videos), newest first, for as long as each file is where it was saved. Each shows its title, form and quality, size, and the day it was saved; the list can be narrowed to audio or video.
+- The **Saved files** screen lists what the app downloaded outside the MP3 library (Single link's MP3 files, original audio, and videos), newest first, for as long as each file is where it was saved. Each shows its title, form and quality, size, and the day it was saved; the list can be narrowed to audio or video. The files of other links (7) are listed too, and the list can be narrowed to them *(step 20)*.
 - Only the app's own downloads are listed, not other files in the same folders. Files in a folder chosen before stay listed after another one is chosen in Settings. A file that was deleted, moved, or renamed in Windows leaves the list. One whose drive isn't connected is left out until it is.
 - Each file can be played (in the computer's usual program for it), shown in its folder, removed from the list (the file stays; Undo is offered for a few seconds), or deleted (to the Recycle Bin). Ticked files can be removed from the list or deleted together.
 
 ## 10. Limits
-- Only what is public is fetched. The app signs in nowhere, except to YouTube with Firefox's sign-in, when that setting is on and YouTube asks for one. Videos that need an account (members only, age-restricted) and shows that exist only inside Apple's app can't be downloaded.
+- Only what is public is fetched. The app signs in nowhere, except to YouTube with Firefox's sign-in, when that setting is on and YouTube asks for one, and to Google Drive, when the user makes it an MP3 library *(step 23)*. Videos that need an account (members only, age-restricted) and shows that exist only inside Apple's app can't be downloaded.
+- A file that its site gives only to signed-in users can't be downloaded by its link: the app doesn't have the browser's sign-ins *(step 20)*.
 - YouTube may restrict an account that programs like the app's helper use, so the YouTube sign-in setting is off unless switched on, and a spare account is safer for it. Firefox may have to be closed for its sign-in to be read.
 - Everything is fetched through this computer's network filter, as a browser does. What the filter blocks fails with a plain message.
 - YouTube videos are fetched as a browser opens them: the app reads the video's plain page first, so the filter sees the same requests as a browser's. A video the filter blocks fails with a plain message.
@@ -148,8 +209,8 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - The text on the screens is compact and professional: short labels and the usual terms.
 - Sizes are written as Windows writes them, so the two can be compared: three digits, cut off rather than rounded, e.g. `72.4 MB`, `131 MB`, `3.28 GB`.
 - Screens, as tabs in one window: What's new, Channels, Single link, Downloads, MP3 library, Saved files, Settings.
-- Settings, in categories down the screen's left side as in Breather (Downloads, MP3 library, Checking, Helper programs, Backup, About): the folder downloads wait in, the audio folder, the videos folder, the MP3 library's folder, the max bitrate, the bitrate of converted sound, loudness, the date's form in names, how many downloads run at a time, keeping the computer awake, the YouTube sign-in through Firefox, checking at start, the two sending choices, Organize's rules (8), and installing updates automatically.
-- **Backup** (in Settings): the channels and the list of what was downloaded or hidden can be saved to a file and brought back. Bringing it back replaces the channels and adds to what is remembered. The settings are not part of it.
+- Settings, in categories down the screen's left side as in Breather (Downloads, MP3 library, Checking, Helper programs, Backup, About): the folder downloads wait in, the audio folder, the videos folder, the MP3 library's folder, the max bitrate, the bitrate of converted sound, loudness, the date's form in names, how many downloads run at a time, keeping the computer awake, the YouTube sign-in through Firefox, checking at start, the two sending choices, Organize's rules (8), and installing updates automatically. Planned: the files folder, "Downloads\PodTrackPack" unless changed *(step 20)*; and in place of the MP3 library's one folder, a list of the MP3 libraries, each with its name, its folder or Google Drive, its Send automatically, and the channels that go to it *(steps 21 and 23)*.
+- **Backup** (in Settings): the channels and the list of what was downloaded or hidden can be saved to a file and brought back. Bringing it back replaces the channels and adds to what is remembered. The settings are not part of it, and neither are the MP3 libraries: a channel brought back whose libraries aren't there goes to the first one *(step 21)*.
 - Nothing else has to be installed: the app fetches the two helper programs it works with (yt-dlp and ffmpeg) by itself the first time they are needed, and keeps yt-dlp up to date.
 - **The installed app updates itself,** as Breather does: it looks for a newer version a minute after it starts and every 4 hours, downloads it in the background, and installs it when the app is closed, or at once on "Restart now" (the app then starts again).
   - Settings, About shows the version in use and where the updates are at (e.g. "Up to date. Checked at 14:05.", "Version 0.1.1 ready. Installs on quit."), with the button that fits: **Check for updates**, **Download and install**, or **Restart now**, and **What's new** for a newer version (its release's notes).
