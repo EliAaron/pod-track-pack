@@ -13,9 +13,10 @@
 // Needs GH_TOKEN: a GitHub access token that may write the repository's contents (a fine-grained token
 // with Contents: Read and write on this repository).
 import { spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { createInterface } from "node:readline/promises";
+import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
 /** The repository the releases go to, as in electron-builder.yml (`publish`). */
@@ -146,8 +147,8 @@ function tagAndPush(tag) {
 
 /**
  * Asks for the release's notes in the terminal, one change a line, until an empty line. Several lines
- * pasted at once are all taken (each line that arrives is kept in turn, whether or not the prompt for
- * it was shown yet), and a bullet pasted along with a line isn't doubled.
+ * pasted at once are all taken, each shown as a bullet of its own, and a bullet pasted along with a line
+ * isn't doubled.
  */
 async function askForNotes(version) {
   const terminal = createInterface({ input: process.stdin, output: process.stdout });
@@ -157,16 +158,17 @@ async function askForNotes(version) {
   const lines = [];
   terminal.setPrompt("- ");
   terminal.prompt();
-  // Each line the terminal receives, in order: a paste of several lines arrives as several of them
-  for await (const typedLine of terminal) {
+  // An event for each line, answered at once: so the next line of a paste is shown after its own bullet
+  terminal.on("line", (typedLine) => {
     const line = typedLine.trim().replace(/^[-*\u2022]\s*/, "");
     if (!line) {
-      break;
+      terminal.close();
+      return;
     }
     lines.push(`- ${line}`);
     terminal.prompt();
-  }
-  terminal.close();
+  });
+  await once(terminal, "close");
   return lines.join("\n");
 }
 

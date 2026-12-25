@@ -328,7 +328,7 @@ Asked for by the owner on 2026-12-25, approved as proposed; decisions 89 to 92.
 - [x] "After sending" counts the files sent automatically too, says which files it is about, and tells the free space.
 - [x] The figure stays the same during a sending; it went up and back before.
 - [x] Sizes written as Windows writes them, on every screen.
-- [x] The app's icon in the top row larger, 28 pixels instead of 20.
+- [x] The app's icon in the top row larger: 28 pixels instead of 20, then 32, as in Breather (owner, 2026-12-25).
 
 Tried in the test copy (2026-12-25), its library made to behave like the owner's player (7.79 GB, written slowly, its free space counted ahead of the copying):
 - A sending of 5 files: "After sending" stayed at 3.07 GB free from start to end, and the blue part's end didn't move. With step 18's build the same sending wandered by 60 MB, as on the owner's player.
