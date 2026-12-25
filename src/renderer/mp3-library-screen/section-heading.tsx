@@ -14,8 +14,6 @@ export interface SectionHeadingProps {
   files: ListedFiles;
   /** True gives the heading the blue of the files to send. */
   isToSend: boolean;
-  /** A line after the list's name, e.g. a warning. */
-  note?: ReactNode;
   /** The list's buttons, at the heading's right. */
   actions: ReactNode;
 }
@@ -29,7 +27,6 @@ export function SectionHeading({
   icon,
   files: { albums, ticks, sending },
   isToSend,
-  note,
   actions,
 }: SectionHeadingProps) {
   // The list's own files: one shown ahead of its arrival isn't counted or ticked yet
@@ -51,10 +48,9 @@ export function SectionHeading({
       />
       <Icon className={cn("size-4", isToSend ? "text-sky-300" : "text-muted-foreground")} />
       <h2 className="font-medium whitespace-nowrap">{title}</h2>
-      <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+      <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground tabular-nums">
         {describeListSize(ownFiles) || "No files"}
       </span>
-      <span className="min-w-0 flex-1 truncate">{note}</span>
       <span className="flex shrink-0 items-center gap-2">{actions}</span>
     </div>
   );

@@ -1,11 +1,10 @@
-import { ClockArrowUp, Send, Trash2, TriangleAlert } from "lucide-react";
+import { ClockArrowUp, Send, Trash2 } from "lucide-react";
 import { DeleteFilesDialog } from "@/components/delete-files-dialog";
 import { SelectionBarButton } from "@/components/selection-bar";
-import { sumSizes } from "@/format/sum-sizes";
 import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
 import { SendToMp3LibraryButton } from "@/mp3-library/send-to-mp3-library-button";
 import { setFilesSentAutomatically } from "@/platform/mp3-library";
-import { FileListSection } from "./file-list-section";
+import { FileListSection, type SectionHeight } from "./file-list-section";
 import type { ListedFile } from "./listed-file";
 import { leaveOutDownloads } from "./listed-files";
 import { SendAutomaticallySwitch } from "./send-automatically-switch";
@@ -15,21 +14,16 @@ import type { FilesToSend } from "./use-files-to-send";
 /** Props of `FilesToSendSection`. */
 interface FilesToSendSectionProps {
   files: FilesToSend;
-  /** True while the MP3 library's list shows below: the files to send then take a share of the height at most. */
-  isAboveLibraryList: boolean;
+  height: SectionHeight;
 }
 
 /**
  * The files to send to the MP3 library: the ones that wait, and among them the downloads whose files are
  * still to come. The heading has a switch that has every file sent by itself, and the button that sends
  * all the waiting files now; the ticked files have their own buttons in a bar (see `TickedFilesActions`),
- * and every file its own on its row. The list is as tall as its files need.
+ * and every file its own on its row.
  */
-export function FilesToSendSection({ files, isAboveLibraryList }: FilesToSendSectionProps) {
-  const isSending = useMp3LibraryStatus((status) => status.sending !== null);
-  const freeBytes = useMp3LibraryStatus((status) => status.freeBytes);
-  const allFiles = files.albums.flatMap((album) => album.files);
-  const isTooMuch = !isSending && freeBytes !== null && sumSizes(allFiles) > freeBytes;
+export function FilesToSendSection({ files, height }: FilesToSendSectionProps) {
   return (
     <>
       <FileListSection
@@ -37,8 +31,7 @@ export function FilesToSendSection({ files, isAboveLibraryList }: FilesToSendSec
         title="To send"
         icon={Send}
         files={files}
-        height={isAboveLibraryList ? "contentShare" : "content"}
-        note={isTooMuch && <NotEnoughSpaceNote />}
+        height={height}
         actions={
           <>
             <SendAutomaticallySwitch />
@@ -101,14 +94,4 @@ function TickedFilesActions({ files }: Pick<FilesToSendSectionProps, "files">) {
 function useAreAllSentAutomatically(files: readonly ListedFile[]): boolean {
   const marks = useMp3LibraryStatus((status) => status.sendWhenReady);
   return files.length > 0 && files.every((file) => isFileSentWhenReady(marks, file));
-}
-
-/** Warns that the files don't fit in the MP3 library. */
-function NotEnoughSpaceNote() {
-  return (
-    <span className="flex animate-in items-center gap-1.5 text-xs text-amber-300 duration-standard fade-in">
-      <TriangleAlert className="size-3.5 shrink-0" />
-      Not enough free space
-    </span>
-  );
 }

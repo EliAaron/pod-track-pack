@@ -7,6 +7,7 @@ import {
   type Mp3LibraryFile,
   type Mp3LibraryStatus,
   type OrganizingProgress,
+  type RememberedDriveSpace,
   type SendingProgress,
   type SentFile,
   type WaitingFiles,
@@ -35,8 +36,9 @@ import { TimedProgress } from "../timing/timed-progress";
 import {
   readChosenMp3LibraryFolder,
   saveChosenMp3LibraryFolder,
+  type ChosenMp3LibraryFolder,
 } from "./chosen-mp3-library-folder";
-import { readDriveSpace } from "./drive-space";
+import { readDriveSpace, type DriveSpace } from "./drive-space";
 import { changeMp3Tags } from "./mp3-tag-changer";
 import {
   deleteMp3LibraryFiles,
@@ -50,6 +52,7 @@ import { organizeMp3LibraryFiles } from "./mp3-library-organizing";
 import { joinDrivePath, splitDrivePath } from "./mp3-library-paths";
 import { sendFilesToMp3Library } from "./mp3-library-sending";
 import { FilesToSend, findWaitingFileAlbumName, leaveOutSentFile } from "./files-to-send";
+import { RememberedDriveSpaceRecord } from "./remembered-drive-space";
 import { SendWhenReadyRecord } from "./send-when-ready-record";
 import { SoundTagReader } from "./sound-tag-reader";
 import {
@@ -118,6 +121,7 @@ export class Mp3Library {
   private readonly tagReader = new SoundTagReader();
   private readonly filesToSend: FilesToSend;
   private readonly sendWhenReady: SendWhenReadyRecord;
+  private readonly rememberedSpace: RememberedDriveSpaceRecord;
   /** The finished downloads whose files no reading of the waiting folder has taken in yet. */
   private arrivedDownloads: DownloadedFile[] = [];
   /** The reading of the status that runs now, if one does. */
@@ -133,6 +137,7 @@ export class Mp3Library {
     const { settingsStore, downloads } = dependencies;
     this.filesToSend = new FilesToSend({ ...dependencies, tagReader: this.tagReader });
     this.sendWhenReady = new SendWhenReadyRecord(settingsStore);
+    this.rememberedSpace = new RememberedDriveSpaceRecord(settingsStore);
     // What Organize would change shows in the MP3 library's list, which is read again when the rules change
     settingsStore.onSectionSaved(mp3LibraryOrganizingSettingsSection.name, () =>
       this.changeStatus({ contentRevision: this.status.contentRevision + 1 }),
@@ -583,6 +588,7 @@ export class Mp3Library {
       folderPath,
       freeBytes: space?.freeBytes ?? null,
       totalBytes: space?.totalBytes ?? null,
+      rememberedSpace: this.updateRememberedSpace(chosenFolder, space),
       ...(reading ? this.takeInWaitingFiles(reading) : {}),
       contentRevision: this.status.contentRevision + (isJustConnected ? 1 : 0),
       // What an earlier sending ended with says nothing about the MP3 library connected now
@@ -592,6 +598,25 @@ export class Mp3Library {
     if (isJustConnected || (reading !== null && reading.arrivedDownloads.length > 0)) {
       this.sendMarkedFilesIfReady();
     }
+  }
+
+  /**
+   * Remembers the room of the connected MP3 library as just read; returns the room it had when last
+   * connected while it isn't (or can't be read), null otherwise.
+   */
+  private updateRememberedSpace(
+    chosenFolder: ChosenMp3LibraryFolder | null,
+    space: DriveSpace | null,
+  ): RememberedDriveSpace | null {
+    if (chosenFolder === null) {
+      return null;
+    }
+    if (space !== null) {
+      this.rememberedSpace.note(chosenFolder.markerId, space);
+      return null;
+    }
+    this.rememberedSpace.keepLatest();
+    return this.rememberedSpace.read(chosenFolder.markerId);
   }
 
   /**

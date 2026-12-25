@@ -311,11 +311,18 @@ Not tried: marked files that don't fit in the MP3 library (the test drive has ro
 - [x] The installer is built and installed on this computer; the installed app keeps its data apart from development's. (2026-12-24: 0.1.0 for the current Windows user, with the default icon; its data folder is `%APPDATA%\PodTrackPack`.)
 - [x] **The installed app updates itself:** Breather's update parts copied (its update controller, the update card in Settings, and the release tool that publishes a version). The versions are published as releases of the project's GitHub repository (`EliAaron/pod-track-pack`), as Breather does, read with an access token kept on the computer if the repository is private. (2026-12-24, decision 84: the repository is public, so no token is kept; one switch, "Install updates automatically"; tried with a local folder standing in for the releases. The first release is the owner's to publish.)
 - [x] **"Starting"** on a download until its file begins to arrive (2026-12-24, decision 83).
-- [ ] A pass through the spec, section by section, against the running app; each difference is fixed or the spec corrected. (2026-12-25: every screen and Settings page looked at in the test copy, and the spec's numbers, defaults, and limits checked in the code; four wordings of the spec corrected, no difference in the app. Left: the MP3 library's section again, once the changes the owner asked for on 2026-12-25 are decided and built.)
+- [x] A pass through the spec, section by section, against the running app; each difference is fixed or the spec corrected. (2026-12-25: every screen and Settings page looked at in the test copy, and the spec's numbers, defaults, and limits checked in the code; four wordings of the spec corrected, no difference in the app. The MP3 library's section is checked with step 18.)
 - [ ] Guides for the owner, if asked.
 
+## Step 18 - The MP3 library's room, two views, and the window's icon (2026-12-25)
+Asked for by the owner on 2026-12-25, approved as proposed; decisions 86 to 88.
+- [x] A bar of the MP3 library's room with the room after sending, remembered while it isn't connected, and a warning when files don't fit.
+- [x] The two lists stacked or side by side, remembered; stacked in a narrow window.
+- [x] The app's icon at the left end of the window's top row.
+
+Tried in the test copy (2026-12-25): the last known room and files that don't fit while not connected, both views at window widths from 1100 to 640 pixels, and a sending side by side until To send closed. Not tried: the real player.
+
 ## Open points for the owner
-- **The first release** (step 17): `npm run release -- 0.1.1` publishes it (the `GH_TOKEN` in use must be allowed to write this repository's contents); the 0.1.0 installed on this computer then updates itself.
 - **The tag test on the real player** (step 3): the test files wait in `.dev-data/player-tag-test/`.
 - **Parallel downloading** (step 12): measured for short and long files; it gains nothing at any size on this connection (`DECISIONS.md` 61), so the proposal is not to build it. Waits for the owner's word.
 - **Changing tags on the player** (the owner's question, 2026-12-21): writing a file again on the computer and copying it back reads and writes the same amount as writing it again on the player, so it isn't faster; changing the tags in place is (step 13, approved 2026-12-22).

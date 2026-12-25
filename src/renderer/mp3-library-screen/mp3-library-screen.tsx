@@ -1,7 +1,8 @@
 import { FailureNote } from "@/components/failure-note";
 import { ScreenPage } from "@/components/screen-page";
-import { formatSize } from "@/format/formats";
 import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
+import { LibraryRoomBar } from "./library-room-bar";
+import { ListArrangementChoice } from "./list-arrangement-choice";
 import { Mp3LibraryActionPanel } from "./mp3-library-action-panel";
 import { Mp3LibraryFileList } from "./mp3-library-file-list";
 import { useFilesInLibrary } from "./use-files-in-library";
@@ -27,7 +28,9 @@ export function Mp3LibraryScreen() {
           }
         />
       }
+      actions={<ListArrangementChoice />}
     >
+      <LibraryRoomBar tickedFiles={filesToSend.ticks.tickedFiles} />
       <Mp3LibraryActionPanel />
       {isKnown && <Mp3LibraryFileList filesToSend={filesToSend} filesInLibrary={filesInLibrary} />}
     </ScreenPage>
@@ -41,22 +44,16 @@ interface Mp3LibraryHeaderNotesProps {
 }
 
 /**
- * The line after the page's name: while the MP3 library is connected its folder and its room, e.g.
- * "F:\Podcasts · 5.2 GB free of 7.4 GB"; and why the last sending, deletion, or organizing left files as
- * they were, when it did.
+ * The line after the page's name: while the MP3 library is connected its folder, e.g. "F:\Podcasts"; and
+ * why the last sending, deletion, or organizing left files as they were, when it did.
  */
 function Mp3LibraryHeaderNotes({ failureReason }: Mp3LibraryHeaderNotesProps) {
   const folderPath = useMp3LibraryStatus((status) => status.folderPath);
-  const freeBytes = useMp3LibraryStatus((status) => status.freeBytes);
-  const totalBytes = useMp3LibraryStatus((status) => status.totalBytes);
   return (
     <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
       {folderPath !== null && (
         <span className="animate-in duration-standard fade-in">
           <bdi>{folderPath}</bdi>
-          {freeBytes !== null &&
-            totalBytes !== null &&
-            ` · ${formatSize(freeBytes)} free of ${formatSize(totalBytes)}`}
         </span>
       )}
       {failureReason && <FailureNote reason={failureReason} />}

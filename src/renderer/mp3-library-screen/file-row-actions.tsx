@@ -73,6 +73,17 @@ function SendFileButton({ file }: Pick<FileRowActionsProps, "file">) {
   );
 }
 
+/** The sign of a file to send that is sent automatically, where its switch isn't in sight; none otherwise. */
+export function SentAutomaticallySign({ file }: Pick<FileRowActionsProps, "file">) {
+  const isOn = useMp3LibraryStatus((status) => isFileSentWhenReady(status.sendWhenReady, file));
+  return isOn ? (
+    <ClockArrowUp
+      aria-label="Send automatically"
+      className="size-3.5 animate-in text-sky-300 duration-standard fade-in"
+    />
+  ) : null;
+}
+
 /** The `Send automatically` switch of one file to send, lit while it is on. */
 function SendAutomaticallyButton({ file }: Pick<FileRowActionsProps, "file">) {
   const isOn = useMp3LibraryStatus((status) => isFileSentWhenReady(status.sendWhenReady, file));

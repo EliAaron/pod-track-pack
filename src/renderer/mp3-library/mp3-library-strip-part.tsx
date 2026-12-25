@@ -7,6 +7,7 @@ import { WorkTimesNote } from "@/components/work-times-note";
 import { formatCount, formatSize } from "@/format/formats";
 import { showMainWindowScreen } from "@/main-window-state/main-window-screens";
 import { useMp3LibraryAction, type Mp3LibraryAction } from "./mp3-library-action";
+import { useMissingRoomBytes } from "./library-room";
 import { useMp3LibraryStatus } from "./mp3-library-status";
 import { SendToMp3LibraryButton } from "./send-to-mp3-library-button";
 
@@ -29,6 +30,7 @@ export function Mp3LibraryStripPart() {
       <span className="flex min-w-0 flex-1 justify-end">
         {status.sendingFailureReason && <FailureNote reason={status.sendingFailureReason} />}
       </span>
+      <MissingRoomSign />
       <Mp3LibraryPresenceButton status={status} />
       <span className="hidden shrink-0 @4xl:inline">
         {describeWaitingFiles(status.waitingFiles)}
@@ -45,6 +47,18 @@ export function Mp3LibraryStripPart() {
         )}
       </span>
     </div>
+  );
+}
+
+/** A warning sign while the files to send don't all fit in the MP3 library, with how much is missing on hover. */
+function MissingRoomSign() {
+  const missingBytes = useMissingRoomBytes();
+  return missingBytes === 0 ? null : (
+    <WithTooltip text={`Not enough free space: ${formatSize(missingBytes)} over`} side="top">
+      <span className="shrink-0 animate-in text-amber-300 duration-standard fade-in">
+        <TriangleAlert aria-label="Not enough free space" className="size-3.5" />
+      </span>
+    </WithTooltip>
   );
 }
 

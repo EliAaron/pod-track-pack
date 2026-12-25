@@ -30,6 +30,7 @@ function download(id: string, albumName: string, title: string): Download {
     pageUrl: null,
     albumName,
     qualityLabel: null,
+    estimatedSizeBytes: null,
     state: "fetching",
     fetchedFraction: 0.4,
     receivedBytes: 400,

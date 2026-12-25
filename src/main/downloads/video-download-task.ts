@@ -48,6 +48,7 @@ export function createVideoDownloadTask(
       pageUrl: request.episode.pageUrl,
       albumName: "",
       qualityLabel: request.quality.label,
+      estimatedSizeBytes: null,
     },
     run: (context) => downloadVideo(request, dependencies, context),
   };

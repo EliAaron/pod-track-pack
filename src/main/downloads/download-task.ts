@@ -27,7 +27,13 @@ export interface DownloadTask {
   /** What the pages show of the download. */
   subject: Pick<
     Download,
-    "episodeKey" | "channelId" | "title" | "pageUrl" | "albumName" | "qualityLabel"
+    | "episodeKey"
+    | "channelId"
+    | "title"
+    | "pageUrl"
+    | "albumName"
+    | "qualityLabel"
+    | "estimatedSizeBytes"
   >;
   /**
    * Does the download and returns the finished file's path. Fails with a `PlainFailure` whose reason the

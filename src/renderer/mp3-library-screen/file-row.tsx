@@ -1,13 +1,13 @@
 import { cn } from "cn";
 import { Checkbox } from "@/components/ui/checkbox";
-import { PageLinkButtons } from "@/components/page-link-buttons";
 import { WithTooltip } from "@/components/with-tooltip";
 import { formatSize } from "@/format/formats";
 import { DownloadFill, DownloadToComeNote } from "./download-to-come-note";
 import { FileListRow } from "./file-list-row";
-import { FileRowActions } from "./file-row-actions";
+import { FileRowButtons, NarrowFileRowButtons } from "./file-row-buttons";
 import { getRowKey, type ListedFile } from "./listed-file";
 import type { SendingOnRows } from "./listed-files";
+import { useIsNarrowList } from "./narrow-list";
 import { NewFilesMark } from "./new-files-mark";
 import { PlannedChangesMark } from "./planned-changes-mark";
 import { RowFill, type RowFilling } from "./row-fill";
@@ -30,7 +30,7 @@ interface FileRowProps {
 }
 
 /**
- * One file: its tick box, its buttons (see `FileRowActions`), the buttons of the page it came from (where
+ * One file: its tick box, its buttons (see `FileRowButtons`), the buttons of the page it came from (where
  * its tags hold the link), its name (in full on hover when cut off), a mark when Organize would change it,
  * and its size. While it is copied to the MP3 library, its row fills: blue among the files to send, green
  * in the MP3 library, where it shows dimmed and without a tick box until it has arrived. A file the last
@@ -38,6 +38,9 @@ interface FileRowProps {
  *
  * Among the files to send, a file that is still downloaded shows dimmed, by its title, and fills with grey
  * as far as its download is, with where the download stands at the place of the size.
+ *
+ * In a narrow list the buttons show only while the mouse is on the row or the focus in it, over the end of
+ * the name; one that is sent automatically keeps the sign of it.
  */
 export function FileRow({
   entryId,
@@ -54,6 +57,8 @@ export function FileRow({
   const { download } = file;
   const isArriving = sending.arrivingKeys.has(rowKey);
   const isSent = sending.sentKeys.has(rowKey);
+  const isNarrow = useIsNarrowList();
+  const buttons = { file, isToSend, isArriving, isDeletionBlocked, onDelete };
   return (
     <FileListRow
       entryId={entryId}
@@ -64,7 +69,7 @@ export function FileRow({
       fill={
         <FileRowFills file={file} isToSend={isToSend} isLeaving={isLeaving} sending={sending} />
       }
-      className="pl-16"
+      className={isNarrow ? "group/file pl-10" : "pl-16"}
     >
       <Checkbox
         checked={isTicked}
@@ -72,17 +77,9 @@ export function FileRow({
         onCheckedChange={(checkedState) => onTickedChange(checkedState === true)}
         className={cn(isArriving && "invisible")}
       />
-      {/* A file that is arriving has nothing to act on yet: its buttons keep their place */}
-      <span className={cn("flex shrink-0", isArriving && "invisible")} inert={isArriving}>
-        <FileRowActions
-          file={file}
-          isToSend={isToSend}
-          isDeletionBlocked={isDeletionBlocked}
-          onDelete={onDelete}
-        />
-      </span>
-      <PageLinkButtons url={file.pageUrl} size="small" />
+      {!isNarrow && <FileRowButtons {...buttons} />}
       <FileName file={file} isDimmed={isArriving || download !== undefined} />
+      {isNarrow && <NarrowFileRowButtons {...buttons} />}
       {file.plannedChanges && <PlannedChangesMark file={file} changes={file.plannedChanges} />}
       {!isToSend && isSent && !isArriving && <NewFilesMark />}
       {download ? <DownloadToComeNote download={download} /> : <FileSize file={file} />}

@@ -6,7 +6,8 @@ import { SettingLabelIcon } from "./setting-label-icon";
 
 /** Props of `SettingSwitch`. */
 interface SettingSwitchProps {
-  label: string;
+  /** Its name; where there is little room, an icon with an accessible name. */
+  label: ReactNode;
   /** An icon before the label, for finding the setting at a glance. */
   labelIcon?: OptionIcon;
   /** A small picture between the switch and the label that changes with it (e.g. one that shows the state). */

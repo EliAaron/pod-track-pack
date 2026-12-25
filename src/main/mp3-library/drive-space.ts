@@ -1,7 +1,7 @@
 import { statfs } from "node:fs/promises";
 
 /** How much room a drive has. */
-interface DriveSpace {
+export interface DriveSpace {
   freeBytes: number;
   totalBytes: number;
 }

@@ -34,6 +34,11 @@ export interface Download {
    * "Opus, 135 kbps (WEBM)"; null for an MP3 file.
    */
   qualityLabel: string | null;
+  /**
+   * About how large the finished file will be, for an MP3 file; null while it can't be told (and for the
+   * other forms).
+   */
+  estimatedSizeBytes: number | null;
   state: DownloadState;
   /**
    * How far fetching is (0 to 1), never going back unless it starts over; null while not known (e.g. the

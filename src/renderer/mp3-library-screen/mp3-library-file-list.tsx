@@ -1,8 +1,17 @@
+import { useRef, type ReactNode } from "react";
+import { cn } from "cn";
+import { useElementSizeFromFirstPicture } from "@/hooks/use-element-size";
+import { usePersistentSettingsSection } from "@/settings/use-persistent-settings-section";
 import { FilesInLibrarySection } from "./files-in-library-section";
 import { FilesToSendSection } from "./files-to-send-section";
 import { LibraryPlaceNote } from "./library-place-note";
+import { LIST_ARRANGEMENT_SETTINGS } from "./list-arrangement";
+import { NarrowListContext } from "./narrow-list";
 import type { FilesInLibrary } from "./use-files-in-library";
 import type { FilesToSend } from "./use-files-to-send";
+
+/** The least width, in pixels, in which the lists stand side by side; in less they are stacked. */
+const NARROWEST_SIDE_BY_SIDE_PIXELS = 900;
 
 /** Props of `Mp3LibraryFileList`. */
 interface Mp3LibraryFileListProps {
@@ -11,25 +20,80 @@ interface Mp3LibraryFileListProps {
 }
 
 /**
- * The screen's two lists, one above the other, each with its own heading and its own scrolling: the files
- * to send, as tall as they need (up to a share of the height while the MP3 library's list shows), and
- * below them what is in the MP3 library, in the rest. A list without files is left out: the files to send
- * close smoothly after the last one, and a note stands in the MP3 library's place.
+ * The screen's two lists, each with its own heading and its own scrolling: the files to send, and what is
+ * in the MP3 library. They stand one above the other or, where that is chosen and there is room, side by
+ * side. A list without files is left out: the files to send close smoothly after the last one, and a note
+ * stands in the MP3 library's place.
  */
-export function Mp3LibraryFileList({ filesToSend, filesInLibrary }: Mp3LibraryFileListProps) {
+export function Mp3LibraryFileList(lists: Mp3LibraryFileListProps) {
+  const areaRef = useRef<HTMLDivElement>(null);
+  const { width: widthPixels } = useElementSizeFromFirstPicture(areaRef);
+  const { arrangement } = usePersistentSettingsSection(LIST_ARRANGEMENT_SETTINGS).values;
+  const hasFilesInLibrary = lists.filesInLibrary.albums.length > 0;
+  const isSideBySide =
+    arrangement === "sideBySide" &&
+    hasFilesInLibrary &&
+    widthPixels >= NARROWEST_SIDE_BY_SIDE_PIXELS;
+  return (
+    <div ref={areaRef} className="flex min-h-0 flex-1 flex-col text-sm">
+      {isSideBySide ? <SideBySideLists {...lists} /> : <StackedLists {...lists} />}
+    </div>
+  );
+}
+
+/**
+ * The files to send above, as tall as they need (up to a share of the height while the MP3 library's list
+ * shows), and below them what is in the MP3 library, in the rest.
+ */
+function StackedLists({ filesToSend, filesInLibrary }: Mp3LibraryFileListProps) {
   const hasFilesToSend = filesToSend.albums.length > 0;
   const hasFilesInLibrary = filesInLibrary.albums.length > 0;
   if (!hasFilesToSend && !hasFilesInLibrary) {
     return <LibraryPlaceNote isRead={filesInLibrary.isRead} isCompact={false} />;
   }
   return (
-    <div className="flex min-h-0 flex-1 animate-in flex-col text-sm duration-standard fade-in">
-      <FilesToSendSection files={filesToSend} isAboveLibraryList={hasFilesInLibrary} />
+    <div className="flex min-h-0 flex-1 animate-in flex-col duration-standard fade-in">
+      <FilesToSendSection
+        files={filesToSend}
+        height={hasFilesInLibrary ? "contentShare" : "content"}
+      />
       {hasFilesInLibrary ? (
         <FilesInLibrarySection files={filesInLibrary} />
       ) : (
         <LibraryPlaceNote isRead={filesInLibrary.isRead} isCompact />
       )}
+    </div>
+  );
+}
+
+/** The files to send at the left and the MP3 library at the right, half the width each. */
+function SideBySideLists({ filesToSend, filesInLibrary }: Mp3LibraryFileListProps) {
+  const hasFilesToSend = filesToSend.albums.length > 0;
+  return (
+    <div className="flex min-h-0 flex-1 animate-in duration-standard fade-in">
+      <NarrowListContext value={hasFilesToSend}>
+        <ClosingHalf isOpen={hasFilesToSend}>
+          <FilesToSendSection files={filesToSend} height="rest" />
+        </ClosingHalf>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <FilesInLibrarySection files={filesInLibrary} />
+        </div>
+      </NarrowListContext>
+    </div>
+  );
+}
+
+/** The left half of the width, with a gap at its right; it opens and closes smoothly. */
+function ClosingHalf({ isOpen, children }: { isOpen: boolean; children: ReactNode }) {
+  return (
+    <div
+      inert={!isOpen}
+      className={cn(
+        "flex min-w-0 shrink-0 flex-col overflow-hidden transition-[width,padding,opacity] duration-standard",
+        isOpen ? "w-1/2 pr-4" : "w-0 opacity-0",
+      )}
+    >
+      {children}
     </div>
   );
 }

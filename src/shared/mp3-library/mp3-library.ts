@@ -77,6 +77,13 @@ export interface OrganizingProgress {
   times: WorkTimes;
 }
 
+/** How much room the MP3 library's drive had when the MP3 library was last connected. */
+export interface RememberedDriveSpace {
+  freeBytes: number;
+  totalBytes: number;
+  readAtMilliseconds: number;
+}
+
 /** The MP3 library as the pages show it. */
 export interface Mp3LibraryStatus {
   /**
@@ -95,6 +102,10 @@ export interface Mp3LibraryStatus {
   freeBytes: number | null;
   /** The MP3 library's whole size; null while it isn't connected. */
   totalBytes: number | null;
+  /**
+   * The room it had when it was last connected; null while it is connected, or when that isn't known.
+   */
+  rememberedSpace: RememberedDriveSpace | null;
   waitingFiles: WaitingFiles;
   /** Which of the files to send are sent by themselves once they are ready. */
   sendWhenReady: SendWhenReadyMarks;
@@ -173,6 +184,7 @@ export const UNKNOWN_MP3_LIBRARY_STATUS: Mp3LibraryStatus = {
   folderPath: null,
   freeBytes: null,
   totalBytes: null,
+  rememberedSpace: null,
   waitingFiles: { count: 0, sizeBytes: 0, albums: [] },
   sendWhenReady: createSendWhenReadyMarks(false),
   downloadedFiles: [],

@@ -13,7 +13,7 @@ import { SectionRows } from "./section-rows";
  * How tall a list is: it takes the room the screen's other parts leave ("rest"), or it is as tall as its
  * rows need ("content"), at most a share of the room where another list shows below it ("contentShare").
  */
-type SectionHeight = "rest" | "content" | "contentShare";
+export type SectionHeight = "rest" | "content" | "contentShare";
 
 /**
  * The largest height of a list that is as tall as its rows need while another list shows below it, as a

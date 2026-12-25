@@ -1,4 +1,5 @@
-import type { DownloadSettings } from "@shared/downloads/download-settings";
+import { getSoundQuality, type DownloadSettings } from "@shared/downloads/download-settings";
+import { estimateSoundSizeBytes } from "@shared/episodes/size-estimate";
 import type { SourceKindId } from "@shared/sources/source-kinds";
 import type { HelperProgramProvider } from "../helper-programs/helper-program-provider";
 import type { FetchedSound, SourceKind } from "../sources/source-kind";
@@ -62,6 +63,11 @@ export function createSoundDownloadTask(
       pageUrl: request.episode.pageUrl,
       albumName: request.ownFileTags?.album ?? request.albumName,
       qualityLabel: null,
+      estimatedSizeBytes: estimateSoundSizeBytes(
+        request.episode,
+        request.kindId,
+        getSoundQuality(dependencies.getSettings().soundQualityId),
+      ),
     },
     run: (context) => downloadSound(request, dependencies, context),
   };

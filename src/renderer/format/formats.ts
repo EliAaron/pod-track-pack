@@ -131,6 +131,12 @@ export function formatDate(isoTime: string): string {
   return `${time.getDate()}.${time.getMonth() + 1}.${time.getFullYear()}`;
 }
 
+/** Writes a day and time in the local time, e.g. "24.12, 14:05". */
+export function formatDayAndTime(atMilliseconds: number): string {
+  const time = new Date(atMilliseconds);
+  return `${time.getDate()}.${time.getMonth() + 1}, ${formatTimeOfDay(atMilliseconds)}`;
+}
+
 const MILLISECONDS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
 const MINUTES_PER_DAY = 24 * 60;
