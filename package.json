@@ -1,7 +1,7 @@
 {
   "name": "pod-track-pack",
   "productName": "PodTrackPack",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Gathers new podcast episodes from YouTube, Podcast Addict, and Apple Podcasts as tagged MP3 files for a simple MP3 player.",
   "private": true,
   "main": "./out/main/index.js",
