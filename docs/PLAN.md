@@ -1,6 +1,6 @@
 # PodTrackPack - Build Plan
 
-The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; steps 11, 12, and 13 are built and wait for the owner's try; steps 14, 15, and 16 are built and wait for the owner's try; steps 17 to 19 are built (17 but for the guides, which wait to be asked for). Step 20 is built and waits for the owner's try, but for measuring the speed, which waits for the owner's links. Steps 21 and 22 are built and wait for the owner's try. Step 23 is planned (2026-12-25, `DECISIONS.md` 96) and begun: the app is registered with Google, and the test upload went through.
+The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; steps 11, 12, and 13 are built and wait for the owner's try; steps 14, 15, and 16 are built and wait for the owner's try; steps 17 to 19 are built (17 but for the guides, which wait to be asked for). Step 20 is built and waits for the owner's try, but for measuring the speed, which waits for the owner's links. Steps 21 and 22 are built and wait for the owner's try. Step 23 is planned (2026-12-25, `DECISIONS.md` 96) and begun: the app is registered with Google, and the test upload went through. Step 24 is planned (2026-12-26, `DECISIONS.md` 101), and what it rests on was tested.
 
 Tick items as they are completed. Add, reorder, or split items freely; record significant changes in `DECISIONS.md`.
 
@@ -33,7 +33,8 @@ A step is done when its items are ticked, the checks pass (see Testing in `CLAUD
 | 20 | Direct links: any file downloaded from its link |
 | 21 | Several MP3 libraries, chosen per channel |
 | 22 | Sync, Copy, and Move between two libraries |
-| 23 | Google Drive as an MP3 library |
+| 23 | My Google Drive: an MP3 library in Google Drive, which can be shared by a link |
+| 24 | Shared with me: someone else's library, copied from by its link |
 
 From step 2 on the app is usable for what is built so far, with files copied to the player by hand until step 8.
 
@@ -421,8 +422,8 @@ Tried in the test copy (2026-12-25; decision 99), with two folders on the comput
 
 Not tried: the real player, and two real drives at once.
 
-## Step 23 - Google Drive as an MP3 library
-**What it adds:** an MP3 library can be in Google Drive, connected by the app itself (`SPEC.md` 8, Google Drive as an MP3 library).
+## Step 23 - My Google Drive
+**What it adds:** an MP3 library can be in the user's Google Drive, connected by the app itself, and shared with others by a link (`SPEC.md` 8, My Google Drive).
 
 **Depends on:** step 21, and step 22 for copying between it and another library.
 
@@ -439,22 +440,55 @@ Not tried: the real player, and two real drives at once.
 - Google tells a file's size and its MD5, SHA-1, and SHA-256 checksums.
 - What an app writes beside a file has room for 30 entries of 124 bytes each, an entry's name and text together ([properties](https://developers.google.com/workspace/drive/api/guides/properties)). A Hebrew letter takes two bytes, so a long title or link has to be split over several entries.
 - With the narrow permission alone the account's address is told, and an upload's last answer has the size and the checksums (test upload, 2026-12-26).
+- **The network filter now and then blocks a file sent in one request together with its details** (`uploadType=multipart`): 4 of 150 files of 200 KB were answered with its block page and never arrived. Sent as planned here, the details first and then the file (`uploadType=resumable`), none of 190 was blocked (2026-12-26, `.dev-data/google-drive-test/test-upload-answers.mjs`). The answers are checked for the block page all the same, as those to the app's other requests are.
+- The user's own listing had each of 376 files as soon as its upload was answered (the same test).
 
 - [x] **The registration with Google,** done by the owner with the guide `docs/guides/google-drive-registration.md`. It is of the kind that lets other people sign in (`DECISIONS.md` 100). Done 2026-12-26, in testing mode, with the owner as test user.
-- [ ] **Publishing the registration,** so that others can sign in without being listed, and nobody has to sign in again every 7 days. It needs the links above; proposed: two short pages on GitHub Pages. The key was seen in a screenshot, so it is replaced before the app is shared.
+- [ ] **Publishing the registration,** so that others can sign in without being listed, and nobody has to sign in again every 7 days. It needs the links above; proposed: two short pages on GitHub Pages. Somebody who only uses a shared library (step 24) signs in nowhere, so they don't need it. The key was seen in a screenshot, as was the API key of step 24, so both are replaced before the app is shared.
 - [x] **A test upload before the rest is built:** a large file through the network filter, timed. If the filter doesn't let it through, the step stops here and the owner decides. Done 2026-12-26 with `.dev-data/google-drive-test/test-upload.mjs` (not in git), all through the filter: 100 MB uploaded in 34 seconds (3.0 MB/s, in parts of 8 MB; 2.7 in parts of 4 MB, 2.1 of 1 MB), the same by its checksums, and downloaded at 6.4 MB/s; an upload cut off in the middle of a part went on from that part's beginning.
 - [ ] **The registration built into the app:** what Google gives (an id and a key) is read from a file outside git when the app is built, and so is part of the installer. The repository never holds it. Without the file the app is built all the same, and doesn't offer Google Drive; a release stops and says that the file is missing.
-- [ ] **Two kinds of library behind one interface,** as the kinds of source are: a folder, and Google Drive. All that is done with a library goes through it (its room, its files, putting one there, reading one, deleting one), so the screens, sending, and Sync are the same for both.
+- [ ] **Kinds of library behind one interface,** as the kinds of source are: a folder, and My Google Drive; step 24 adds the third. All that is done with a library goes through it (its room, its files, putting one there, reading one, deleting one), so the screens, sending, and Sync are the same for all. A library says itself what can't be done with it (here Organize), so nothing else asks which kind it is.
+- [ ] **Several libraries in one Google Drive,** with one sign-in, each in a folder of its own that has the library's name.
 - [ ] **Signing in and out** in the user's browser. The permission is kept encrypted by Windows (Electron's `safeStorage`), and Disconnect gives it back to Google. All requests go through Electron's `net.fetch`, as the app's others do.
 - [ ] **Sending:** uploads in parts, carried on after a cut-off, and checked against the checksum Google gives for the file.
-- [ ] **Listing without fetching:** a file's album, title, and page link are written beside it in Google Drive when it is uploaded, so showing the library doesn't fetch the files.
-- [ ] **Its page and settings:** the account's room, deleting to the trash, a new sign-in when Google asks for one, no Organize, and Google Drive as a choice in Add library.
-- [ ] **Sync, Copy, and Move** with it, in both directions.
+- [ ] **Listing without fetching:** a file's album, title, and page link are written beside it in Google Drive when it is uploaded, so showing the library doesn't fetch the files. They are written where whoever has the link can read them too (`properties`, not `appProperties`).
+- [ ] **Its page and settings:** the account's room, deleting to the trash, a new sign-in when Google asks for one, no Organize, and My Google Drive as a choice in Add library.
+- [ ] **Sharing:** Share with its confirmation, then Copy link and Stop sharing, and the page's sign that the library is shared.
+- [ ] **Shared channels, Sync's choice, is renamed Channels in both.**
+- [ ] **Sync, Copy, and Move** with it, in both directions. A file that is missing from its listing is asked for by itself before it counts as deleted.
 
-**Try it:** a channel that goes to Google Drive as well; the file in Google Drive in the browser and on another device; a file deleted there, then Sync; the connection cut off during an upload. Then the installed app on another person's computer, with their account.
+**Try it:** a channel that goes to Google Drive as well; the file in Google Drive in the browser and on another device; a file deleted there, then Sync; the connection cut off during an upload; Share, the link opened in a browser that isn't signed in, and Stop sharing. Then the installed app on another person's computer, with their account.
+
+## Step 24 - Shared with me
+**What it adds:** someone else's library in Google Drive, added by the link they sent, to copy from only: by hand, with Sync, or by itself (`SPEC.md` 8, Shared with me).
+
+**Depends on:** step 23.
+
+**What is known** (tested 2026-12-26 on this computer, through the network filter, by a program that was signed in nowhere):
+- The app can turn a link to its folder on and off (`permissions`, anyone, reader). Google takes 5 to 8 seconds to let others in, and 3 to 7 to keep them out again.
+- With an API key, Google's official interface lists the folder with its files' sizes, checksums, and open properties, and gives the files, whole or from the middle on, so a copy that was cut off can go on. An episode added later was there after 1 second, and one deleted by its owner was off the list after half a second.
+- Changing a name, deleting, and adding were refused (401).
+- **The owner's name and e-mail address are told** to whoever has the link, so Share says it before it turns the link on.
+- **A folder that can't be read looks empty:** its listing is answered with no files instead of an error, before the link is on and after it is off. While the link turns on, the folder itself can be read some seconds before its files are listed, and a file asked for by itself isn't found then.
+- A file in its owner's trash is still answered for, as one that is in the trash. So a deleted file can be told from one that can't be seen.
+- 38 files of 1 MB one after the other were given without a refusal. **A first copy of a large library may be refused in the middle:** others report that Google takes a program that isn't signed in for a robot (403, "automated queries") after [about 38 files](https://github.com/litz-lab/scarab-infra/issues/470) or [about 60 videos, 10 GB within an hour](https://github.com/googleapis/google-api-nodejs-client/issues/2968), and goes on giving files later. This wasn't tried further here, as Google might then refuse this computer elsewhere too, as YouTube did on 2026-12-22.
+- Without a key the folder can be read as well, through its web page, but Google can change that page at any time.
+
+- [x] **A test of the link before the rest is built** (with step 23's test, on the owner's Google Drive, 2026-12-26): `.dev-data/google-drive-test/test-shared-library.mjs`, not in git. It worked; what it showed is above.
+- [ ] **The API key built into the app,** from a file outside git, as the registration in step 23. It is made with the guide (`docs/guides/google-drive-registration.md`), and works with Google Drive's interface only. Without it the app doesn't offer Shared with me.
+- [ ] **The third kind of library:** nothing can be sent to it, deleted from it, or organized in it, and it says so itself (step 23), so the channels' Send to, Send to all, and the strip leave it out. The rules about the first library (a new channel's, a file's without a channel, the last one that can't be removed) count only libraries that files can be sent to.
+- [ ] **Reading it:** its folders and MP3 files with their sizes and checksums, and the album, title, and page link beside them; a file without these goes by its folder's and its own name. A copy is checked against the checksum.
+- [ ] **Unreadable is never empty:** a file that was there before and is missing from the listing is asked for by itself. Only one in its owner's trash counts as deleted; one that isn't found is left alone on the player.
+- [ ] **Refused for a while:** a file that Google's interface refuses as "automated queries" is fetched from the address a browser downloads it from. If that is refused too, the copying stops and the page says so; Copy automatically goes on with it an hour later.
+- [ ] **Adding it:** the link is pasted and looked up at once: the folder's name and how many files it has, or what is wrong with the link.
+- [ ] **Its page and tab:** its own icon, Read-only, its files by album, and Copy to.
+- [ ] **Sync** from it only, with the direction and the choice of files fixed.
+- [ ] **Copy automatically:** a Sync without deletions that starts by itself, planned with the same logic (step 22). The app looks for new files when it starts, when the other library is connected, and every hour in between.
+
+**Try it:** a library shared from one copy of the app and added in a second one with its own data, which isn't signed in: Copy to, Sync with a folder standing in for the player, a file deleted on either side, Copy automatically as the player is plugged in, and the link turned off, on again, and off in the middle of a copy. Then the installed app on a relative's computer and network, with a first copy of a large library.
 
 ## Open points for the owner
-- **Publishing the registration with Google** (step 23): whether to put up the home page and the privacy policy it asks for.
+- **Publishing the registration with Google** (step 23): whether to put up the home page and the privacy policy it asks for. It ends the sign-in every 7 days, and lets others use a Google Drive of their own. Shared with me works without it.
 - **Links that were slow in the browser** (step 20): one or two of them, to measure whether fetching over several connections at once helps. Without them the step is built with one connection, and measured later.
 - **The tag test on the real player** (step 3): the test files wait in `.dev-data/player-tag-test/`.
 - **Parallel downloading** (step 12): measured for short and long files; it gains nothing at any size on this connection (`DECISIONS.md` 61), so the proposal is not to build it for podcasts and YouTube. Waits for the owner's word. For direct links it is measured on its own (step 20).

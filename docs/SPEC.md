@@ -140,6 +140,14 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 
 ### Several MP3 libraries
 - There can be any number of MP3 libraries, e.g. an MP3 player and a memory card. Each has a name, a folder, and its own Send automatically, set in Settings. With one library, the screens stay as described above. More are added in Settings (**Add library**), once the first has its folder. The first is called "MP3 library" until it is given another name, and the screens call each library by its name.
+- **Add library** adds folders today. Two kinds more are planned:
+
+  | Kind | What it is | What it needs |
+  |---|---|---|
+  | **Folder** | An MP3 player, a memory card, or a folder on the computer | Its folder |
+  | **My Google Drive** *(step 23)* | The user's own library in their Google Drive | Signing in to Google |
+  | **Shared with me** *(step 24)* | Someone else's library in Google Drive, to copy from only | The link they sent |
+
 - **A channel says which libraries its files go to:** a **Send to** line in its editor has a tick for each library; at least one is ticked. A new channel starts with the first library ticked. When a library is added, the app asks once which channels go to it, in one list. In Settings each library's channels can be changed in such a list too; a channel that goes to no other library stays ticked there.
 - **Each library has its own page** on the MP3 library screen, which works as described above: its room, its To send, what is in it, Send, and Organize. Tabs at the screen's top choose the library. A tab shows the library's name, a light that is lit while it is connected, how many files wait for it, and a warning sign when they don't all fit.
 - **An episode is downloaded once,** however many libraries it goes to. It shows in the To send of each of them until that library has it.
@@ -178,16 +186,29 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - Both libraries have to be connected. When a part of one can't be read, Sync says so and doesn't run, since files that only can't be seen would look deleted. A file whose place in the other library is taken by one of another album isn't copied, and the page says so.
 - How far a Sync, a Copy, or a Move is shows as a sending does, with a bar at the top and on the files' rows, and the computer is kept awake meanwhile (6). One that stops leaves what it has done. It waits for a sending or an organizing of the same libraries, and they for it.
 
-### Google Drive as an MP3 library *(step 23)*
-- An MP3 library is a folder, as above, or **Google Drive**. The app connects to Google Drive itself; Google's own program for Windows (Drive for desktop) isn't needed.
+### My Google Drive *(step 23)*
+- An MP3 library can be in the user's **Google Drive** instead of a folder. The app connects to Google Drive itself; Google's own program for Windows (Drive for desktop) isn't needed.
 - **Signing in:** once, on Google's page in the user's browser. The app never sees the password. It keeps the permission Google gives it on this computer, encrypted; **Disconnect** in Settings gives the permission back.
-- **The app reaches only the files it put there itself,** not the rest of the user's Drive. It makes a folder of its own there, with a folder for each album. Files added to it by hand, e.g. in the browser, don't show in the app.
+- **The app reaches only the files it put there itself,** not the rest of the user's Drive. Each library has a folder of its own there, named as the library, with a folder for each album. Files added to it by hand, e.g. in the browser, don't show in the app.
+- **There can be several,** with one sign-in, each with its own channels (Send to), e.g. one for the user and one to share with someone.
 - It counts as connected while the app is signed in and Google Drive can be reached. When Google asks for a new sign-in, the library's page says so, with a button for it.
 - **Sent means uploaded:** a file counts as sent once it is in Google Drive and was checked there. An upload that is cut off leaves no broken file, and the file stays in To send.
 - Its room is the Google account's, which Gmail and Google Photos use too.
 - Files deleted from it go to Google Drive's trash.
 - It has no Organize: the app itself names and tags what it puts there.
+- **Sharing:** **Share** on the library's page, after a confirmation, turns on a link to the library's folder and copies it, to be sent to someone. Whoever has the link can see and download the library's files, also those that come later, without signing in to Google. They can't change anything, and see nothing else of the user's Google Drive; they do see the name and e-mail address of the Google account, which the confirmation says. From then on the page says that the library is shared, with **Copy link** and **Stop sharing**. Either way Google takes some seconds. Shared again, the library has the same link.
+- In Sync, the choice **Shared channels** is then called **Channels in both**, so that "shared" means one thing.
 - **Other people can use it too:** each signs in with their own Google account, and has their files in their own Google Drive. They need no registration: the app is registered with Google once, by its owner, and the registration is part of the installer. An app built without it doesn't offer Google Drive.
+
+### Shared with me *(step 24)*
+- A library that someone else shares from their Google Drive (Share, above). E.g. one person fetches a channel's episodes into their Google Drive, and a relative, whose network blocks that channel, copies them from there to an MP3 player.
+- **Adding it:** the user pastes the link they were sent, once. Nobody signs in to Google for it. The library gets the folder's name, which can be changed. Any Google Drive folder shared by a link will do, also one that this app didn't make: its MP3 files show under their folders' names.
+- **It is read-only.** Its tab has an icon of its own, and its page says **Read-only** and who shares it. The page shows its files by album; ticked files are copied to another library with **Copy to**. It has no To send, Send, Delete, Organize, or room, and it isn't among a channel's Send to ticks.
+- **Sync** goes only from it to the other library, so its direction can't be changed, and takes all its files, as it has no channels here. The rest is as with any library: a file deleted from the MP3 player doesn't come back, and one that the other person deletes from their library is deleted from the player only with Sync deletions on.
+- **Copy automatically** (a switch, off unless switched on, with the library to copy to): new files are copied by themselves whenever both libraries are connected, e.g. when the MP3 player is plugged in. It does what a Sync without deletions does, so it deletes nothing, and brings back no file that was deleted from the player. As with Send automatically, files are copied by themselves only when they all fit; otherwise the page says so.
+- **When it can't be read,** as the link was turned off, the folder deleted, or there is no network, the page says so. It then counts as not connected, and nothing is copied.
+- **A file that is missing from it counts as deleted only when Google says so of that file,** as a library whose link was turned off, or turned on a moment ago, looks empty.
+- Google may stop giving files for a while after many of them. The page then says so, and the rest is copied later: by itself with Copy automatically, otherwise at the next Sync.
 
 ## 9. Saved files
 - The **Saved files** screen lists what the app downloaded outside the MP3 library (Single link's MP3 files, original audio, and videos), newest first, for as long as each file is where it was saved. The files of other links (7) are listed too. Each shows its title, form and quality, size, and the day it was saved; the list can be narrowed to audio, video, or other files.
@@ -195,7 +216,7 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - Each file can be played or opened (in the computer's usual program for it), shown in its folder, removed from the list (the file stays; Undo is offered for a few seconds), or deleted (to the Recycle Bin). Ticked files can be removed from the list or deleted together.
 
 ## 10. Limits
-- Only what is public is fetched. The app signs in nowhere, except to YouTube with Firefox's sign-in, when that setting is on and YouTube asks for one, and to Google Drive, when the user makes it an MP3 library *(step 23)*. Videos that need an account (members only, age-restricted) and shows that exist only inside Apple's app can't be downloaded.
+- Only what is public is fetched. The app signs in nowhere, except to YouTube with Firefox's sign-in, when that setting is on and YouTube asks for one, and to the user's own Google Drive, when they make it an MP3 library *(step 23)*. A library shared by a link is read without signing in *(step 24)*. Videos that need an account (members only, age-restricted) and shows that exist only inside Apple's app can't be downloaded.
 - A file that its site gives only to signed-in users can't be downloaded by its link: the app doesn't have the browser's sign-ins.
 - YouTube may restrict an account that programs like the app's helper use, so the YouTube sign-in setting is off unless switched on, and a spare account is safer for it. Firefox may have to be closed for its sign-in to be read.
 - Everything is fetched through this computer's network filter, as a browser does. What the filter blocks fails with a plain message.
@@ -210,7 +231,7 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - The text on the screens is compact and professional: short labels and the usual terms.
 - Sizes are written as Windows writes them, so the two can be compared: three digits, cut off rather than rounded, e.g. `72.4 MB`, `131 MB`, `3.28 GB`.
 - Screens, as tabs in one window: What's new, Channels, Single link, Downloads, MP3 library, Saved files, Settings.
-- Settings, in categories down the screen's left side as in Breather (Downloads, MP3 library, Checking, Helper programs, Backup, About): the folder downloads wait in, the folders for audio, videos, and other files, the MP3 library's folder, the max bitrate, the bitrate of converted sound, loudness, the date's form in names, how many downloads run at a time, keeping the computer awake, the YouTube sign-in through Firefox, checking at start, the two sending choices, Organize's rules (8), and installing updates automatically. With several MP3 libraries, each has its own name, folder, channels, and Send automatically there. Planned: Google Drive in place of a library's folder *(step 23)*.
+- Settings, in categories down the screen's left side as in Breather (Downloads, MP3 library, Checking, Helper programs, Backup, About): the folder downloads wait in, the folders for audio, videos, and other files, the MP3 library's folder, the max bitrate, the bitrate of converted sound, loudness, the date's form in names, how many downloads run at a time, keeping the computer awake, the YouTube sign-in through Firefox, checking at start, the two sending choices, Organize's rules (8), and installing updates automatically. With several MP3 libraries, each has its own name, folder, channels, and Send automatically there. Planned: libraries in Google Drive, the user's own and those shared with them *(steps 23 and 24)*.
 - **Backup** (in Settings): the channels and the list of what was downloaded or hidden can be saved to a file and brought back. Bringing it back replaces the channels and adds to what is remembered. The settings are not part of it, and neither are the MP3 libraries: a channel brought back whose libraries aren't there goes to the first one.
 - Nothing else has to be installed: the app fetches the two helper programs it works with (yt-dlp and ffmpeg) by itself the first time they are needed, and keeps yt-dlp up to date.
 - **The installed app updates itself,** as Breather does: it looks for a newer version a minute after it starts and every 4 hours, downloads it in the background, and installs it when the app is closed, or at once on "Restart now" (the app then starts again).
