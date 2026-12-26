@@ -187,7 +187,7 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - Its room is the Google account's, which Gmail and Google Photos use too.
 - Files deleted from it go to Google Drive's trash.
 - It has no Organize: the app itself names and tags what it puts there.
-- Google lets only apps that are registered with it connect. Each user registers the app once, in their own Google account and free of charge, following a guide, and enters what Google gives them in Settings.
+- **Other people can use it too:** each signs in with their own Google account, and has their files in their own Google Drive. They need no registration: the app is registered with Google once, by its owner, and the registration is part of the installer. An app built without it doesn't offer Google Drive.
 
 ## 9. Saved files
 - The **Saved files** screen lists what the app downloaded outside the MP3 library (Single link's MP3 files, original audio, and videos), newest first, for as long as each file is where it was saved. The files of other links (7) are listed too. Each shows its title, form and quality, size, and the day it was saved; the list can be narrowed to audio, video, or other files.

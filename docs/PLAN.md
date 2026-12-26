@@ -1,6 +1,6 @@
 # PodTrackPack - Build Plan
 
-The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; steps 11, 12, and 13 are built and wait for the owner's try; steps 14, 15, and 16 are built and wait for the owner's try; steps 17 to 19 are built (17 but for the guides, which wait to be asked for). Step 20 is built and waits for the owner's try, but for measuring the speed, which waits for the owner's links. Steps 21 and 22 are built and wait for the owner's try. Step 23 is planned (2026-12-25, `DECISIONS.md` 96).
+The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; steps 11, 12, and 13 are built and wait for the owner's try; steps 14, 15, and 16 are built and wait for the owner's try; steps 17 to 19 are built (17 but for the guides, which wait to be asked for). Step 20 is built and waits for the owner's try, but for measuring the speed, which waits for the owner's links. Steps 21 and 22 are built and wait for the owner's try. Step 23 is planned (2026-12-25, `DECISIONS.md` 96) and begun: the app is registered with Google, and the test upload went through.
 
 Tick items as they are completed. Add, reorder, or split items freely; record significant changes in `DECISIONS.md`.
 
@@ -416,10 +416,10 @@ Tried in the test copy (2026-12-25; decision 99), with two folders on the comput
 - **The page:** nothing moves when a file is ticked or a choice is changed; windows from 640 pixels of width to a wide one, and long and Hebrew library names.
 - **Long lists** (400 files in each library), which first made the page stop answering; see decision 99.
 - **Closing the app in the middle of a file,** and starting it again: what was copied of the file is gone, and another program's unfinished file is left alone.
+- **Unplugging in the middle of a file** (2026-12-26): of a sending, of a Sync from the library, and of a Sync into it. The app said how many files were left, nothing was lost or taken for deleted, and once it was back the unfinished copy was removed and the rest could be sent or synced. A folder under a drive letter of its own stood in for the player, and the letter was taken away: once with the open file still going on to its end, and once with reading and writing failing at once, as on a real drive.
 - **With one library,** this build beside step 20's: the same but for the button Add library, and for the marks and sizes at the rows' ends, which stand in columns now.
 
-Not tried: the real player, two real drives at once, and unplugging one in the middle of a copying.
-
+Not tried: the real player, and two real drives at once.
 
 ## Step 23 - Google Drive as an MP3 library
 **What it adds:** an MP3 library can be in Google Drive, connected by the app itself (`SPEC.md` 8, Google Drive as an MP3 library).
@@ -427,14 +427,23 @@ Not tried: the real player, two real drives at once, and unplugging one in the m
 **Depends on:** step 21, and step 22 for copying between it and another library.
 
 **What is known** (2026-12-25; the network filter was tested on this computer, the rest is from Google's documentation):
-- The filter lets Google Drive's address (`www.googleapis.com`) through, with its own certificate in place of Google's, which the app trusts as it does elsewhere. Google's sign-in address goes through with Google's own certificate. Uploading wasn't tried.
+- The filter lets Google Drive's address (`www.googleapis.com`) through, with its own certificate in place of Google's, which the app trusts as it does elsewhere. Google's sign-in address goes through with Google's own certificate. The pages of the registration, the address that gives the permission, and the one where an upload begins were answered by Google as well (2026-12-26, asked without an account). Files go through both ways (the test upload below).
 - Google's narrow permission for Drive (`drive.file`) covers only the files the app made itself, or the user opened with it. Google counts it as not sensitive ([permissions](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)). The account's free space can be read with it ([room](https://developers.google.com/workspace/drive/api/reference/rest/v3/about)).
 - A desktop app signs the user in through the computer's browser, and gets Google's answer at an address on the computer itself ([sign-in](https://developers.google.com/identity/protocols/oauth2/native-app)).
-- An app registered in Google's Personal mode needs no review by Google and stays signed in, but works only with the account that registered it ([Personal mode](https://support.google.com/cloud/answer/15549945)). A sign-in not used for 6 months ends.
+- An app is registered with Google as **External** and published ("In production"), so anyone can sign in to it. With `drive.file` alone Google asks for no review, shows no warning of an unverified app, and sets no limit of 100 users ([audience](https://support.google.com/cloud/answer/15549945), [reviews](https://support.google.com/cloud/answer/13463073)). Before it is published, each person has to be listed and to sign in again every 7 days. Google's Personal mode works only with the account that registered, and can't be changed later.
+- Without a check of the app's web site, Google's sign-in page doesn't show the app's name. Google's [rules](https://developers.google.com/identity/protocols/oauth2/policies) ask a production app for a home page on a web address of its own, but don't count an app as one while fewer than 100 people use it, all known to its owner. In testing mode the page does name the app, after a warning that Google hasn't verified it. Publishing was still refused (2026-12-26): "you must complete your configuration on the Branding page", where only the links to a home page, a privacy policy, and terms of service are empty.
+- The id and key may not be put in a public repository (the same rules). In a desktop app Google doesn't treat the key as a secret ([sign-in](https://developers.google.com/identity/protocols/oauth2)). A sign-in not used for 6 months ends.
+- All users of the app share its limits: 1,000,000 units a minute, where a listing takes 100 and an upload's request 50 ([limits](https://developers.google.com/workspace/drive/api/guides/limits)). Without a billing account nothing is ever charged; what is over a limit is slowed down.
 - An upload can be sent in parts and carried on after it was cut off ([uploads](https://developers.google.com/workspace/drive/api/guides/manage-uploads)). Normal use is free, up to 750 GB of uploads a day ([limits](https://developers.google.com/drive/api/guides/limits)).
+- A part is a multiple of 256 KB, but for the last one. What has arrived can be asked for, and an upload can be carried on for a week (the same page on uploads).
+- Google tells a file's size and its MD5, SHA-1, and SHA-256 checksums.
+- What an app writes beside a file has room for 30 entries of 124 bytes each, an entry's name and text together ([properties](https://developers.google.com/workspace/drive/api/guides/properties)). A Hebrew letter takes two bytes, so a long title or link has to be split over several entries.
+- With the narrow permission alone the account's address is told, and an upload's last answer has the size and the checksums (test upload, 2026-12-26).
 
-- [ ] **The registration with Google,** done by the owner with a step-by-step guide written for it (`docs/guides/`). What Google gives (an id and a key) is entered in Settings, not kept in the code: the repository is public.
-- [ ] **A test upload before the rest is built:** a large file through the network filter, timed. If the filter doesn't let it through, the step stops here and the owner decides.
+- [x] **The registration with Google,** done by the owner with the guide `docs/guides/google-drive-registration.md`. It is of the kind that lets other people sign in (`DECISIONS.md` 100). Done 2026-12-26, in testing mode, with the owner as test user.
+- [ ] **Publishing the registration,** so that others can sign in without being listed, and nobody has to sign in again every 7 days. It needs the links above; proposed: two short pages on GitHub Pages. The key was seen in a screenshot, so it is replaced before the app is shared.
+- [x] **A test upload before the rest is built:** a large file through the network filter, timed. If the filter doesn't let it through, the step stops here and the owner decides. Done 2026-12-26 with `.dev-data/google-drive-test/test-upload.mjs` (not in git), all through the filter: 100 MB uploaded in 34 seconds (3.0 MB/s, in parts of 8 MB; 2.7 in parts of 4 MB, 2.1 of 1 MB), the same by its checksums, and downloaded at 6.4 MB/s; an upload cut off in the middle of a part went on from that part's beginning.
+- [ ] **The registration built into the app:** what Google gives (an id and a key) is read from a file outside git when the app is built, and so is part of the installer. The repository never holds it. Without the file the app is built all the same, and doesn't offer Google Drive; a release stops and says that the file is missing.
 - [ ] **Two kinds of library behind one interface,** as the kinds of source are: a folder, and Google Drive. All that is done with a library goes through it (its room, its files, putting one there, reading one, deleting one), so the screens, sending, and Sync are the same for both.
 - [ ] **Signing in and out** in the user's browser. The permission is kept encrypted by Windows (Electron's `safeStorage`), and Disconnect gives it back to Google. All requests go through Electron's `net.fetch`, as the app's others do.
 - [ ] **Sending:** uploads in parts, carried on after a cut-off, and checked against the checksum Google gives for the file.
@@ -442,9 +451,10 @@ Not tried: the real player, two real drives at once, and unplugging one in the m
 - [ ] **Its page and settings:** the account's room, deleting to the trash, a new sign-in when Google asks for one, no Organize, and Google Drive as a choice in Add library.
 - [ ] **Sync, Copy, and Move** with it, in both directions.
 
-**Try it:** a channel that goes to Google Drive as well; the file in Google Drive in the browser and on another device; a file deleted there, then Sync; the connection cut off during an upload.
+**Try it:** a channel that goes to Google Drive as well; the file in Google Drive in the browser and on another device; a file deleted there, then Sync; the connection cut off during an upload. Then the installed app on another person's computer, with their account.
 
 ## Open points for the owner
+- **Publishing the registration with Google** (step 23): whether to put up the home page and the privacy policy it asks for.
 - **Links that were slow in the browser** (step 20): one or two of them, to measure whether fetching over several connections at once helps. Without them the step is built with one connection, and measured later.
 - **The tag test on the real player** (step 3): the test files wait in `.dev-data/player-tag-test/`.
 - **Parallel downloading** (step 12): measured for short and long files; it gains nothing at any size on this connection (`DECISIONS.md` 61), so the proposal is not to build it for podcasts and YouTube. Waits for the owner's word. For direct links it is measured on its own (step 20).
