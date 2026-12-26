@@ -17,12 +17,7 @@ import {
   TITLE_FRAME_ID,
   type TextFrameTexts,
 } from "./id3v2-tag-rewrite";
-
-/**
- * What a file's changed copy is named while ffmpeg writes it, after the file's own name. Not a sound
- * file's extension, so no list of sound files shows the copy.
- */
-const CHANGED_COPY_SUFFIX = ".organizing";
+import { UNFINISHED_FILE_SUFFIXES } from "./unfinished-files";
 
 /** The longest tag changed in place; a longer one (e.g. with a large cover) is changed by ffmpeg. */
 const LONGEST_TAG_CHANGED_IN_PLACE_BYTES = 16 * 1024 * 1024;
@@ -111,7 +106,7 @@ async function changeTagsInCopy(
   filePath: string,
   change: Mp3TagChange,
 ): Promise<void> {
-  const changedCopyPath = `${filePath}${CHANGED_COPY_SUFFIX}`;
+  const changedCopyPath = `${filePath}${UNFINISHED_FILE_SUFFIXES.changedCopy}`;
   try {
     await writeChangedCopy(ffmpegPath, filePath, changedCopyPath, change);
     await keepId3v1Tag(filePath, changedCopyPath);

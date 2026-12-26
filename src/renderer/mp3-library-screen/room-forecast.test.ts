@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createSendWhenReadyMarks, markFiles } from "@shared/mp3-library/send-when-ready";
-import type { ListedFile } from "./listed-file";
+import type { ListedFile } from "@/mp3-library-lists/listed-file";
 import { forecastRoom, measureToSendFiles, type ToSendSizes } from "./room-forecast";
 
 function file(name: string, sizeBytes: number): ListedFile {
@@ -92,12 +92,12 @@ describe("forecastRoom before a sending", () => {
 describe("forecastRoom during a sending", () => {
   it("tells the same room after it however far the copying is", () => {
     // Two of the files are sent; the free space goes down by what is copied of them
-    for (const sentBytes of [0, 40, 149, 150]) {
-      const forecast = forecastRoom(1000 - sentBytes, measure({ ticked: ["small"] }), {
-        sentBytes,
+    for (const copiedBytes of [0, 40, 149, 150]) {
+      const forecast = forecastRoom(1000 - copiedBytes, measure({ ticked: ["small"] }), {
+        copiedBytes,
         totalBytes: 150,
       });
-      expect(forecast.nextBytes).toBe(150 - sentBytes);
+      expect(forecast.nextBytes).toBe(150 - copiedBytes);
       expect(forecast.after).toEqual({
         label: "After sending",
         isEstimated: false,

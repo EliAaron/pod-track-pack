@@ -123,7 +123,8 @@ function OptionIconAndLabel<TValue extends string | number>({
   return (
     <>
       {Icon && <Icon />}
-      {option.label}
+      {/* Where it is too long, its end is cut off, a Hebrew one's too */}
+      <bdi className="min-w-0 truncate">{option.label}</bdi>
     </>
   );
 }

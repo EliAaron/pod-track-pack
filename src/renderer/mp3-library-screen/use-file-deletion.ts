@@ -14,6 +14,8 @@ interface FileDeletion {
   deleteFiles: (relativePaths: readonly string[]) => Promise<void>;
   /** The files whose rows fade out now, about to be deleted. */
   leavingPaths: ReadonlySet<string>;
+  /** The files of the last deletion, the one in progress too: their rows faded out before they were deleted. */
+  deletedPaths: ReadonlySet<string>;
   /** True while a deletion runs. */
   isDeleting: boolean;
   /** Why the last deletion left files in the MP3 library, in plain words; null when it didn't. */
@@ -23,27 +25,35 @@ interface FileDeletion {
 /**
  * Returns a way to delete files from the MP3 library, and how the deletion stands.
  *
- * @param reloadAlbums Reads the MP3 library's list again; settles once the new list shows.
+ * @param reloadList Reads the MP3 library's list again; settles once the new list shows.
  */
-export function useFileDeletion(reloadAlbums: () => Promise<void>): FileDeletion {
+export function useFileDeletion(reloadList: () => Promise<void>): FileDeletion {
   const libraryId = useMp3LibraryId();
-  const [leavingPaths, setLeavingPaths] = useState<ReadonlySet<string>>(NO_PATHS);
+  const [deletedPaths, setDeletedPaths] = useState<ReadonlySet<string>>(NO_PATHS);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [failureReason, setFailureReason] = useState<string | null>(null);
 
   const deleteFiles = async (relativePaths: readonly string[]): Promise<void> => {
     setFailureReason(null);
-    setLeavingPaths(new Set(relativePaths));
+    setDeletedPaths(new Set(relativePaths));
+    setIsDeleting(true);
     await waitMilliseconds(MOTION_MILLISECONDS.standard);
     const reason = await requestDeletion(libraryId, relativePaths);
-    // The rows stay marked until the list was read again, so a deleted file's row doesn't show once more
-    await reloadAlbums().catch((error: unknown) =>
+    // The rows stay faded out until the list was read again, so a deleted file's doesn't show once more
+    await reloadList().catch((error: unknown) =>
       console.error("Could not read what is in the MP3 library.", error),
     );
-    setLeavingPaths(NO_PATHS);
+    setIsDeleting(false);
     setFailureReason(reason);
   };
 
-  return { deleteFiles, leavingPaths, isDeleting: leavingPaths.size > 0, failureReason };
+  return {
+    deleteFiles,
+    leavingPaths: isDeleting ? deletedPaths : NO_PATHS,
+    deletedPaths,
+    isDeleting,
+    failureReason,
+  };
 }
 
 /** Asks for the files to be deleted. Returns why some are still in the MP3 library; null when none is. */

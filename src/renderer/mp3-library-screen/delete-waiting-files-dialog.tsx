@@ -3,7 +3,7 @@ import type { DeletionQuestion } from "@/hooks/use-deletion-question";
 import { useLastPresent } from "@/hooks/use-last-present";
 import { useMp3LibraryId } from "@/mp3-library/mp3-library-id";
 import { useMp3Libraries } from "@/mp3-library/mp3-library-status";
-import type { ListedFile } from "./listed-file";
+import type { ListedFile } from "@/mp3-library-lists/listed-file";
 import { describeWaitingFilesDeletion } from "./waiting-files-deletion";
 
 /** Props of `DeleteWaitingFilesDialog`. */

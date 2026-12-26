@@ -1,12 +1,10 @@
 import { z } from "zod";
 import { toFileKey, type FileIdentity } from "@shared/mp3-library/file-key";
+import { GONE_FILE_STATES, type GoneFile } from "@shared/mp3-library/gone-files";
 import { recordOfValid } from "@shared/settings/setting-schemas";
 
-/**
- * What became of a file in an MP3 library: it was there at the last reading, it was there and is gone, or
- * it was to come and was deleted from the library's To send.
- */
-const SEEN_FILE_STATES = ["there", "deleted", "declined"] as const;
+/** What became of a file in an MP3 library: it was there at the last reading, or see `GoneFileState`. */
+const SEEN_FILE_STATES = ["there", ...GONE_FILE_STATES] as const;
 
 /** One of the things that became of a file in an MP3 library. */
 export type SeenFileState = (typeof SEEN_FILE_STATES)[number];
@@ -68,9 +66,14 @@ export class SeenFiles {
     );
   }
 
-  /** Notes that a file was sent to a library. */
-  noteSent(libraryId: string, file: FileIdentity): void {
+  /** Notes that a file was copied into a library. */
+  noteArrived(libraryId: string, file: FileIdentity): void {
     this.keep(this.addStates([...this.filesByKey.values()], libraryId, [file], "there"));
+  }
+
+  /** Notes that a file leaves a library for another one, as the user moved it there. */
+  noteMoved(libraryId: string, file: FileIdentity): void {
+    this.keep(this.addStates([...this.filesByKey.values()], libraryId, [file], "moved"));
   }
 
   /** Notes that files were deleted from a library's To send; those the library has already are there. */
@@ -79,6 +82,14 @@ export class SeenFiles {
       (file) => this.filesByKey.get(toFileKey(file))?.statesByLibraryId[libraryId] !== "there",
     );
     this.keep(this.addStates([...this.filesByKey.values()], libraryId, filesNotThere, "declined"));
+  }
+
+  /** Returns the files that aren't in a library, though they were there or were to come. */
+  listGoneFiles(libraryId: string): GoneFile[] {
+    return [...this.filesByKey.values()].flatMap(({ albumName, name, statesByLibraryId }) => {
+      const state = statesByLibraryId[libraryId];
+      return state === undefined || state === "there" ? [] : [{ albumName, name, state }];
+    });
   }
 
   /** Notes that a file was downloaded (again): it is new to every library that doesn't have it. */

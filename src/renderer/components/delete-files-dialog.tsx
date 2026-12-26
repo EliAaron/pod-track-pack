@@ -9,6 +9,8 @@ interface DeleteFilesDialogProps {
   files: readonly { sizeBytes: number }[] | null;
   /** What becomes of the files, e.g. "This can't be undone.". */
   consequence: string;
+  /** The button that goes ahead, where it does more than delete; "Delete" when not given. */
+  confirmLabel?: string;
   /** Called when the dialog closes, whichever way. */
   onClose: () => void;
   /** Called when the user chooses to delete. */
@@ -19,6 +21,7 @@ interface DeleteFilesDialogProps {
 export function DeleteFilesDialog({
   files,
   consequence,
+  confirmLabel = "Delete",
   onClose,
   onConfirm,
 }: DeleteFilesDialogProps) {
@@ -29,7 +32,7 @@ export function DeleteFilesDialog({
       isOpen={files !== null}
       title={`Delete ${formatCount(askedFiles.length, "file")} (${formatSize(sumSizes(askedFiles))})?`}
       description={consequence}
-      confirmLabel="Delete"
+      confirmLabel={confirmLabel}
       isDestructive
       onClose={onClose}
       onConfirm={onConfirm}

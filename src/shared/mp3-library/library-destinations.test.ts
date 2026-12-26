@@ -3,6 +3,7 @@ import {
   changeChosenLibraryIds,
   findDestinationLibraryIds,
   keepKnownLibraryIds,
+  listSharedAlbumKeys,
 } from "./library-destinations";
 
 const LIBRARY_IDS = ["player", "card", "drive"];
@@ -58,6 +59,30 @@ describe("keepKnownLibraryIds", () => {
 
   it("gives nothing while there is no library", () => {
     expect(keepKnownLibraryIds(["card"], [])).toEqual([]);
+  });
+});
+
+describe("listSharedAlbumKeys", () => {
+  const sharedChannel = {
+    id: "music",
+    name: "Music",
+    tagName: "Songs",
+    mp3LibraryIds: ["card", "player"],
+  };
+  const choices = { channels: [...CHANNELS, sharedChannel], libraryIds: LIBRARY_IDS };
+
+  it("gives the albums of the channels that go to both libraries", () => {
+    expect([...listSharedAlbumKeys(["player", "drive"], choices)]).toEqual(["health"]);
+    expect([...listSharedAlbumKeys(["card", "player"], choices)]).toEqual(["songs"]);
+  });
+
+  it("gives none where no channel goes to both", () => {
+    expect(listSharedAlbumKeys(["card", "drive"], choices).size).toBe(0);
+  });
+
+  it("counts a channel without a choice for the first library alone", () => {
+    expect(listSharedAlbumKeys(["player"], choices)).toContain("history");
+    expect(listSharedAlbumKeys(["card"], choices)).not.toContain("history");
   });
 });
 

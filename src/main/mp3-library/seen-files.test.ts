@@ -38,7 +38,7 @@ describe("SeenFiles", () => {
 
   it("knows a file by its album and name in any letter case", () => {
     const { seenFiles, getStates } = createSeenFiles();
-    seenFiles.noteSent("player", SLEEP);
+    seenFiles.noteArrived("player", SLEEP);
     seenFiles.noteReading(
       "player",
       [{ albumName: "HEALTH", name: "19.12 sleep.MP3" }],
@@ -63,18 +63,40 @@ describe("SeenFiles", () => {
 
   it("knows a sent file that was deleted before the library was ever read", () => {
     const { seenFiles, getStates } = createSeenFiles();
-    seenFiles.noteSent("player", SLEEP);
-    seenFiles.noteSent("card", SLEEP);
+    seenFiles.noteArrived("player", SLEEP);
+    seenFiles.noteArrived("card", SLEEP);
     seenFiles.noteReading("player", [], NOTHING_WAITS);
     expect(getStates(SLEEP)).toEqual({ player: "deleted", card: "there" });
   });
 
   it("notes a file deleted from To send as declined, unless the library has it", () => {
     const { seenFiles, getStates } = createSeenFiles();
-    seenFiles.noteSent("player", STRESS);
+    seenFiles.noteArrived("player", STRESS);
     seenFiles.noteDeclined("player", [SLEEP, STRESS]);
     expect(getStates(SLEEP)).toEqual({ player: "declined" });
     expect(getStates(STRESS)).toEqual({ player: "there" });
+  });
+
+  it("doesn't take a moved file for deleted, also when it is read before it is gone", () => {
+    const { seenFiles, getStates } = createSeenFiles();
+    seenFiles.noteReading("player", [SLEEP], NOTHING_WAITS);
+    seenFiles.noteArrived("card", SLEEP);
+    seenFiles.noteMoved("player", SLEEP);
+    seenFiles.noteReading("player", [], NOTHING_WAITS);
+    expect(getStates(SLEEP)).toEqual({ player: "moved", card: "there" });
+    // The move ended before its deletion: the file is still there
+    seenFiles.noteReading("player", [SLEEP], NOTHING_WAITS);
+    expect(getStates(SLEEP)).toEqual({ player: "there", card: "there" });
+  });
+
+  it("lists what isn't in a library though it was or was to come, with what became of it", () => {
+    const { seenFiles } = createSeenFiles([
+      { ...SLEEP, statesByLibraryId: { player: "deleted", card: "there" } },
+      { ...STRESS, statesByLibraryId: { player: "there", card: "declined" } },
+    ]);
+    expect(seenFiles.listGoneFiles("player")).toEqual([{ ...SLEEP, state: "deleted" }]);
+    expect(seenFiles.listGoneFiles("card")).toEqual([{ ...STRESS, state: "declined" }]);
+    expect(seenFiles.listGoneFiles("drive")).toEqual([]);
   });
 
   it("takes a file downloaded again for new where it isn't there", () => {

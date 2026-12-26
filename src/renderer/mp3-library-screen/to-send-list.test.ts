@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Download } from "@shared/downloads/download";
 import type { Mp3LibraryAlbum, Mp3LibraryFile } from "@shared/mp3-library/mp3-library";
-import { getRowKey, type ListedAlbum } from "./listed-file";
+import { getRowKey, type ListedAlbum } from "@/mp3-library-lists/listed-file";
 import { listToSendAlbums } from "./to-send-list";
 
 function file(albumName: string, name: string): Mp3LibraryFile {

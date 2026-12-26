@@ -29,6 +29,7 @@ import { CoverPictures } from "../pictures/cover-pictures";
 import { PictureCache } from "../pictures/picture-cache";
 import { Mp3Libraries } from "../mp3-library/mp3-libraries";
 import { SeenFiles, seenFileSchema } from "../mp3-library/seen-files";
+import { LibraryTransfers } from "../mp3-library-sync/library-transfers";
 import { NetworkTraffic } from "../network-traffic/network-traffic";
 import { SavedFileStore } from "../saved-files/saved-file-store";
 import { SavedFiles } from "../saved-files/saved-files";
@@ -87,6 +88,7 @@ interface EpisodeParts {
 
 /** The main process's long-lived parts, made once at start and handed to whatever needs them. */
 export interface AppServices extends DataStores, DownloadingParts, EpisodeParts {
+  libraryTransfers: LibraryTransfers;
   singleLink: SingleLink;
   backup: Backup;
   appUpdateController: AppUpdateController;
@@ -102,6 +104,7 @@ export function createAppServices(): AppServices {
     ...stores,
     ...downloading,
     ...episodes,
+    libraryTransfers: new LibraryTransfers(downloading.mp3Libraries),
     singleLink: new SingleLink({
       sourceKinds: downloading.sourceKinds,
       getDownloadSettings: () => stores.settingsStore.loadSection(downloadSettingsSection),

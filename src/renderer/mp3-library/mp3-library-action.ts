@@ -1,64 +1,124 @@
 import { useMemo } from "react";
 import {
-  readSendingDoneFraction,
+  readCopyingDoneFraction,
+  type CopyingProgress,
   type OrganizingProgress,
-  type SendingProgress,
+  type TransferKind,
+  type TransferProgress,
 } from "@shared/mp3-library/mp3-library";
 import { isolateDirection } from "@shared/text/text-direction";
 import type { WorkTimes } from "@shared/timing/work-times";
-import { useMp3LibraryStatus } from "./mp3-library-status";
+import { useMp3LibraryIds, useMp3LibraryNames, useMp3LibraryStatusOf } from "./mp3-library-status";
 
-/** What the MP3 library is busy with, as its notes show it: a sending to it, or an organizing of its files. */
+/** What an MP3 library is busy with, as the notes about it show it. */
 export interface Mp3LibraryAction {
-  kind: "sending" | "organizing";
+  /** A sending to it, an organizing of its files, or a copying between it and another library. */
+  kind: "sending" | "organizing" | "transfer";
+  /** What it is in a word, e.g. "Sending". */
+  name: string;
   /** What it is, with the library's name, e.g. "Sending to MP3 player". */
   title: string;
   /** How far it is (0 to 1). */
   doneFraction: number;
-  /** Which file it is at (from 1), of how many. */
+  /** Which file it is at (from 1). */
   currentFileNumber: number;
+  /** Of how many; 0 while it is found out what there is to do. */
   totalCount: number;
   /** The file it is at; empty once it is done with all. */
   currentFileName: string;
-  /** For a sending: how much it has copied so far, and how much in all. Null for an organizing. */
+  /** Where files are copied: how much is copied so far, and how much in all. Null for an organizing. */
   sizes: { doneBytes: number; totalBytes: number } | null;
   /** When it began and is expected to end. */
   times: WorkTimes;
 }
 
+/** What a transfer between two MP3 libraries is called while it runs. */
+const TRANSFER_NAMES: Readonly<Record<TransferKind, string>> = {
+  sync: "Syncing",
+  copy: "Copying",
+  move: "Moving",
+};
+
 /**
- * Returns what the MP3 library is busy with, kept up to date; null while it is idle. The same object comes
- * back until the MP3 library's work changes.
+ * Returns the sending to an MP3 library or the organizing of its files that is in progress, kept up to
+ * date; null while none is. The same object comes back until it changes.
  */
-export function useMp3LibraryAction(): Mp3LibraryAction | null {
-  const name = useMp3LibraryStatus((status) => status.name);
-  const sending = useMp3LibraryStatus((status) => status.sending);
-  const organizing = useMp3LibraryStatus((status) => status.organizing);
+export function useMp3LibraryOwnAction(libraryId: string): Mp3LibraryAction | null {
+  const libraryName = useMp3LibraryStatusOf(libraryId, (status) => status.name);
+  const sending = useMp3LibraryStatusOf(libraryId, (status) => status.sending);
+  const organizing = useMp3LibraryStatusOf(libraryId, (status) => status.organizing);
   return useMemo(() => {
     if (sending) {
-      return describeSending(sending, name);
+      const name = "Sending";
+      return {
+        kind: "sending",
+        name,
+        title: `${name} to ${isolateDirection(libraryName)}`,
+        ...describeCopying(sending),
+      };
     }
-    return organizing ? describeOrganizing(organizing, name) : null;
-  }, [sending, organizing, name]);
+    return organizing ? describeOrganizing(organizing, libraryName) : null;
+  }, [sending, organizing, libraryName]);
 }
 
-function describeSending(sending: SendingProgress, libraryName: string): Mp3LibraryAction {
+/**
+ * Returns the copying between an MP3 library and another one that is in progress, kept up to date; null
+ * while none is. The same object comes back until it changes.
+ */
+export function useMp3LibraryTransfer(libraryId: string): Mp3LibraryAction | null {
+  const transfer = useMp3LibraryStatusOf(libraryId, (status) => status.transfer);
+  const libraryIds = useMp3LibraryIds();
+  const names = useMp3LibraryNames();
+  return useMemo(
+    () =>
+      transfer && {
+        kind: "transfer",
+        name: TRANSFER_NAMES[transfer.kind],
+        title: writeTransferTitle(
+          transfer,
+          libraryIds.map((id) => ({ id, name: isolateDirection(names[id] ?? "") })),
+        ),
+        ...describeCopying(transfer),
+      },
+    [transfer, libraryIds, names],
+  );
+}
+
+/** Writes what a transfer is: "Syncing A and B", with the libraries in their order, or "Copying to B". */
+function writeTransferTitle(
+  { kind, sourceLibraryId, targetLibraryId }: TransferProgress,
+  libraries: readonly { id: string; name: string }[],
+): string {
+  const name = TRANSFER_NAMES[kind];
+  if (kind === "sync") {
+    const syncedLibraries = libraries.filter(({ id }) =>
+      [sourceLibraryId, targetLibraryId].includes(id),
+    );
+    return `${name} ${syncedLibraries.map((library) => library.name).join(" and ")}`;
+  }
+  return `${name} to ${libraries.find(({ id }) => id === targetLibraryId)?.name ?? ""}`;
+}
+
+/** Returns how far a copying of files into an MP3 library is. */
+function describeCopying(
+  copying: CopyingProgress,
+): Omit<Mp3LibraryAction, "kind" | "name" | "title"> {
   return {
-    kind: "sending",
-    title: `Sending to ${isolateDirection(libraryName)}`,
-    doneFraction: readSendingDoneFraction(sending),
-    currentFileNumber: Math.min(sending.sentCount + 1, sending.totalCount),
-    totalCount: sending.totalCount,
-    currentFileName: sending.currentFileName,
-    sizes: { doneBytes: sending.sentBytes, totalBytes: sending.totalBytes },
-    times: sending.times,
+    doneFraction: readCopyingDoneFraction(copying),
+    currentFileNumber: Math.min(copying.copiedCount + 1, copying.totalCount),
+    totalCount: copying.totalCount,
+    currentFileName: copying.currentFileName,
+    sizes: { doneBytes: copying.copiedBytes, totalBytes: copying.totalBytes },
+    times: copying.times,
   };
 }
 
 function describeOrganizing(organizing: OrganizingProgress, libraryName: string): Mp3LibraryAction {
+  const name = "Organizing";
   return {
     kind: "organizing",
-    title: `Organizing ${isolateDirection(libraryName)}`,
+    name,
+    title: `${name} ${isolateDirection(libraryName)}`,
     doneFraction: organizing.doneFraction,
     currentFileNumber: Math.min(organizing.organizedCount + 1, organizing.totalCount),
     totalCount: organizing.totalCount,

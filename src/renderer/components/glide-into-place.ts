@@ -62,6 +62,11 @@ export function useGlideIntoPlace<TEntry>(
     const content = contentRef.current;
     const placesBefore = placesBeforeRef.current;
     placesBeforeRef.current = null;
+    const departingIds = entries.filter(isEntryFadingOut).map(getEntryId);
+    const arePlacesNoted = departingIds.length > 0 || followsReordering;
+    if (placesBefore === null && !arePlacesNoted) {
+      return;
+    }
     // A list on a hidden screen isn't laid out: nothing to see move
     if (!content?.checkVisibility()) {
       return;
@@ -74,8 +79,7 @@ export function useGlideIntoPlace<TEntry>(
     if (placesBefore && haveEntriesMoved) {
       glideFromPlaces(content, placesBefore.placesById);
     }
-    const departingIds = entries.filter(isEntryFadingOut).map(getEntryId);
-    if (departingIds.length > 0 || followsReordering) {
+    if (arePlacesNoted) {
       placesBeforeRef.current = { departingIds, entryIds, placesById: readEntryPlaces(content) };
     }
   });

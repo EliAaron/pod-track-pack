@@ -1,5 +1,6 @@
 import { BrowserWindow, dialog, ipcMain, type OpenDialogOptions } from "electron";
 import { z } from "zod";
+import { UNREAD_MP3_LIBRARY_LISTING } from "@shared/mp3-library/mp3-library";
 import { MP3_LIBRARY_CHANNELS, type NewMp3Library } from "@shared/mp3-library/mp3-library-ipc";
 import { requireNonEmptyString } from "../ipc/ipc-argument-validation";
 import { toOutcome } from "../ipc/outcome";
@@ -83,7 +84,7 @@ function registerSendingHandlers(mp3Libraries: Mp3Libraries): void {
     (_event, libraryId: unknown, isSentAutomatically: unknown) =>
       mp3Libraries
         .findLibrary(requireLibraryId(libraryId))
-        ?.setSentAutomatically(z.boolean().parse(isSentAutomatically)),
+        ?.sender.setSentAutomatically(z.boolean().parse(isSentAutomatically)),
   );
 
   ipcMain.handle(
@@ -91,7 +92,7 @@ function registerSendingHandlers(mp3Libraries: Mp3Libraries): void {
     (_event, libraryId: unknown, relativePaths: unknown) =>
       mp3Libraries
         .findLibrary(requireLibraryId(libraryId))
-        ?.sendFiles(RELATIVE_PATHS_SCHEMA.nullable().parse(relativePaths)),
+        ?.sender.sendFiles(RELATIVE_PATHS_SCHEMA.nullable().parse(relativePaths)),
   );
 
   ipcMain.handle(
@@ -99,7 +100,7 @@ function registerSendingHandlers(mp3Libraries: Mp3Libraries): void {
     (_event, libraryId: unknown, files: unknown, isSentWhenReady: unknown) =>
       mp3Libraries
         .findLibrary(requireLibraryId(libraryId))
-        ?.setFilesSentWhenReady(
+        ?.sender.setFilesSentWhenReady(
           FILES_TO_SEND_SCHEMA.parse(files),
           z.boolean().parse(isSentWhenReady),
         ),
@@ -111,7 +112,7 @@ function registerSendingHandlers(mp3Libraries: Mp3Libraries): void {
       toOutcome(() =>
         mp3Libraries
           .getLibrary(requireLibraryId(libraryId))
-          .deleteWaitingFiles(RELATIVE_PATHS_SCHEMA.parse(relativePaths)),
+          .sender.deleteWaitingFiles(RELATIVE_PATHS_SCHEMA.parse(relativePaths)),
       ),
   );
 }
@@ -119,9 +120,10 @@ function registerSendingHandlers(mp3Libraries: Mp3Libraries): void {
 /** Answers the requests about what is in an MP3 library's folder. */
 function registerLibraryContentHandlers(mp3Libraries: Mp3Libraries): void {
   ipcMain.handle(
-    MP3_LIBRARY_CHANNELS.listAlbums,
+    MP3_LIBRARY_CHANNELS.listContent,
     (_event, libraryId: unknown) =>
-      mp3Libraries.findLibrary(requireLibraryId(libraryId))?.listAlbums() ?? [],
+      mp3Libraries.findLibrary(requireLibraryId(libraryId))?.content.list() ??
+      UNREAD_MP3_LIBRARY_LISTING,
   );
 
   ipcMain.handle(
@@ -130,12 +132,12 @@ function registerLibraryContentHandlers(mp3Libraries: Mp3Libraries): void {
       toOutcome(() =>
         mp3Libraries
           .getLibrary(requireLibraryId(libraryId))
-          .deleteFiles(RELATIVE_PATHS_SCHEMA.parse(relativePaths)),
+          .content.deleteFiles(RELATIVE_PATHS_SCHEMA.parse(relativePaths)),
       ),
   );
 
   ipcMain.handle(MP3_LIBRARY_CHANNELS.organizeFiles, (_event, libraryId: unknown) =>
-    toOutcome(() => mp3Libraries.getLibrary(requireLibraryId(libraryId)).organizeFiles()),
+    toOutcome(() => mp3Libraries.getLibrary(requireLibraryId(libraryId)).content.organizeFiles()),
   );
 }
 

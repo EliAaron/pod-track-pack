@@ -1,4 +1,4 @@
-import type { CopyingFile, SendingProgress } from "@shared/mp3-library/mp3-library";
+import type { CopyingFile, CopyingProgress } from "@shared/mp3-library/mp3-library";
 import type { SendWhenReadyMarks } from "@shared/mp3-library/send-when-ready";
 import {
   measureFilesToSend,
@@ -6,7 +6,7 @@ import {
   type RoomAfterSending,
   type SizeToSend,
 } from "@/mp3-library/room-after-sending";
-import { getRowKey, type ListedFile } from "./listed-file";
+import { getRowKey, type ListedFile } from "@/mp3-library-lists/listed-file";
 import { isFileSentWhenReady } from "./to-send-list";
 
 /** How much the files of the To send list take, by what has them sent. */
@@ -67,7 +67,7 @@ export interface RoomForecast {
 }
 
 /** How far a sending is, as far as its room is concerned. */
-type SendingSize = Pick<SendingProgress, "sentBytes" | "totalBytes">;
+type SendingSize = Pick<CopyingProgress, "copiedBytes" | "totalBytes">;
 
 /** Returns what the files to send make of the MP3 library's free space, during a sending or before one. */
 export function forecastRoom(
@@ -76,7 +76,7 @@ export function forecastRoom(
   sending: SendingSize | null,
 ): RoomForecast {
   const next = sending
-    ? sending.totalBytes - sending.sentBytes
+    ? sending.totalBytes - sending.copiedBytes
     : sizes.selectedAndAutomatic.sizeBytes;
   const later = Math.max(0, sizes.all.sizeBytes - next);
   const nextBytes = Math.min(next, freeBytes);

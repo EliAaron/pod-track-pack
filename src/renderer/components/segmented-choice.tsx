@@ -7,7 +7,7 @@ interface SegmentedChoiceProps<TValue extends string | number> {
   /** Accessible name of the group, e.g. "Session mode". */
   label: string;
   value: TValue;
-  /** The choices; one with an icon shows it before its label. */
+  /** The choices; one with an icon shows it before its label, one with a description says it on hover. */
   options: readonly SettingOption<TValue>[];
   onChange: (value: TValue) => void;
   /** Smaller, as tall as a picker's search box (32 pixels instead of 36), e.g. in a small panel. */
@@ -74,8 +74,8 @@ function Segment<TValue extends string | number>({
 }: SegmentProps<TValue>) {
   const Icon = option.icon;
   return (
-    // No tooltip (an undefined text) while the label itself shows
-    <WithTooltip text={showsIconOnly ? option.label : undefined}>
+    // The label where it doesn't show, else what the option does, where that is told
+    <WithTooltip text={showsIconOnly ? option.label : option.description}>
       <button
         type="button"
         role="radio"

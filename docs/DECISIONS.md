@@ -253,3 +253,12 @@ Newest at the bottom. Each entry: the decision and why. If a decision is reverse
     - **Single link:** ticks set by hand stay when another album is chosen; until then they follow the album's channel.
     - **The strip's button is called Send to all** with several libraries, as it sends to each connected one.
     - **The list of the files seen in a library** changes only with a reading of the whole of it: while a folder or a file in it can't be read, nothing counts as deleted.
+99. **Sync as built (2026-12-25; the agent's choices while building step 22, open to the owner).**
+    - **Only what the page showed is done.** When Sync is pressed, both libraries are read and the Sync is planned once more; what isn't in both plans is left alone. So a file that changed a moment before is neither deleted nor copied without having been shown.
+    - **Both libraries are kept for a Sync, a Copy, or a Move from its start to its end:** no sending, organizing, or deleting runs in either meanwhile. Files sent automatically wait and go afterwards.
+    - **A file that both have in different sizes counts as the same,** as the app can't tell which is the right one. Copy by hand replaces the other library's.
+    - **Ticks are forgotten for files that leave a list,** so a file that was moved away and back isn't ticked again.
+    - **In a low window the two lists scroll together,** each keeping room for a few files.
+    - **A list draws again only the rows that change while files are copied.** Every row was drawn again with each progress message: with 400 files in a library the page drew about 7 pictures a second during a sending (since step 15), and stopped answering during a Sync of 40 small files. Now it stays at full speed with 100 files in each library, and at about 45 pictures a second with 400.
+    - **What is left of a cut-off copy is removed when its library is next found.** Until now it stayed in the folder, where the app didn't show it, when a player was unplugged or the app closed in the middle of a file. The app's unfinished files have a name of their own for that (`.mp3.copying`): `.part`, as they ended before, is also what Firefox calls its unfinished downloads. What 0.1.2 and earlier versions left ends in `.mp3.part` and can be deleted by hand.
+    - **A fault found on the way, there since step 14 (also in 0.1.1 and 0.1.2):** when a file left a list just as another had finished fading out of it, the list could stop following changes until the next one (To send, Saved files). Fixed with this step.

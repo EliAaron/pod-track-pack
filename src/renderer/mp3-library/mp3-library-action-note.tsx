@@ -12,8 +12,8 @@ interface Mp3LibraryActionNoteProps {
 }
 
 /**
- * How far an MP3 library's work is, a sending or an organizing, in the strip along the window's bottom: a
- * thin bar that fills as it goes, which file of how many it is at (the file's name on hover), and its time.
+ * How far an MP3 library's work is (see `Mp3LibraryAction`), in the strip along the window's bottom: a thin
+ * bar that fills as it goes, which file of how many it is at (the file's name on hover), and its time.
  */
 export function Mp3LibraryActionNote({ action, isAmongOthers = false }: Mp3LibraryActionNoteProps) {
   return (
@@ -25,8 +25,9 @@ export function Mp3LibraryActionNote({ action, isAmongOthers = false }: Mp3Libra
             label={action.title}
             className="hidden w-16 @5xl:block"
           />
-          {action.kind === "sending" ? "Sending" : "Organizing"} {action.currentFileNumber} /{" "}
-          {action.totalCount}
+          {action.totalCount === 0
+            ? `${action.name}…`
+            : `${action.name} ${action.currentFileNumber} / ${action.totalCount}`}
         </span>
       </WithTooltip>
       <WorkTimesNote

@@ -1,6 +1,6 @@
 # PodTrackPack - Specification
 
-Parts marked *(step 22)* or *(step 23)* are planned and not built yet: the number is the step of `PLAN.md` that builds them. The mark is removed once the step is done.
+Parts marked *(step 23)* are planned and not built yet: the number is the step of `PLAN.md` that builds them. The mark is removed once the step is done.
 
 ## 1. Purpose
 One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple Podcasts as tagged MP3 files for a simple MP3 player, replacing a mix of browser extensions and tagging by hand. One click on **What's new** shows what has come out on the user's channels; a second click downloads what was picked. For personal listening, on one Windows computer.
@@ -127,6 +127,7 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
   - When it is copied, its To send row glows and fades away, and the rows below slide up; To send shrinks with them and closes after the last file. Its row in the MP3 library glows green, then keeps a soft green with a green left edge, and a "New" mark until the next sending starts or the app closes.
   - A collapsed album shows the fill on its heading, and afterwards how many of its files are new, e.g. "2 new".
   - A file that can't be copied has its fill taken back and stays in To send; its half-arrived row leaves the MP3 library's list, and the screen's top line says why the sending stopped.
+  - A copying that is cut off, as the library is unplugged or the app closed in the middle of a file, leaves no broken file: what was copied of it is removed when the library is next connected.
   - Each list scrolls by itself to the file being copied. A list the user scrolls is left where it is: it follows again from the next file once it was left alone for 5 seconds.
 - **Folders match albums:** sending puts each file in the folder named after its album.
 - **Organize** on the MP3 library screen brings the files in line with its rules, set in Settings. Each file it would change is marked beforehand with what it would do:
@@ -151,9 +152,9 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - Organize's rules and the removing of the computer's copies are set once for all libraries.
 - The folders of two libraries can't be the same or inside each other.
 
-### Sync *(step 22)*
+### Sync
 - With two or more libraries, a **Sync** tab stands beside theirs. It shows two libraries, each chosen from a list, with their files side by side by album (one above the other in a narrow window).
-- **By hand:** ticked files are copied or moved to the other library with **Copy** and **Move**, in their list's heading. Move deletes the original only after its copy was checked.
+- **By hand:** ticked files are copied or moved to the other library with **Copy** and **Move**, in their list's heading. Move deletes the original only after its copy was checked. A file that the other library has already isn't copied again; one that it has in another size is replaced there.
 - **Sync** brings the two libraries in line. It runs when the user presses it, never by itself. Three choices say what it does, and they are remembered:
   - **Direction:** whose changes count, a change being a new file or a deleted one. `→` carries the left library's changes to the right one, `←` the right one's to the left, and `⇄` (unless changed) carries both. E.g. with `→`, a file new on the left is copied to the right, one deleted on the left is deleted on the right (with Sync deletions on), and what changed on the right is left alone.
   - **Files:** **Shared channels** (unless changed), the files of the channels that go to both libraries; or **All files**.
@@ -169,12 +170,12 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 
   So a deleted or moved file never comes back by itself. It can be copied back by hand.
 - **How the app knows what was deleted:** for each library it keeps a list of the files it has seen there. A file on the list that is gone was deleted, in the app or elsewhere, e.g. on the player itself. A file the app has no record of counts as new, so in doubt it is copied, never deleted.
-  - Two files are the same when their album and name are. A file that gets another name or album, by Organize or outside the app, counts as one deleted and one new.
+  - Two files are the same when their album and name are, whatever their sizes. A file that gets another name or album, by Organize or outside the app, counts as one deleted and one new.
   - A library that gets another folder starts with an empty list.
 - A file that waits in a library's To send isn't copied there by Sync: sending brings it.
-- **Shown beforehand:** each file that Sync would copy or delete is marked with that, and a line says how many of each. The marks follow the choices at once. As with sending, the app warns when the files to copy don't all fit.
+- **Shown beforehand:** each file that Sync would copy or delete is marked with that, and a line says how many of each. The marks follow the choices at once. When the files to copy don't all fit, the line says in which library and by how much, and Sync asks before it copies the ones that do.
 - Before it deletes anything, Sync asks, saying how many files it deletes from which library. It deletes first, which makes room, and then copies. From a folder files are deleted for good, as with Delete; from Google Drive they go to its trash.
-- Both libraries have to be connected. When a part of one can't be read, Sync says so and doesn't run, since files that only can't be seen would look deleted.
+- Both libraries have to be connected. When a part of one can't be read, Sync says so and doesn't run, since files that only can't be seen would look deleted. A file whose place in the other library is taken by one of another album isn't copied, and the page says so.
 - How far a Sync, a Copy, or a Move is shows as a sending does, with a bar at the top and on the files' rows, and the computer is kept awake meanwhile (6). One that stops leaves what it has done. It waits for a sending or an organizing of the same libraries, and they for it.
 
 ### Google Drive as an MP3 library *(step 23)*

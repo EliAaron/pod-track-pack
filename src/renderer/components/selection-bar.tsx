@@ -19,14 +19,15 @@ interface SelectionBarProps {
 /**
  * A bar with what can be done with a list's ticked entries: how many they are, the buttons that act on
  * them, and one that unticks them all. It takes its children's place while something is ticked: the two
- * fade into each other, and nothing around them moves.
+ * fade into each other, and nothing around them moves. In its row it has at least the width both need, so
+ * what stands before it is what gives way.
  */
 export function SelectionBar({ selectedCount, onClear, actions, children }: SelectionBarProps) {
   const isShown = selectedCount > 0;
   // The count stays as it was while the bar fades out
   const shownCount = useLastPresent(isShown ? selectedCount : null);
   return (
-    <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] items-center">
+    <div className="grid flex-1 grid-cols-[minmax(min-content,1fr)] items-center">
       <FadingLayer isShown={!isShown} className="gap-3">
         {children}
       </FadingLayer>

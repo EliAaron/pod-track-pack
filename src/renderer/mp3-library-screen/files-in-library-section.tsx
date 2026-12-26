@@ -1,12 +1,14 @@
+import { useCallback } from "react";
 import { Headphones, Trash2 } from "lucide-react";
-import { toAlbumKey } from "@shared/mp3-library/album-key";
-import type { Mp3LibraryAlbum } from "@shared/mp3-library/mp3-library";
-import { isolateDirection } from "@shared/text/text-direction";
 import { DeleteFilesDialog } from "@/components/delete-files-dialog";
 import { SelectionBarButton } from "@/components/selection-bar";
 import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
-import { FileListSection } from "./file-list-section";
-import { useHasRoomForButtonWords } from "./list-width";
+import { FileListSection } from "@/mp3-library-lists/file-list-section";
+import type { FileRowState } from "@/mp3-library-lists/file-row-state";
+import { useHasRoomForButtonWords } from "@/mp3-library-lists/list-width";
+import type { ListedAlbum } from "@/mp3-library-lists/listed-file";
+import { useToSendCounts } from "@/mp3-library-lists/use-to-send-counts";
+import { MemoizedLibraryFileRow } from "./library-file-row";
 import { OrganizeFilesButton } from "./organize-files-button";
 import type { FilesInLibrary } from "./use-files-in-library";
 
@@ -22,19 +24,28 @@ interface FilesInLibrarySectionProps {
  */
 export function FilesInLibrarySection({ files }: FilesInLibrarySectionProps) {
   const libraryName = useMp3LibraryStatus((status) => status.name);
-  const waitingAlbums = useMp3LibraryStatus((status) => status.waitingFiles.albums);
+  const toSendCounts = useToSendCounts();
   const showsLabels = useHasRoomForButtonWords();
+  const { askToDelete, isDeletionBlocked } = files;
+  const renderFileRow = useCallback(
+    (row: FileRowState) => (
+      <MemoizedLibraryFileRow
+        {...row}
+        askToDelete={askToDelete}
+        isDeletionBlocked={isDeletionBlocked}
+      />
+    ),
+    [askToDelete, isDeletionBlocked],
+  );
   return (
     <>
       <FileListSection
-        sectionId="inLibrary"
-        title={`In ${isolateDirection(libraryName)}`}
+        title="In"
+        libraryName={libraryName}
         icon={Headphones}
         files={files}
         height="rest"
-        toSendCounts={
-          new Map(waitingAlbums.map((album) => [toAlbumKey(album.name), album.files.length]))
-        }
+        toSendCounts={toSendCounts}
         actions={
           <OrganizeFilesButton
             fileCount={countFilesToOrganize(files.albums)}
@@ -43,12 +54,13 @@ export function FilesInLibrarySection({ files }: FilesInLibrarySectionProps) {
             onOrganize={files.organizeFiles}
           />
         }
+        renderFileRow={renderFileRow}
         selectionActions={
           <SelectionBarButton
             label="Delete"
             showsLabel={showsLabels}
-            isDisabled={files.isDeletionBlocked}
-            onClick={() => files.askToDelete(files.ticks.tickedFiles)}
+            isDisabled={isDeletionBlocked}
+            onClick={() => askToDelete(files.ticks.tickedFiles)}
           >
             <Trash2 />
           </SelectionBarButton>
@@ -65,7 +77,7 @@ export function FilesInLibrarySection({ files }: FilesInLibrarySectionProps) {
 }
 
 /** Returns how many files in the MP3 library Organize changes. */
-function countFilesToOrganize(albums: readonly Mp3LibraryAlbum[]): number {
+function countFilesToOrganize(albums: readonly ListedAlbum[]): number {
   return albums.reduce(
     (count, album) => count + album.files.filter((file) => file.plannedChanges !== null).length,
     0,

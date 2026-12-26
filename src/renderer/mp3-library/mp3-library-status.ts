@@ -20,10 +20,29 @@ export function useMp3Libraries(): Mp3LibraryStatus[] {
   return followedStatus.useStatus((status) => status.libraries);
 }
 
+/**
+ * Returns a list that `listEntries` makes from the MP3 libraries' status, kept up to date with the main
+ * process: the same list, and no redraw, until one of its entries is another.
+ */
+export function useListFromMp3Libraries<TEntry>(
+  listEntries: (libraries: readonly Mp3LibraryStatus[]) => TEntry[],
+): TEntry[] {
+  return followedStatus.useStatus(
+    useShallow((status: Mp3LibrariesStatus) => listEntries(status.libraries)),
+  );
+}
+
 /** Returns the MP3 libraries' ids, in the order they were added; the same list until it changes. */
 export function useMp3LibraryIds(): string[] {
+  return useListFromMp3Libraries((libraries) => libraries.map(({ id }) => id));
+}
+
+/** Returns the MP3 libraries' names, by their ids; the same object until one changes. */
+export function useMp3LibraryNames(): Readonly<Record<string, string>> {
   return followedStatus.useStatus(
-    useShallow((status: Mp3LibrariesStatus) => status.libraries.map(({ id }) => id)),
+    useShallow((status: Mp3LibrariesStatus) =>
+      Object.fromEntries(status.libraries.map(({ id, name }) => [id, name])),
+    ),
   );
 }
 
@@ -37,11 +56,15 @@ export function useMp3LibraryStatus<TPart>(select: (status: Mp3LibraryStatus) =>
 export function useMp3LibraryStatus<TPart>(
   select?: (status: Mp3LibraryStatus) => TPart,
 ): Mp3LibraryStatus | TPart {
-  const libraryId = useMp3LibraryId();
-  return followedStatus.useStatus((status) => {
-    const library = findLibrary(status, libraryId);
-    return select ? select(library) : library;
-  });
+  return useMp3LibraryStatusOf(useMp3LibraryId(), (status) => (select ? select(status) : status));
+}
+
+/** Returns the part of an MP3 library's status that `select` picks, as `useMp3LibraryStatus` does. */
+export function useMp3LibraryStatusOf<TPart>(
+  libraryId: string,
+  select: (status: Mp3LibraryStatus) => TPart,
+): TPart {
+  return followedStatus.useStatus((status) => select(findLibrary(status, libraryId)));
 }
 
 /** Returns an MP3 library's latest status, outside a component's drawing (e.g. when a reading starts). */

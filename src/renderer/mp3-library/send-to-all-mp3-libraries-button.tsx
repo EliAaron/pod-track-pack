@@ -42,6 +42,7 @@ export function SendToAllMp3LibrariesButton() {
       </Button>
       <NotEnoughRoomDialog
         isOpen={isAskingAboutRoom}
+        filling="send"
         shortage={shortages.join(" ")}
         onClose={() => setIsAskingAboutRoom(false)}
         onConfirm={send}

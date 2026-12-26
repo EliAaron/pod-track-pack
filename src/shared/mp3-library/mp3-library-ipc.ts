@@ -1,6 +1,6 @@
 import type { Outcome } from "@shared/ipc/outcome";
 import type { Unsubscribe } from "@shared/ipc/subscription";
-import type { Mp3LibrariesStatus, Mp3LibraryAlbum } from "./mp3-library";
+import type { Mp3LibrariesStatus, Mp3LibraryListing } from "./mp3-library";
 import type { FilesToSendSelection } from "./send-when-ready";
 
 /** IPC channel names for the MP3 library feature. */
@@ -16,7 +16,7 @@ export const MP3_LIBRARY_CHANNELS = {
   sendFiles: "mp3-library:send-files",
   setFilesSentWhenReady: "mp3-library:set-files-sent-when-ready",
   deleteWaitingFiles: "mp3-library:delete-waiting-files",
-  listAlbums: "mp3-library:list-albums",
+  listContent: "mp3-library:list-content",
   deleteFiles: "mp3-library:delete-files",
   organizeFiles: "mp3-library:organize-files",
 } as const;
@@ -98,7 +98,7 @@ export interface Mp3LibraryApi {
   deleteWaitingFiles(libraryId: string, relativePaths: string[]): Promise<Outcome<void>>;
 
   /** Returns what is in an MP3 library's folder, by album; nothing while the library isn't connected. */
-  listAlbums(libraryId: string): Promise<Mp3LibraryAlbum[]>;
+  listContent(libraryId: string): Promise<Mp3LibraryListing>;
 
   /**
    * Deletes files from an MP3 library, named by their paths below its folder (`Mp3LibraryFile.relativePath`).

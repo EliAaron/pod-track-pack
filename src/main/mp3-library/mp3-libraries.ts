@@ -58,6 +58,8 @@ export class Mp3Libraries {
   private libraries: readonly Mp3Library[];
   /** The reading of the status that runs now, if one does. */
   private runningRefresh: Promise<void> | null = null;
+  /** True from a change of the status until it is told. */
+  private isStatusToldSoon = false;
 
   constructor(private readonly dependencies: Mp3LibrariesDependencies) {
     const { settingsStore, channelStore, downloads } = dependencies;
@@ -104,6 +106,14 @@ export class Mp3Libraries {
       throw new PlainFailure("This MP3 library was removed.");
     }
     return library;
+  }
+
+  /** Returns what a file's libraries are found among: the channels, and the libraries there are. */
+  getDestinationChoices(): DestinationChoices {
+    return {
+      channels: this.dependencies.channelStore.getChannels(),
+      libraryIds: this.libraries.map((library) => library.id),
+    };
   }
 
   /**
@@ -218,16 +228,9 @@ export class Mp3Libraries {
     return tidyName;
   }
 
-  private getDestinationChoices(): DestinationChoices {
-    return {
-      channels: this.dependencies.channelStore.getChannels(),
-      libraryIds: this.libraries.map((library) => library.id),
-    };
-  }
-
   /** Takes in that files go to other libraries than before: a channel's or the list of libraries changed. */
   private noteDestinationsChanged(): void {
-    this.libraries.forEach((library) => library.noteDestinationsChanged());
+    this.libraries.forEach((library) => library.sender.noteDestinationsChanged());
     void this.filesToSend.releaseUnneededFiles();
   }
 
@@ -267,7 +270,15 @@ export class Mp3Libraries {
     await this.filesToSend.releaseUnneededFiles();
   }
 
+  /** Tells of the status, once for all that changes at the same time: a copying shows in two libraries. */
   private noteStatusChanged(): void {
-    this.statusListeners.notify(this.getStatus());
+    if (this.isStatusToldSoon) {
+      return;
+    }
+    this.isStatusToldSoon = true;
+    queueMicrotask(() => {
+      this.isStatusToldSoon = false;
+      this.statusListeners.notify(this.getStatus());
+    });
   }
 }

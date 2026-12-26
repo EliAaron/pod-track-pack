@@ -11,6 +11,7 @@ import { episodesApi } from "./episodes-api";
 import { foldersApi } from "./folders-api";
 import { helperProgramsApi } from "./helper-programs-api";
 import { mp3LibraryApi } from "./mp3-library-api";
+import { mp3LibrarySyncApi } from "./mp3-library-sync-api";
 import { networkTrafficApi } from "./network-traffic-api";
 import { savedFilesApi } from "./saved-files-api";
 import { settingsApi } from "./settings-api";
@@ -31,6 +32,7 @@ const preloadApi: PreloadApi = {
   folders: foldersApi,
   helperPrograms: helperProgramsApi,
   mp3Library: mp3LibraryApi,
+  mp3LibrarySync: mp3LibrarySyncApi,
   networkTraffic: networkTrafficApi,
   savedFiles: savedFilesApi,
   settings: settingsApi,

@@ -1,6 +1,6 @@
 # PodTrackPack - Build Plan
 
-The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; steps 11, 12, and 13 are built and wait for the owner's try; steps 14, 15, and 16 are built and wait for the owner's try; steps 17 to 19 are built (17 but for the guides, which wait to be asked for). Step 20 is built and waits for the owner's try, but for measuring the speed, which waits for the owner's links. Step 21 is built and waits for the owner's try. Steps 22 and 23 are planned (2026-12-25, `DECISIONS.md` 95 and 96).
+The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; steps 11, 12, and 13 are built and wait for the owner's try; steps 14, 15, and 16 are built and wait for the owner's try; steps 17 to 19 are built (17 but for the guides, which wait to be asked for). Step 20 is built and waits for the owner's try, but for measuring the speed, which waits for the owner's links. Steps 21 and 22 are built and wait for the owner's try. Step 23 is planned (2026-12-25, `DECISIONS.md` 96).
 
 Tick items as they are completed. Add, reorder, or split items freely; record significant changes in `DECISIONS.md`.
 
@@ -395,20 +395,31 @@ Tried in the test copy (2026-12-25; decision 98):
 
 Not tried: two real players or cards at once, and the owner's own player beside a folder.
 
-
 ## Step 22 - Sync between two libraries
 **What it adds:** a Sync tab beside the libraries' tabs: files copied and moved between two libraries by hand, and the two brought in line at a press (`SPEC.md` 8, Sync).
 
 **Depends on:** step 21.
 
-- [ ] **Planning a Sync, pure logic, unit-tested** (in `src/shared`, as the page marks the files with it): from the two libraries' files, the lists of files seen in them, the files that wait for them, and the three choices, which files are copied where and which are deleted. The tests cover every line of the spec's table in each direction.
-- [ ] **The lists of files seen** also note a file that was moved away with Move, and one deleted from To send without being sent: Sync neither brings such a file back nor deletes it from the other library.
-- [ ] **A reading that tells when it isn't whole:** a folder that can't be read shows as an empty one today, and Sync would take its files for deleted.
-- [ ] **Copying between libraries** as sending does it: under an unfinished name, checked, then renamed. Move deletes the original only after that.
-- [ ] **The Sync tab:** the two libraries, the three choices, the line with what Sync would do, the two lists with their marks, and Copy and Move in a list's heading while files are ticked. Nothing moves when a file is ticked or a choice is changed.
-- [ ] **Running it:** asking before deleting, deleting first and then copying, the bar and the rows' fill, why it stopped, and keeping the computer awake. A sending, an organizing, and a Sync of the same library wait for each other.
+- [x] **Planning a Sync, pure logic, unit-tested** (in `src/shared`, as the page marks the files with it): from the two libraries' files, the lists of files seen in them, the files that wait for them, and the three choices, which files are copied where and which are deleted. The tests cover every line of the spec's table in each direction.
+- [x] **The lists of files seen** also note a file that was moved away with Move, and one deleted from To send without being sent: Sync neither brings such a file back nor deletes it from the other library.
+- [x] **A reading that tells when it isn't whole:** a folder that can't be read shows as an empty one today, and Sync would take its files for deleted.
+- [x] **Copying between libraries** as sending does it: under an unfinished name, checked, then renamed. Move deletes the original only after that.
+- [x] **The Sync tab:** the two libraries, the three choices, the line with what Sync would do, the two lists with their marks, and Copy and Move in a list's heading while files are ticked. Nothing moves when a file is ticked or a choice is changed.
+- [x] **Running it:** asking before deleting, deleting first and then copying, the bar and the rows' fill, why it stopped, and keeping the computer awake. A sending, an organizing, and a Sync of the same library wait for each other.
 
 **Try it:** two folders on the computer standing in for two libraries: new files in both, files deleted from each, and one moved, in each direction, with Sync deletions off and on. Then the real player.
+
+Tried in the test copy (2026-12-25; decision 99), with two folders on the computer as libraries:
+- **Every combination of the three choices** (3 directions, 2 scopes, Sync deletions off and on): files new on either side, deleted from either (in the app and outside it), moved, taken off a To send, and still waiting in one. Before each Sync the marks were compared with the spec's table, and after it the folders on the disk.
+- **By hand:** Copy, Move, and a move back; a file there already, there in another size, and one whose place is taken; a source file gone before its turn; too little room.
+- **What keeps it from running:** a library not connected, one busy with a sending or an organizing, and one with a folder that can't be read. A file that changed between the page's marks and the press is left alone.
+- **The page:** nothing moves when a file is ticked or a choice is changed; windows from 640 pixels of width to a wide one, and long and Hebrew library names.
+- **Long lists** (400 files in each library), which first made the page stop answering; see decision 99.
+- **Closing the app in the middle of a file,** and starting it again: what was copied of the file is gone, and another program's unfinished file is left alone.
+- **With one library,** this build beside step 20's: the same but for the button Add library, and for the marks and sizes at the rows' ends, which stand in columns now.
+
+Not tried: the real player, two real drives at once, and unplugging one in the middle of a copying.
+
 
 ## Step 23 - Google Drive as an MP3 library
 **What it adds:** an MP3 library can be in Google Drive, connected by the app itself (`SPEC.md` 8, Google Drive as an MP3 library).

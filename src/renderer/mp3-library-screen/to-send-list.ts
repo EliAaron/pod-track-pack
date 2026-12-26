@@ -7,8 +7,8 @@ import {
   type FilesToSendSelection,
   type SendWhenReadyMarks,
 } from "@shared/mp3-library/send-when-ready";
-import { addFilesToAlbums, type AlbumFile } from "./album-files";
-import type { ListedAlbum, ListedFile } from "./listed-file";
+import { addFilesToAlbums, type AlbumFile } from "@/mp3-library-lists/album-files";
+import type { ListedAlbum, ListedFile } from "@/mp3-library-lists/listed-file";
 
 /** What the To send list is made of. */
 interface ToSendFacts {

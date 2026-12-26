@@ -1,15 +1,18 @@
+import { useCallback } from "react";
 import { ClockArrowUp, Send, Trash2 } from "lucide-react";
 import { SelectionBarButton } from "@/components/selection-bar";
 import { useMp3LibraryId } from "@/mp3-library/mp3-library-id";
 import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
 import { SendToMp3LibraryButton } from "@/mp3-library/send-to-mp3-library-button";
+import { FileListSection, type SectionHeight } from "@/mp3-library-lists/file-list-section";
+import type { FileRowState } from "@/mp3-library-lists/file-row-state";
+import { useHasRoomForButtonWords } from "@/mp3-library-lists/list-width";
+import type { ListedFile } from "@/mp3-library-lists/listed-file";
+import { leaveOutDownloads } from "@/mp3-library-lists/listed-files";
 import { setFilesSentAutomatically } from "@/platform/mp3-library";
 import { DeleteWaitingFilesDialog } from "./delete-waiting-files-dialog";
-import { FileListSection, type SectionHeight } from "./file-list-section";
-import { useHasRoomForButtonWords } from "./list-width";
-import type { ListedFile } from "./listed-file";
-import { leaveOutDownloads } from "./listed-files";
 import { SendAutomaticallySwitch } from "./send-automatically-switch";
+import { MemoizedToSendFileRow } from "./to-send-file-row";
 import { isFileSentWhenReady, nameFilesToSend } from "./to-send-list";
 import type { FilesToSend } from "./use-files-to-send";
 
@@ -26,13 +29,24 @@ interface FilesToSendSectionProps {
  * `TickedFilesActions`). Every file has its own on its row.
  */
 export function FilesToSendSection({ files, height }: FilesToSendSectionProps) {
+  const { askToDelete, isDeletionBlocked } = files;
+  const renderFileRow = useCallback(
+    (row: FileRowState) => (
+      <MemoizedToSendFileRow
+        {...row}
+        askToDelete={askToDelete}
+        isDeletionBlocked={isDeletionBlocked}
+      />
+    ),
+    [askToDelete, isDeletionBlocked],
+  );
   return (
     <>
       <FileListSection
-        sectionId="toSend"
         title="To send"
         icon={Send}
         files={files}
+        isToSend
         height={height}
         actions={
           <>
@@ -41,6 +55,7 @@ export function FilesToSendSection({ files, height }: FilesToSendSectionProps) {
           </>
         }
         selectionActions={<TickedFilesActions files={files} />}
+        renderFileRow={renderFileRow}
       />
       <DeleteWaitingFilesDialog deletion={files.deletion} />
     </>

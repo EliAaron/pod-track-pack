@@ -15,9 +15,9 @@ interface FileOrganizing {
 /**
  * Returns a way to make the MP3 library's folders and file names match its files' tags, and how that stands.
  *
- * @param reloadAlbums Reads the MP3 library's list again; settles once the new list shows.
+ * @param reloadList Reads the MP3 library's list again; settles once the new list shows.
  */
-export function useFileOrganizing(reloadAlbums: () => Promise<void>): FileOrganizing {
+export function useFileOrganizing(reloadList: () => Promise<void>): FileOrganizing {
   const libraryId = useMp3LibraryId();
   const [isOrganizing, setIsOrganizing] = useState(false);
   const [failureReason, setFailureReason] = useState<string | null>(null);
@@ -26,7 +26,7 @@ export function useFileOrganizing(reloadAlbums: () => Promise<void>): FileOrgani
     setFailureReason(null);
     setIsOrganizing(true);
     const reason = await requestOrganizing(libraryId);
-    await reloadAlbums().catch((error: unknown) =>
+    await reloadList().catch((error: unknown) =>
       console.error("Could not read what is in the MP3 library.", error),
     );
     setIsOrganizing(false);

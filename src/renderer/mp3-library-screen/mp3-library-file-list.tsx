@@ -1,17 +1,18 @@
 import { useRef, type ReactNode } from "react";
 import { cn } from "cn";
 import { useElementSizeFromFirstPicture } from "@/hooks/use-element-size";
+import { LibraryPlaceNote } from "@/mp3-library-lists/library-place-note";
+import {
+  hasRoomSideBySide,
+  ListWidthContext,
+  type ListWidth,
+} from "@/mp3-library-lists/list-width";
 import { usePersistentSettingsSection } from "@/settings/use-persistent-settings-section";
 import { FilesInLibrarySection } from "./files-in-library-section";
 import { FilesToSendSection } from "./files-to-send-section";
-import { LibraryPlaceNote } from "./library-place-note";
 import { LIST_ARRANGEMENT_SETTINGS } from "./list-arrangement";
-import { ListWidthContext, type ListWidth } from "./list-width";
 import type { FilesInLibrary } from "./use-files-in-library";
 import type { FilesToSend } from "./use-files-to-send";
-
-/** The least width, in pixels, in which the lists stand side by side; in less they are stacked. */
-const NARROWEST_SIDE_BY_SIDE_PIXELS = 900;
 
 /**
  * The least width, in pixels, in which lists side by side have headings with room for the words of the
@@ -37,9 +38,7 @@ export function Mp3LibraryFileList(lists: Mp3LibraryFileListProps) {
   const { arrangement } = usePersistentSettingsSection(LIST_ARRANGEMENT_SETTINGS).values;
   const hasFilesInLibrary = lists.filesInLibrary.albums.length > 0;
   const isSideBySide =
-    arrangement === "sideBySide" &&
-    hasFilesInLibrary &&
-    widthPixels >= NARROWEST_SIDE_BY_SIDE_PIXELS;
+    arrangement === "sideBySide" && hasFilesInLibrary && hasRoomSideBySide(widthPixels);
   return (
     <div ref={areaRef} className="flex min-h-0 flex-1 flex-col text-sm">
       {isSideBySide ? (

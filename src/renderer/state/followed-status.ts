@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { Unsubscribe } from "@shared/ipc/subscription";
+import { keepEqualParts } from "./keep-equal-parts";
 
 /** This window's copy of a status that the main process keeps and sends on every change. */
 interface FollowedStatus<TStatus> {
@@ -19,7 +20,8 @@ interface FollowedStatus<TStatus> {
 
 /**
  * Starts following a status of the main process (see `FollowedStatusChannel` in the preload script) and
- * keeps its latest value for every component of this window. Create one per status, at module level.
+ * keeps its latest value for every component of this window. The parts of it that a change leaves as they
+ * were stay the same objects (see `keepEqualParts`). Create one per status, at module level.
  *
  * @param subscribe The platform function that follows the status.
  * @param initialStatus What the status is until the main process's first answer arrives.
@@ -32,7 +34,12 @@ export function createFollowedStatus<TStatus>(
     status: initialStatus,
     hasArrived: false,
   }));
-  subscribe((status) => useStore.setState({ status, hasArrived: true }));
+  subscribe((status) =>
+    useStore.setState((current) => ({
+      status: keepEqualParts(current.status, status),
+      hasArrived: true,
+    })),
+  );
 
   function useStatus<TPart>(select?: (status: TStatus) => TPart): TStatus | TPart {
     return useStore((state) => (select ? select(state.status) : state.status));

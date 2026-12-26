@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 /** The question whether to delete some entries: asked, then answered. */
 export interface DeletionQuestion<TEntry> {
   /** The entries the user is asked about; null while nothing is asked. */
   askedEntries: readonly TEntry[] | null;
-  /** Asks whether to delete the given entries. */
+  /** Asks whether to delete the given entries; the same function between redraws. */
   ask: (entries: readonly TEntry[]) => void;
   /** Deletes the entries asked about. */
   confirm: () => void;
@@ -22,9 +22,13 @@ export function useDeletionQuestion<TEntry>(
   deleteEntries: (entries: readonly TEntry[]) => void,
 ): DeletionQuestion<TEntry> {
   const [askedEntries, setAskedEntries] = useState<readonly TEntry[] | null>(null);
+  const ask = useCallback(
+    (entries: readonly TEntry[]) => setAskedEntries(entries.length > 0 ? entries : null),
+    [],
+  );
   return {
     askedEntries,
-    ask: (entries) => setAskedEntries(entries.length > 0 ? entries : null),
+    ask,
     confirm: () => {
       if (askedEntries !== null) {
         deleteEntries(askedEntries);

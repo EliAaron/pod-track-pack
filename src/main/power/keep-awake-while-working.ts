@@ -20,8 +20,8 @@ interface KeepAwakeDependencies {
 
 /**
  * Keeps the computer from falling asleep, where the setting says so, while a download runs or waits for
- * its turn (not a paused or held one), and while files are sent to an MP3 library or organized in it. The
- * screen may still turn off, and closing the lid or the Sleep button still work.
+ * its turn (not a paused or held one), and while files are sent to an MP3 library, copied from another one,
+ * or organized in it. The screen may still turn off, and closing the lid or the Sleep button still work.
  */
 export function keepAwakeWhileWorking({
   settingsStore,
@@ -47,7 +47,8 @@ export function keepAwakeWhileWorking({
   });
   mp3Libraries.subscribeToStatus(({ libraries }) => {
     isChangingMp3Library = libraries.some(
-      ({ sending, organizing }) => sending !== null || organizing !== null,
+      ({ sending, organizing, transfer }) =>
+        sending !== null || organizing !== null || transfer !== null,
     );
     update();
   });

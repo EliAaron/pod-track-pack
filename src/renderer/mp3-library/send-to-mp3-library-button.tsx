@@ -67,6 +67,7 @@ export function SendToMp3LibraryButton({
       </WithTooltip>
       <NotEnoughRoomDialog
         isOpen={isAskingAboutRoom}
+        filling="send"
         shortage={`The files take ${formatSize(sizeBytes)}, and the MP3 library has ${formatSize(freeBytes)} free.`}
         onClose={() => setIsAskingAboutRoom(false)}
         onConfirm={send}

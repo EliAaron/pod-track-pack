@@ -11,8 +11,8 @@ import { WithTooltip } from "@/components/with-tooltip";
 import { GoOnOrPauseButton } from "@/downloads/download-control-buttons";
 import { describeDownloadHold } from "@/downloads/download-hold";
 import { runDownloadRequest } from "@/downloads/run-download-request";
+import { RowFill } from "@/mp3-library-lists/row-fill";
 import { retryDownload } from "@/platform/downloads";
-import { RowFill } from "./row-fill";
 
 /** The key of a row's download among the row's fillings. */
 const DOWNLOAD_FILLING_KEY = "download";
@@ -31,8 +31,7 @@ export function DownloadFill({ download }: DownloadFillProps) {
   const fraction = download ? readShownFraction(download) : null;
   return (
     <RowFill
-      tone="download"
-      filling={fraction === null ? null : { key: DOWNLOAD_FILLING_KEY, fraction }}
+      filling={fraction === null ? null : { key: DOWNLOAD_FILLING_KEY, tone: "download", fraction }}
       hasEndedWell={() => download === undefined}
     />
   );
@@ -69,7 +68,7 @@ interface DownloadToComeNoteProps {
 /**
  * Where a download whose file is still to come stands, at the place of a file's size: e.g. "Starting",
  * "42%", "Queued", "Paused" (why it failed or is on hold on hover), and the button that pauses it, lets
- * it continue, or tries it again. Cancel is among the row's own buttons (see `FileRowActions`).
+ * it continue, or tries it again. Cancel is among the row's own buttons (see `ToSendFileRow`).
  */
 export function DownloadToComeNote({ download }: DownloadToComeNoteProps) {
   const standing = describeStanding(download);

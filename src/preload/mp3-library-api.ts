@@ -1,6 +1,6 @@
 import { ipcRenderer } from "electron";
 import type { Outcome } from "@shared/ipc/outcome";
-import type { Mp3LibrariesStatus, Mp3LibraryAlbum } from "@shared/mp3-library/mp3-library";
+import type { Mp3LibrariesStatus, Mp3LibraryListing } from "@shared/mp3-library/mp3-library";
 import { MP3_LIBRARY_CHANNELS, type Mp3LibraryApi } from "@shared/mp3-library/mp3-library-ipc";
 import { FollowedStatusChannel } from "./followed-status-channel";
 
@@ -40,8 +40,8 @@ export const mp3LibraryApi: Mp3LibraryApi = {
     ) as Promise<void>,
   deleteWaitingFiles: (libraryId, relativePaths) =>
     requestOutcome(MP3_LIBRARY_CHANNELS.deleteWaitingFiles, libraryId, relativePaths),
-  listAlbums: (libraryId) =>
-    ipcRenderer.invoke(MP3_LIBRARY_CHANNELS.listAlbums, libraryId) as Promise<Mp3LibraryAlbum[]>,
+  listContent: (libraryId) =>
+    ipcRenderer.invoke(MP3_LIBRARY_CHANNELS.listContent, libraryId) as Promise<Mp3LibraryListing>,
   deleteFiles: (libraryId, relativePaths) =>
     requestOutcome(MP3_LIBRARY_CHANNELS.deleteFiles, libraryId, relativePaths),
   organizeFiles: (libraryId) => requestOutcome(MP3_LIBRARY_CHANNELS.organizeFiles, libraryId),

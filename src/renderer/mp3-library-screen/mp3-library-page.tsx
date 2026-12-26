@@ -1,8 +1,10 @@
 import { memo } from "react";
 import { FailureNote } from "@/components/failure-note";
+import { useMp3LibraryOwnAction, useMp3LibraryTransfer } from "@/mp3-library/mp3-library-action";
+import { Mp3LibraryActionPanel } from "@/mp3-library/mp3-library-action-panel";
+import { useMp3LibraryId } from "@/mp3-library/mp3-library-id";
 import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
 import { LibraryRoomBar } from "./library-room-bar";
-import { Mp3LibraryActionPanel } from "./mp3-library-action-panel";
 import { Mp3LibraryFileList } from "./mp3-library-file-list";
 import { useMp3LibraryPageFiles, type Mp3LibraryPageFiles } from "./use-mp3-library-page-files";
 
@@ -29,16 +31,19 @@ interface Mp3LibraryPageContentProps {
 }
 
 /**
- * What an MP3 library's page shows: its room, how far a sending to it or an organizing of its files is, the
- * files to send, and what is in it.
+ * What an MP3 library's page shows: its room, how far the work with its files is (a sending, an organizing,
+ * or a copying between it and another library), the files to send, and what is in it.
  */
 export function Mp3LibraryPageContent({ files }: Mp3LibraryPageContentProps) {
   const isKnown = useMp3LibraryStatus((status) => status.isKnown);
+  const libraryId = useMp3LibraryId();
+  const ownAction = useMp3LibraryOwnAction(libraryId);
+  const transfer = useMp3LibraryTransfer(libraryId);
   const { filesToSend, filesInLibrary } = files;
   return (
     <>
       <LibraryRoomBar filesToSend={filesToSend} />
-      <Mp3LibraryActionPanel />
+      <Mp3LibraryActionPanel action={ownAction ?? transfer} />
       {isKnown && <Mp3LibraryFileList filesToSend={filesToSend} filesInLibrary={filesInLibrary} />}
     </>
   );

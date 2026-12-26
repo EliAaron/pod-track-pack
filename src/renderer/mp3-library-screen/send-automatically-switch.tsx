@@ -1,7 +1,7 @@
 import { ClockArrowUp } from "lucide-react";
 import { SettingSwitch } from "@/components/setting-switch";
 import { useSendAutomatically } from "@/mp3-library/use-send-automatically";
-import { useIsNarrowList } from "./list-width";
+import { useIsNarrowList } from "@/mp3-library-lists/list-width";
 
 /**
  * The library's `Send automatically` setting as a switch in the To send list's heading: on has every file

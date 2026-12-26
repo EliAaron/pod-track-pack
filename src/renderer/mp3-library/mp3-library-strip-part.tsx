@@ -9,7 +9,7 @@ import { ConnectionLight } from "./connection-light";
 import { describeMissingRoom, describeWaitingFiles, findPresence } from "./library-descriptions";
 import { useMissingRoomBytes } from "./library-room";
 import { MissingRoomSign } from "./missing-room-sign";
-import { useMp3LibraryAction } from "./mp3-library-action";
+import { useMp3LibraryOwnAction } from "./mp3-library-action";
 import { Mp3LibraryActionNote } from "./mp3-library-action-note";
 import { Mp3LibraryIdContext } from "./mp3-library-id";
 import { useMp3Libraries, useMp3LibraryStatus } from "./mp3-library-status";
@@ -48,7 +48,7 @@ export function Mp3LibraryStripPart() {
  */
 function OnlyLibraryParts() {
   const status = useMp3LibraryStatus();
-  const action = useMp3LibraryAction();
+  const action = useMp3LibraryOwnAction(status.id);
   const missingBytes = useMissingRoomBytes();
   return (
     <>
@@ -81,12 +81,16 @@ function OnlyLibraryParts() {
 
 /**
  * Several MP3 libraries, each with how it stands (see `Mp3LibraryStripEntry`), the button that sends to all
- * of them, and, in the room that is left before them, why their last sendings didn't send everything.
+ * of them, and, in the room that is left before them, what their last sendings and the last copying between
+ * them couldn't do.
  */
 function SeveralLibrariesParts({ libraries }: { libraries: readonly Mp3LibraryStatus[] }) {
-  const failureReasons = libraries.flatMap(({ name, sendingFailureReason }) =>
-    sendingFailureReason === null ? [] : `${isolateDirection(name)}: ${sendingFailureReason}`,
-  );
+  const failureReasons = [
+    ...libraries.flatMap(({ name, sendingFailureReason }) =>
+      sendingFailureReason === null ? [] : `${isolateDirection(name)}: ${sendingFailureReason}`,
+    ),
+    ...listTransferFailures(libraries),
+  ];
   return (
     <>
       <FailureNotePlace reason={failureReasons.length > 0 ? failureReasons.join(" · ") : null} />
@@ -100,6 +104,15 @@ function SeveralLibrariesParts({ libraries }: { libraries: readonly Mp3LibrarySt
       <SendToAllMp3LibrariesButton />
     </>
   );
+}
+
+/**
+ * Returns what the last copyings between the libraries couldn't do, each once: as long as both libraries of
+ * a copying still have it (one that was connected anew hasn't).
+ */
+function listTransferFailures(libraries: readonly Mp3LibraryStatus[]): string[] {
+  const reasons = libraries.flatMap(({ transferFailureReason }) => transferFailureReason ?? []);
+  return [...new Set(reasons.filter((reason, index) => reasons.indexOf(reason) !== index))];
 }
 
 /** Writes how the only MP3 library stands in a few words, with its free space while it is connected. */

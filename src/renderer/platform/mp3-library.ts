@@ -1,6 +1,6 @@
 import type { Outcome } from "@shared/ipc/outcome";
 import type { Unsubscribe } from "@shared/ipc/subscription";
-import type { Mp3LibrariesStatus, Mp3LibraryAlbum } from "@shared/mp3-library/mp3-library";
+import type { Mp3LibrariesStatus, Mp3LibraryListing } from "@shared/mp3-library/mp3-library";
 import type { NewMp3Library } from "@shared/mp3-library/mp3-library-ipc";
 import type { FilesToSendSelection } from "@shared/mp3-library/send-when-ready";
 import { getPreloadApi } from "./preload-api-access";
@@ -94,8 +94,8 @@ export function deleteWaitingFiles(
 }
 
 /** Returns what is in an MP3 library's folder, by album; nothing while the library isn't connected. */
-export function listMp3LibraryAlbums(libraryId: string): Promise<Mp3LibraryAlbum[]> {
-  return getPreloadApi().mp3Library.listAlbums(libraryId);
+export function listMp3LibraryContent(libraryId: string): Promise<Mp3LibraryListing> {
+  return getPreloadApi().mp3Library.listContent(libraryId);
 }
 
 /**

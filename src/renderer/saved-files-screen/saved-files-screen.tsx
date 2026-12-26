@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { formatCount, formatSize } from "@/format/formats";
 import { sumSizes } from "@/format/sum-sizes";
 import { useFadingDepartures } from "@/hooks/use-fading-departures";
-import { useStableCallback } from "@/hooks/use-stable-callback";
 import type { SettingOption } from "@/settings/setting-options";
 import { useTickedKeys } from "@/state/ticked-keys";
 import { RemovalNote } from "./removal-note";
@@ -57,7 +56,6 @@ export function SavedFilesScreen() {
   const { files, leavingKeys } = useSavedFilesOfMedia(media);
   const fileIds = useMemo(() => listFileIds(files), [files]);
   const ticks = useTickedKeys(fileIds);
-  const toggleTicked = useStableCallback(ticks.toggleTicked);
   const tickedFiles = files.filter((file) => ticks.tickedKeys.has(file.id));
   const { actions, failureReason, removedCount, undoRemoval } = useSavedFileActions();
 
@@ -80,12 +78,7 @@ export function SavedFilesScreen() {
       contentClassName="relative"
     >
       {files.length > 0 ? (
-        <SavedFileList
-          files={files}
-          leavingIds={leavingKeys}
-          ticks={{ ...ticks, toggleTicked }}
-          actions={actions}
-        />
+        <SavedFileList files={files} leavingIds={leavingKeys} ticks={ticks} actions={actions} />
       ) : (
         hasArrived && (
           <EmptyNote icon={FolderDown} title={EMPTY_TITLES[media]}>

@@ -1,5 +1,5 @@
 import type { Dirent, Stats } from "node:fs";
-import { readdir, rm, rmdir, stat } from "node:fs/promises";
+import { rm, rmdir, stat } from "node:fs/promises";
 import { dirname, extname, join, relative } from "node:path";
 import type { Mp3LibraryFile } from "@shared/mp3-library/mp3-library";
 import type { Mp3LibraryOrganizingSettings } from "@shared/mp3-library/mp3-library-settings";
@@ -7,6 +7,7 @@ import { runLimited } from "../async/run-limited";
 import { isBelowFolder } from "../files/folder-relations";
 import { NO_SOUND_FILE_TAGS, type SoundTagReader } from "../sound-files/sound-tag-reader";
 import { describeMp3LibraryFile } from "./found-sound-file";
+import { findLibraryFiles } from "./library-file-search";
 import { MP3_LIBRARY_MARKER_FILE_NAME } from "./mp3-library-marker";
 import { resolveInsideFolder } from "./mp3-library-paths";
 
@@ -52,12 +53,6 @@ const SOUND_FILE_EXTENSIONS: ReadonlySet<string> = new Set([
 const CONCURRENT_TAG_READS = 8;
 
 /**
- * The folders not looked into: hidden ones (by the usual leading dot, or "$" of Windows' own) and the one
- * Windows keeps on every drive.
- */
-const SKIPPED_FOLDER_PATTERN = /^(?:[.$]|system volume information$)/i;
-
-/**
  * Lists every sound file below an MP3 library's folder, with its tags and what Organize would change.
  * Other files (a player's own libraries, the app's marker file, pictures) and hidden ones are left out.
  */
@@ -65,7 +60,7 @@ export async function listMp3LibraryFiles(
   mp3LibraryFolderPath: string,
   reading: Mp3LibraryFileReading,
 ): Promise<Mp3LibraryFileListing> {
-  const { fileEntries, isWhole } = await listSoundFileEntries(mp3LibraryFolderPath);
+  const { fileEntries, isWhole } = await findLibraryFiles(mp3LibraryFolderPath, isListedSoundFile);
   const fileReadings: FileReading[] = [];
   await runLimited(fileEntries, CONCURRENT_TAG_READS, async (entry) => {
     fileReadings.push(await readMp3LibraryFile(entry, mp3LibraryFolderPath, reading));
@@ -76,41 +71,11 @@ export async function listMp3LibraryFiles(
   };
 }
 
-/**
- * Finds the sound files in a folder and every folder below it, leaving out hidden ones. A folder that
- * can't be read shows no files, and the listing isn't whole then.
- */
-async function listSoundFileEntries(
-  folderPath: string,
-): Promise<{ fileEntries: Dirent[]; isWhole: boolean }> {
-  let entries: Dirent[];
-  try {
-    entries = await readdir(folderPath, { withFileTypes: true });
-  } catch (error) {
-    console.warn(`"${folderPath}" could not be read.`, error);
-    return { fileEntries: [], isWhole: false };
-  }
-  const folders = entries.filter(
-    (entry) => entry.isDirectory() && !SKIPPED_FOLDER_PATTERN.test(entry.name),
-  );
-  const listingsBelow = await Promise.all(
-    folders.map((folder) => listSoundFileEntries(join(folderPath, folder.name))),
-  );
-  return {
-    fileEntries: [
-      ...entries.filter(isListedSoundFile),
-      ...listingsBelow.flatMap((listing) => listing.fileEntries),
-    ],
-    isWhole: listingsBelow.every((listing) => listing.isWhole),
-  };
-}
-
-function isListedSoundFile(entry: Dirent): boolean {
+function isListedSoundFile({ name }: Dirent): boolean {
   return (
-    entry.isFile() &&
-    !entry.name.startsWith(".") &&
-    entry.name !== MP3_LIBRARY_MARKER_FILE_NAME &&
-    SOUND_FILE_EXTENSIONS.has(extname(entry.name).toLowerCase())
+    !name.startsWith(".") &&
+    name !== MP3_LIBRARY_MARKER_FILE_NAME &&
+    SOUND_FILE_EXTENSIONS.has(extname(name).toLowerCase())
   );
 }
 
