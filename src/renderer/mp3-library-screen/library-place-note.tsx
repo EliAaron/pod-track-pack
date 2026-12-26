@@ -1,6 +1,9 @@
 import { Headphones, Music, Unplug } from "lucide-react";
+import type { Mp3LibraryStatus } from "@shared/mp3-library/mp3-library";
+import { isolateDirection } from "@shared/text/text-direction";
 import { EmptyNote } from "@/components/empty-note";
 import { ChooseMp3LibraryFolderButton } from "@/mp3-library/choose-mp3-library-folder-button";
+import { findPresence } from "@/mp3-library/library-descriptions";
 import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
 import type { OptionIcon } from "@/settings/setting-options";
 
@@ -14,28 +17,35 @@ interface PlaceNoteText {
   offersFolderChoice: boolean;
 }
 
-const NO_FOLDER_TEXT: PlaceNoteText = {
-  icon: Headphones,
-  title: "No MP3 library selected",
-  explanation:
-    "Choose the folder to send MP3 files to: on an MP3 player, a memory card, or this PC.",
-  offersFolderChoice: true,
-};
-
-const NOT_CONNECTED_TEXT: PlaceNoteText = {
-  icon: Unplug,
-  title: "MP3 library not connected",
-  explanation:
-    "Its files appear here once it is connected. If it isn't found, choose its folder again.",
-  offersFolderChoice: true,
-};
-
-const EMPTY_TEXT: PlaceNoteText = {
-  icon: Music,
-  title: "MP3 library is empty",
-  explanation: "Files you send appear here, by album.",
-  offersFolderChoice: false,
-};
+/** Returns what is said for a library that has no files to show, by how it stands. */
+function writePlaceNote(status: Mp3LibraryStatus): PlaceNoteText {
+  const name = isolateDirection(status.name);
+  switch (findPresence(status)) {
+    case "notChosen":
+      return {
+        icon: Headphones,
+        title: "No MP3 library selected",
+        explanation:
+          "Choose the folder to send MP3 files to: on an MP3 player, a memory card, or this PC.",
+        offersFolderChoice: true,
+      };
+    case "disconnected":
+      return {
+        icon: Unplug,
+        title: `${name} not connected`,
+        explanation:
+          "Its files appear here once it is connected. If it isn't found, choose its folder again.",
+        offersFolderChoice: true,
+      };
+    case "connected":
+      return {
+        icon: Music,
+        title: `${name} is empty`,
+        explanation: "Files you send appear here, by album.",
+        offersFolderChoice: false,
+      };
+  }
+}
 
 /** Props of `LibraryPlaceNote`. */
 interface LibraryPlaceNoteProps {
@@ -50,12 +60,11 @@ interface LibraryPlaceNoteProps {
  * it isn't connected, it is being read, or it is empty.
  */
 export function LibraryPlaceNote({ isRead, isCompact }: LibraryPlaceNoteProps) {
-  const hasChosenFolder = useMp3LibraryStatus((status) => status.chosenPathBelowDrive !== null);
-  const isConnected = useMp3LibraryStatus((status) => status.folderPath !== null);
-  if (isConnected && !isRead) {
+  const status = useMp3LibraryStatus();
+  if (status.folderPath !== null && !isRead) {
     return <ReadingNote />;
   }
-  const text = isConnected ? EMPTY_TEXT : hasChosenFolder ? NOT_CONNECTED_TEXT : NO_FOLDER_TEXT;
+  const text = writePlaceNote(status);
   return isCompact ? <OneLineNote text={text} /> : <FullPageNote text={text} />;
 }
 

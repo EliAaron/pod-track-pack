@@ -1,9 +1,10 @@
 import { Headphones, Trash2 } from "lucide-react";
+import { toAlbumKey } from "@shared/mp3-library/album-key";
 import type { Mp3LibraryAlbum } from "@shared/mp3-library/mp3-library";
+import { isolateDirection } from "@shared/text/text-direction";
 import { DeleteFilesDialog } from "@/components/delete-files-dialog";
 import { SelectionBarButton } from "@/components/selection-bar";
 import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
-import { toAlbumKey } from "./album-key";
 import { FileListSection } from "./file-list-section";
 import { useHasRoomForButtonWords } from "./list-width";
 import { OrganizeFilesButton } from "./organize-files-button";
@@ -20,13 +21,14 @@ interface FilesInLibrarySectionProps {
  * every file on its row. Each album says how many of the waiting files will join it.
  */
 export function FilesInLibrarySection({ files }: FilesInLibrarySectionProps) {
+  const libraryName = useMp3LibraryStatus((status) => status.name);
   const waitingAlbums = useMp3LibraryStatus((status) => status.waitingFiles.albums);
   const showsLabels = useHasRoomForButtonWords();
   return (
     <>
       <FileListSection
         sectionId="inLibrary"
-        title="In MP3 library"
+        title={`In ${isolateDirection(libraryName)}`}
         icon={Headphones}
         files={files}
         height="rest"

@@ -1,6 +1,6 @@
 # PodTrackPack - Build Plan
 
-The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; steps 11, 12, and 13 are built and wait for the owner's try; steps 14, 15, and 16 are built and wait for the owner's try; steps 17 to 19 are built (17 but for the guides, which wait to be asked for). Step 20 is built and waits for the owner's try, but for measuring the speed, which waits for the owner's links. Steps 21 to 23 are planned (2026-12-25, `DECISIONS.md` 94 to 96).
+The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; steps 11, 12, and 13 are built and wait for the owner's try; steps 14, 15, and 16 are built and wait for the owner's try; steps 17 to 19 are built (17 but for the guides, which wait to be asked for). Step 20 is built and waits for the owner's try, but for measuring the speed, which waits for the owner's links. Step 21 is built and waits for the owner's try. Steps 22 and 23 are planned (2026-12-25, `DECISIONS.md` 95 and 96).
 
 Tick items as they are completed. Add, reorder, or split items freely; record significant changes in `DECISIONS.md`.
 
@@ -376,17 +376,25 @@ Not tried: large files (hundreds of MB), and files behind a sign-in, which the a
 
 **Depends on:** nothing new. Steps 22 and 23 build on it.
 
-- [ ] **A part per library in the main process:** what `Mp3Library` does today for the one library (finding its folder, its room, To send, sending, organizing) is done for each library of a list kept in the settings, each on its own. Requests from the pages name the library they are about.
-- [ ] **Nothing changes with one library:** today's MP3 library becomes the first of the list, with its marks, its sent files, and its last known room, and every channel goes to it.
-- [ ] **Which libraries a file goes to:** a channel holds its libraries. A waiting file goes to its channel's, one from Single link to those chosen there, and any other to the first library.
-- [ ] **Which libraries have it already** is kept for each waiting file. Once all have it, the file is done, also where the computer's copy stays: a library its channel gets later doesn't make it wait again.
-- [ ] **The computer's copy** stays while any library waits for it. When none does any more, it is removed (where that setting is on) after a sending or a change of the channel's libraries, and goes to the Recycle Bin after a Delete in To send.
-- [ ] **A marker file per library:** a folder that carries another library's marker (e.g. the player's folder copied to the computer) gets a new one when it becomes a library, so the two are told apart.
-- [ ] **Screens:** the libraries' tabs on the MP3 library screen, the Send to line in the channel editor and in Single link, the strip, and in Settings the list of libraries with Add library (folder, name, and which channels go to it) and Remove. With one library, Settings shows Add library and nothing else changes.
-- [ ] **The list of the files seen in each library,** kept from this step on, so that Sync (step 22) knows from its start what was deleted.
-- [ ] Unit tests for the pure logic: which libraries a waiting file still goes to, and when its copy on the computer may go.
+- [x] **A part per library in the main process:** what `Mp3Library` does today for the one library (finding its folder, its room, To send, sending, organizing) is done for each library of a list kept in the settings, each on its own. Requests from the pages name the library they are about.
+- [x] **Nothing changes with one library** (but for the Add library button in Settings): today's MP3 library becomes the first of the list, with its marks, its sent files, and its last known room, and every channel goes to it.
+- [x] **Which libraries a file goes to:** a channel holds its libraries. A waiting file goes to its channel's, one from Single link to those chosen there, and any other to the first library.
+- [x] **Which libraries have it already** is kept for each waiting file. Once all have it, the file is done, also where the computer's copy stays: a library its channel gets later doesn't make it wait again.
+- [x] **The computer's copy** stays while any library waits for it. When none does any more, it is removed (where that setting is on) after a sending or a change of the channel's libraries, and goes to the Recycle Bin after a Delete in To send.
+- [x] **A marker file per library:** a folder that carries another library's marker (e.g. the player's folder copied to the computer) gets a new one when it becomes a library, so the two are told apart.
+- [x] **Screens:** the libraries' tabs on the MP3 library screen, the Send to line in the channel editor and in Single link, the strip, and in Settings the list of libraries with Add library (folder, name, and which channels go to it) and Remove. With one library, Settings shows Add library and nothing else changes.
+- [x] **The list of the files seen in each library,** kept from this step on, so that Sync (step 22) knows from its start what was deleted.
+- [x] Unit tests for the pure logic: which libraries a waiting file still goes to, and when its copy on the computer may go.
 
 **Try it:** a folder on the computer as the second library: one channel goes to both, one to each alone; send to one and later to the other; change a channel's libraries while its files wait. Then the real player beside it.
+
+Tried in the test copy (2026-12-25; decision 98):
+- **With one library,** this build beside step 20's, both started with the same data: every screen the same in its texts, places, sizes, and colors, but for Add library in Settings.
+- **With two folders on the computer as libraries:** a channel that goes to both and one that goes to each alone; sending to one while the other was away, and to it later; sending to both at the same time; a file taken off one library's To send; a channel's libraries changed while its files waited; a library renamed, away, and removed; a copied folder with the other library's marker told apart; folders that are refused, each with its plain message.
+- The screens in a wide and in a narrow window.
+
+Not tried: two real players or cards at once, and the owner's own player beside a folder.
+
 
 ## Step 22 - Sync between two libraries
 **What it adds:** a Sync tab beside the libraries' tabs: files copied and moved between two libraries by hand, and the two brought in line at a press (`SPEC.md` 8, Sync).

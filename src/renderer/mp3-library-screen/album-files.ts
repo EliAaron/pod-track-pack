@@ -1,5 +1,5 @@
 import { compareAlbumNames, compareNames } from "@shared/mp3-library/name-order";
-import { toAlbumKey } from "./album-key";
+import { toAlbumKey } from "@shared/mp3-library/album-key";
 import type { ListedAlbum, ListedFile } from "./listed-file";
 
 /** A file to show in one of the MP3 library screen's lists, with the album it counts in. */

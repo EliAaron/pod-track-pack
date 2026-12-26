@@ -1,6 +1,6 @@
 # PodTrackPack - Specification
 
-Parts marked *(step 21)* to *(step 23)* are planned and not built yet: the number is the step of `PLAN.md` that builds them. The mark is removed once the step is done.
+Parts marked *(step 22)* or *(step 23)* are planned and not built yet: the number is the step of `PLAN.md` that builds them. The mark is removed once the step is done.
 
 ## 1. Purpose
 One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple Podcasts as tagged MP3 files for a simple MP3 player, replacing a mix of browser extensions and tagging by hand. One click on **What's new** shows what has come out on the user's channels; a second click downloads what was picked. For personal listening, on one Windows computer.
@@ -13,7 +13,7 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
   - a **length** filter: at least and at most a number of minutes, for episodes from any of its sources. An episode whose source states no length is not held back by it: it shows, marked "length unknown"
   - one or more **sources**, in an order the user sets
   - **automatic download** (off unless switched on): its new episodes are downloaded without being asked, e.g. for news
-  - the **MP3 libraries** its files go to, where there is more than one (8) *(step 21)*
+  - the **MP3 libraries** its files go to, where there is more than one (8)
 - A **source** is one place that episodes come from. It is added by pasting its link, and the app recognizes its kind:
   - a YouTube channel or playlist
   - a Podcast Addict show
@@ -44,7 +44,7 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - The Channels screen lists the channels, each with its picture and its number of new episodes. Choosing one shows its page, with the channels down its left side (their pictures, names, and numbers of new episodes) to go from one to another. The page shows everything on the channel that passes the filters, newest first, each marked new, downloaded, hidden, or older; earlier episodes load as the list is scrolled.
 - Any episode can be downloaded from here, whatever its mark.
 - The list can be narrowed to one mark, e.g. only what was downloaded.
-- The channel is edited here: name, tag name, relevance, length filter, automatic download, sources, their order, and their filters; with several MP3 libraries also which of them it goes to *(step 21)*. A channel or a source can be removed; what was downloaded from it stays remembered.
+- The channel is edited here: name, tag name, relevance, length filter, automatic download, sources, their order, and their filters; with several MP3 libraries also which of them it goes to. A channel or a source can be removed; what was downloaded from it stays remembered.
 
 ## 6. Downloading
 - Downloads run in the background, a few at a time, while the app stays usable. Each shows its progress as one bar that only grows, through fetching and converting alike (what has arrived of the sound shows lighter behind it), with its time so far and its estimated total, e.g. "Time: 0:12 / 0:20" ("…" while there is no estimate; the time left shows when the mouse is over it). Until its file begins to arrive it says "Starting" (YouTube takes several seconds to look a video up). A finished one shows how long it took ("Completed in 0:26"). The strip along the bottom shows the downloads asked for together the same way. A slow download goes on as long as its file keeps arriving. A failed one (e.g. its connection was cut off, or nothing arrived for a minute) shows a plain reason and a Retry button, and the others go on.
@@ -75,7 +75,7 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - For downloading one item without adding a source: the user pastes the link of one YouTube video, or of one episode on Apple Podcasts or Podcast Addict (either form of Podcast Addict's episode links: the one its site shows in the address bar, and the one copied from an episode's link).
 - The app shows its title, length, and estimated size. The user saves it as **Audio** or, for a YouTube video, as **Video**.
 - Audio is saved in one of three ways:
-  - **For MP3 library:** the user chooses the album it is tagged with: the show's name as found, one of the channels' tag names, or a name typed in. It is then downloaded, converted, tagged, and sent to the MP3 library as any other episode (6, 8), and remembered as downloaded. With several MP3 libraries, ticks choose which of them it goes to; they start as those of the channel whose album is chosen, otherwise with the first library alone *(step 21)*.
+  - **For MP3 library:** the user chooses the album it is tagged with: the show's name as found, one of the channels' tag names, or a name typed in. It is then downloaded, converted, tagged, and sent to the MP3 library as any other episode (6, 8), and remembered as downloaded. With several MP3 libraries, ticks choose which of them it goes to; they start as those of the channel whose album is chosen, otherwise with the first library alone. Ticks set by hand stay when another album is chosen.
   - **MP3 file:** an MP3 with the tags the user fills in: title (which also names the file), artist, album, date, and whether the item's picture is stored as its cover.
   - **Original audio:** the source's own sound as it comes, without converting or new tags. For YouTube the user picks one of the forms it offers (e.g. Opus or M4A, at their qualities), each with its estimated size; for a podcast it is the show's own file.
 - **Video** is saved as an MP4 file in the quality chosen from the ones YouTube offers for it (e.g. 360p, 720p, 1080p), each with its estimated size.
@@ -137,9 +137,9 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - Only MP3 files' tags are changed. The app's MP3 files have room in their tags, so a title or an album is changed in place, in a moment. A file without that room is written again, with room, which takes about as long as sending it. Organize and sending wait for each other.
 - The app doesn't track what was heard on the player.
 
-### Several MP3 libraries *(step 21)*
-- There can be any number of MP3 libraries, e.g. an MP3 player and a memory card. Each has a name, a folder, and its own Send automatically, set in Settings. With one library, the screens stay as described above.
-- **A channel says which libraries its files go to:** a **Send to** line in its editor has a tick for each library; at least one is ticked. A new channel starts with the first library ticked. When a library is added, the app asks once which channels go to it, in one list.
+### Several MP3 libraries
+- There can be any number of MP3 libraries, e.g. an MP3 player and a memory card. Each has a name, a folder, and its own Send automatically, set in Settings. With one library, the screens stay as described above. More are added in Settings (**Add library**), once the first has its folder. The first is called "MP3 library" until it is given another name, and the screens call each library by its name.
+- **A channel says which libraries its files go to:** a **Send to** line in its editor has a tick for each library; at least one is ticked. A new channel starts with the first library ticked. When a library is added, the app asks once which channels go to it, in one list. In Settings each library's channels can be changed in such a list too; a channel that goes to no other library stays ticked there.
 - **Each library has its own page** on the MP3 library screen, which works as described above: its room, its To send, what is in it, Send, and Organize. Tabs at the screen's top choose the library. A tab shows the library's name, a light that is lit while it is connected, how many files wait for it, and a warning sign when they don't all fit.
 - **An episode is downloaded once,** however many libraries it goes to. It shows in the To send of each of them until that library has it.
 - **The computer's copy** is removed (where that setting is on) only once every library it goes to has it. So the files of a library that is seldom connected wait on the computer.
@@ -147,7 +147,7 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - **Deleting a file from a library's To send** takes it off that list only, and the confirmation names the libraries that still get it. The file goes to the Recycle Bin once no library waits for it.
 - **Changing a channel's libraries** applies to its new downloads and to its files that still wait. What was sent already is neither copied nor removed.
 - **Removing a library** makes the app forget it; its files stay where they are. A channel that went to it alone goes to the first library from then on. The last library can't be removed.
-- The strip along the window's bottom shows each library's light, name, and number of files waiting, and how far a sending to it is. Its button sends the waiting files to every connected library.
+- The strip along the window's bottom shows each library's light, name, and number of files waiting, and how far a sending to it is. Its button, **Send to all**, sends the waiting files to every connected library.
 - Organize's rules and the removing of the computer's copies are set once for all libraries.
 - The folders of two libraries can't be the same or inside each other.
 
@@ -209,8 +209,8 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - The text on the screens is compact and professional: short labels and the usual terms.
 - Sizes are written as Windows writes them, so the two can be compared: three digits, cut off rather than rounded, e.g. `72.4 MB`, `131 MB`, `3.28 GB`.
 - Screens, as tabs in one window: What's new, Channels, Single link, Downloads, MP3 library, Saved files, Settings.
-- Settings, in categories down the screen's left side as in Breather (Downloads, MP3 library, Checking, Helper programs, Backup, About): the folder downloads wait in, the folders for audio, videos, and other files, the MP3 library's folder, the max bitrate, the bitrate of converted sound, loudness, the date's form in names, how many downloads run at a time, keeping the computer awake, the YouTube sign-in through Firefox, checking at start, the two sending choices, Organize's rules (8), and installing updates automatically. Planned: in place of the MP3 library's one folder, a list of the MP3 libraries, each with its name, its folder or Google Drive, its Send automatically, and the channels that go to it *(steps 21 and 23)*.
-- **Backup** (in Settings): the channels and the list of what was downloaded or hidden can be saved to a file and brought back. Bringing it back replaces the channels and adds to what is remembered. The settings are not part of it, and neither are the MP3 libraries: a channel brought back whose libraries aren't there goes to the first one *(step 21)*.
+- Settings, in categories down the screen's left side as in Breather (Downloads, MP3 library, Checking, Helper programs, Backup, About): the folder downloads wait in, the folders for audio, videos, and other files, the MP3 library's folder, the max bitrate, the bitrate of converted sound, loudness, the date's form in names, how many downloads run at a time, keeping the computer awake, the YouTube sign-in through Firefox, checking at start, the two sending choices, Organize's rules (8), and installing updates automatically. With several MP3 libraries, each has its own name, folder, channels, and Send automatically there. Planned: Google Drive in place of a library's folder *(step 23)*.
+- **Backup** (in Settings): the channels and the list of what was downloaded or hidden can be saved to a file and brought back. Bringing it back replaces the channels and adds to what is remembered. The settings are not part of it, and neither are the MP3 libraries: a channel brought back whose libraries aren't there goes to the first one.
 - Nothing else has to be installed: the app fetches the two helper programs it works with (yt-dlp and ffmpeg) by itself the first time they are needed, and keeps yt-dlp up to date.
 - **The installed app updates itself,** as Breather does: it looks for a newer version a minute after it starts and every 4 hours, downloads it in the background, and installs it when the app is closed, or at once on "Restart now" (the app then starts again).
   - Settings, About shows the version in use and where the updates are at (e.g. "Up to date. Checked at 14:05.", "Version 0.1.1 ready. Installs on quit."), with the button that fits: **Check for updates**, **Download and install**, or **Restart now**, and **What's new** for a newer version (its release's notes).

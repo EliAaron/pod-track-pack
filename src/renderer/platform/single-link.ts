@@ -11,9 +11,17 @@ export function describeLink(link: string): Promise<Outcome<LinkTarget>> {
   return getPreloadApi().singleLink.describeLink(link);
 }
 
-/** Queues a described item for downloading as an MP3 file for the MP3 library, tagged with the album. */
-export function downloadLinkedSound(link: string, albumName: string): Promise<Outcome<void>> {
-  return getPreloadApi().singleLink.downloadSound(link, albumName);
+/**
+ * Queues a described item for downloading as an MP3 file for the MP3 libraries, tagged with the album.
+ *
+ * @param chosenLibraryIds The libraries it goes to, by their ids; null where the album's channel decides.
+ */
+export function downloadLinkedSound(
+  link: string,
+  albumName: string,
+  chosenLibraryIds: string[] | null,
+): Promise<Outcome<void>> {
+  return getPreloadApi().singleLink.downloadSound(link, albumName, chosenLibraryIds);
 }
 
 /** Queues a described item for saving as an MP3 file of its own, with the given tags. */

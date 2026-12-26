@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { usePlainRequest } from "@/hooks/use-plain-request";
 import { chooseMp3LibraryFolder } from "@/platform/mp3-library";
+import { useMp3LibraryId } from "./mp3-library-id";
 
 /** Choosing the MP3 library's folder: the way to start it, and how it stands. */
 interface Mp3LibraryFolderChoice {
@@ -13,19 +14,11 @@ interface Mp3LibraryFolderChoice {
 
 /** Returns a way to let the user choose the MP3 library's folder, and why the last choice was refused. */
 export function useChooseMp3LibraryFolder(): Mp3LibraryFolderChoice {
-  const [isChoosing, setIsChoosing] = useState(false);
-  const [failureReason, setFailureReason] = useState<string | null>(null);
-
-  const chooseFolder = () => {
-    setIsChoosing(true);
-    chooseMp3LibraryFolder()
-      .then((outcome) => setFailureReason(outcome.isSuccess ? null : outcome.failureReason))
-      .catch((error: unknown) => {
-        console.error("Could not choose the MP3 library's folder.", error);
-        setFailureReason("The folder couldn't be chosen.");
-      })
-      .finally(() => setIsChoosing(false));
+  const libraryId = useMp3LibraryId();
+  const { follow, isRunning, failureReason } = usePlainRequest("The folder couldn't be chosen.");
+  return {
+    chooseFolder: () => follow(chooseMp3LibraryFolder(libraryId)),
+    isChoosing: isRunning,
+    failureReason,
   };
-
-  return { chooseFolder, isChoosing, failureReason };
 }

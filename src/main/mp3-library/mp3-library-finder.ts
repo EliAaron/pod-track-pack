@@ -1,8 +1,8 @@
-import type { ChosenMp3LibraryFolder } from "./chosen-mp3-library-folder";
+import type { ChosenMp3LibraryFolder } from "./kept-mp3-libraries";
 import { readMp3LibraryMarkerId } from "./mp3-library-marker";
 import { joinDrivePath, splitDrivePath } from "./mp3-library-paths";
 
-/** The drive letters the MP3 library's drive can have (A and B are left to floppy drives). */
+/** The drive letters an MP3 library's drive can have (A and B are left to floppy drives). */
 const DRIVE_LETTERS = [..."CDEFGHIJKLMNOPQRSTUVWXYZ"];
 
 /**
@@ -12,7 +12,7 @@ const DRIVE_LETTERS = [..."CDEFGHIJKLMNOPQRSTUVWXYZ"];
 const DRIVE_ANSWER_TIMEOUT_MILLISECONDS = 1500;
 
 /**
- * Finds the chosen MP3 library's folder at whatever drive letter Windows gave its drive: a drive has it
+ * Finds an MP3 library's chosen folder at whatever drive letter Windows gave its drive: a drive has it
  * when the folder's path below the drive holds the marker file with the chosen id. Asking a drive costs one
  * small read, which fails at once for a letter without a drive or a reader without a card.
  */

@@ -26,6 +26,7 @@ function download(id: string, albumName: string, title: string): Download {
     form: "sound",
     episodeKey: id,
     channelId: null,
+    chosenLibraryIds: null,
     title,
     pageUrl: null,
     albumName,

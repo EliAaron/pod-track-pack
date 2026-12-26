@@ -22,9 +22,15 @@ export interface SingleLinkApi {
 
   /**
    * Queues a described item (named by `LinkedItem.link`) for downloading as an MP3 file for the MP3
-   * library, tagged with the given album.
+   * libraries, tagged with the given album.
+   *
+   * @param chosenLibraryIds The libraries it goes to, by their ids; null where the album's channel decides.
    */
-  downloadSound(link: string, albumName: string): Promise<Outcome<void>>;
+  downloadSound(
+    link: string,
+    albumName: string,
+    chosenLibraryIds: string[] | null,
+  ): Promise<Outcome<void>>;
 
   /**
    * Queues a described item for saving as an MP3 file of its own with the given tags, in the audio

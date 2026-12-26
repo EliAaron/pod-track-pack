@@ -33,7 +33,7 @@ export function registerIpcHandlers(services: AppServices): void {
   registerDownloadsIpcHandlers(services.downloadQueue);
   registerNetworkTrafficIpcHandlers(services.networkTraffic);
   registerSavedFilesIpcHandlers(services.savedFiles);
-  registerMp3LibraryIpcHandlers(services.mp3Library);
+  registerMp3LibraryIpcHandlers(services.mp3Libraries);
   registerSingleLinkIpcHandlers(services.singleLink);
   registerBackupIpcHandlers(services.backup);
   handlePictureRequests(services.pictureCache);

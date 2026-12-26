@@ -17,8 +17,8 @@ export interface FilesToSendSelection {
  */
 export interface SendWhenReadyMarks {
   /**
-   * True while every file is marked but the excepted ones (the `Send automatically` setting); false while
-   * only the excepted ones are.
+   * True while every file is marked but the excepted ones (the MP3 library's `Send automatically`); false
+   * while only the excepted ones are.
    */
   isMarkedByDefault: boolean;
   /** The files whose mark differs from the default. */

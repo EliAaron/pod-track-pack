@@ -1,7 +1,7 @@
 import { useRef, type RefObject } from "react";
 import { useFollowRow } from "@/components/follow-row";
 import { useGlideIntoPlace } from "@/components/glide-into-place";
-import { toAlbumKey } from "./album-key";
+import { toAlbumKey } from "@shared/mp3-library/album-key";
 import type { ListedFiles } from "./listed-files";
 import { Mp3LibraryAlbumRows } from "./mp3-library-album-rows";
 import {

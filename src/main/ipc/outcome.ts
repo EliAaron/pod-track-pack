@@ -5,7 +5,9 @@ import { describeFailure, isStoppedOnRequest, PlainFailure } from "../failures/p
  * Does a page's request and returns its outcome: the value, or the reason it failed in plain words (an
  * unexpected failure is also logged). So the reason reaches the page as it is, not wrapped in an error.
  */
-export async function toOutcome<TValue>(work: () => Promise<TValue>): Promise<Outcome<TValue>> {
+export async function toOutcome<TValue>(
+  work: () => TValue | Promise<TValue>,
+): Promise<Outcome<TValue>> {
   try {
     return { isSuccess: true, value: await work() };
   } catch (error) {

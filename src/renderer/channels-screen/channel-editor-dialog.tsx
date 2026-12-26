@@ -1,6 +1,7 @@
 import type { Channel } from "@shared/channels/channel";
 import { closeChannelPage, openChannelPage } from "@/channels/open-channel";
 import { ConfirmButton } from "@/components/confirm-button";
+import { GuardedButton } from "@/components/guarded-button";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,7 +11,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { WithTooltip } from "@/components/with-tooltip";
 import { removeChannel, saveChannel } from "@/platform/channels";
 import { findChannelDraftProblem } from "./channel-drafts";
 import { ChannelSettingsFields } from "./channel-settings-fields";
@@ -73,7 +73,9 @@ export function ChannelEditorDialog({ channel, isNew, isOpen, onClose }: Channel
             <Button variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <SaveButton problem={problem} onSave={save} />
+            <GuardedButton problem={problem} onClick={save}>
+              Save
+            </GuardedButton>
           </div>
         </DialogFooter>
       </DialogContent>
@@ -92,26 +94,5 @@ function RemoveChannelButton({ onRemove }: { onRemove: () => void }) {
     >
       Remove channel
     </ConfirmButton>
-  );
-}
-
-/** Props of `SaveButton`. */
-interface SaveButtonProps {
-  /** What keeps the channel from being saved, in plain words; null when nothing does. */
-  problem: string | null;
-  onSave: () => void;
-}
-
-/** The Save button; while something keeps the channel from being saved, it says what on hover. */
-function SaveButton({ problem, onSave }: SaveButtonProps) {
-  return (
-    <WithTooltip text={problem ?? undefined} side="top">
-      {/* The wrapper takes the mouse while the button itself is disabled */}
-      <span>
-        <Button disabled={problem !== null} onClick={onSave}>
-          Save
-        </Button>
-      </span>
-    </WithTooltip>
   );
 }

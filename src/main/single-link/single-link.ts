@@ -63,8 +63,16 @@ export class SingleLink {
     return { kind: "item", item: this.createLinkedItem(recognizedLink.link, description) };
   }
 
-  /** Queues a link's item for downloading as an MP3 file for the MP3 library, tagged with the album. */
-  async downloadSound(link: string, albumName: string): Promise<void> {
+  /**
+   * Queues a link's item for downloading as an MP3 file for the MP3 libraries, tagged with the album.
+   *
+   * @param chosenLibraryIds The libraries it goes to, by their ids; null where the album's channel decides.
+   */
+  async downloadSound(
+    link: string,
+    albumName: string,
+    chosenLibraryIds: string[] | null,
+  ): Promise<void> {
     const tidyAlbumName = albumName.trim();
     if (tidyAlbumName === "") {
       throw new PlainFailure("Enter an album name.");
@@ -72,7 +80,11 @@ export class SingleLink {
     const description = await this.getItemDescription(link);
     this.queue({
       kind: "sound",
-      sound: createSoundRequest(description, { albumName: tidyAlbumName, ownFileTags: null }),
+      sound: createSoundRequest(description, {
+        albumName: tidyAlbumName,
+        chosenLibraryIds,
+        ownFileTags: null,
+      }),
     });
   }
 
@@ -85,7 +97,11 @@ export class SingleLink {
     const description = await this.getItemDescription(link);
     this.queue({
       kind: "sound",
-      sound: createSoundRequest(description, { albumName: tidyTags.album, ownFileTags: tidyTags }),
+      sound: createSoundRequest(description, {
+        albumName: tidyTags.album,
+        chosenLibraryIds: null,
+        ownFileTags: tidyTags,
+      }),
     });
   }
 
@@ -189,7 +205,7 @@ function createItemKey(description: LinkedItemDescription): string {
 /** Returns the request of an item's download as an MP3 file, for the MP3 library or of its own. */
 function createSoundRequest(
   description: LinkedItemDescription,
-  file: Pick<SoundDownloadRequest, "albumName" | "ownFileTags">,
+  file: Pick<SoundDownloadRequest, "albumName" | "chosenLibraryIds" | "ownFileTags">,
 ): SoundDownloadRequest {
   return {
     episodeKey: createItemKey(description),

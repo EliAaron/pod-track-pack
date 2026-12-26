@@ -1,62 +1,65 @@
-import { FailureNote } from "@/components/failure-note";
+import { UNKNOWN_MP3_LIBRARY_STATUS } from "@shared/mp3-library/mp3-library";
+import { KeptPanel } from "@/components/kept-panel";
 import { ScreenPage } from "@/components/screen-page";
-import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
-import { LibraryRoomBar } from "./library-room-bar";
+import { Mp3LibraryIdContext } from "@/mp3-library/mp3-library-id";
+import { useMp3LibraryIds } from "@/mp3-library/mp3-library-status";
+import { useShownMp3LibraryId } from "@/mp3-library/shown-mp3-library";
 import { ListArrangementChoice } from "./list-arrangement-choice";
-import { Mp3LibraryActionPanel } from "./mp3-library-action-panel";
-import { Mp3LibraryFileList } from "./mp3-library-file-list";
-import { useFilesInLibrary } from "./use-files-in-library";
-import { useFilesToSend } from "./use-files-to-send";
+import { Mp3LibraryPage, Mp3LibraryPageContent, Mp3LibraryPlaceNotes } from "./mp3-library-page";
+import { Mp3LibraryTabs } from "./mp3-library-tabs";
+import { useMp3LibraryPageFiles } from "./use-mp3-library-page-files";
 
 /**
  * The MP3 library screen: where the MP3 library is and its room, how far a sending to it or an organizing
  * of its files is, the files to send (also while it isn't connected), the downloads still coming among
- * them, and what is in it, by album. A sending shows on the files' own rows in both lists.
+ * them, and what is in it, by album. A sending shows on the files' own rows in both lists. Several MP3
+ * libraries have a page each, and a tab beside the screen's name.
  */
 export function Mp3LibraryScreen() {
-  const isKnown = useMp3LibraryStatus((status) => status.isKnown);
-  const sendingFailureReason = useMp3LibraryStatus((status) => status.sendingFailureReason);
-  const filesToSend = useFilesToSend();
-  const filesInLibrary = useFilesInLibrary();
+  const libraryIds = useMp3LibraryIds();
+  if (libraryIds.length > 1) {
+    return <SeveralLibrariesScreen libraryIds={libraryIds} />;
+  }
+  // Until the libraries have arrived, the screen is that of a library nothing is known of
+  const libraryId = libraryIds[0] ?? UNKNOWN_MP3_LIBRARY_STATUS.id;
+  return (
+    <Mp3LibraryIdContext key={libraryId} value={libraryId}>
+      <OnlyLibraryScreen />
+    </Mp3LibraryIdContext>
+  );
+}
+
+/** The screen of the only MP3 library: where it is stands beside the screen's name. */
+function OnlyLibraryScreen() {
+  const files = useMp3LibraryPageFiles();
   return (
     <ScreenPage
       title="MP3 library"
-      subtitle={
-        <Mp3LibraryHeaderNotes
-          failureReason={
-            sendingFailureReason ?? filesToSend.failureReason ?? filesInLibrary.failureReason
-          }
-        />
-      }
+      subtitle={<Mp3LibraryPlaceNotes failureReason={files.failureReason} />}
       actions={<ListArrangementChoice />}
     >
-      <LibraryRoomBar filesToSend={filesToSend} />
-      <Mp3LibraryActionPanel />
-      {isKnown && <Mp3LibraryFileList filesToSend={filesToSend} filesInLibrary={filesInLibrary} />}
+      <Mp3LibraryPageContent files={files} />
     </ScreenPage>
   );
 }
 
-/** Props of `Mp3LibraryHeaderNotes`. */
-interface Mp3LibraryHeaderNotesProps {
-  /** Why the last sending, deletion, or organizing left files as they were; null when it didn't. */
-  failureReason: string | null;
-}
-
-/**
- * The line after the page's name: while the MP3 library is connected its folder, e.g. "F:\Podcasts"; and
- * why the last sending, deletion, or organizing left files as they were, when it did.
- */
-function Mp3LibraryHeaderNotes({ failureReason }: Mp3LibraryHeaderNotesProps) {
-  const folderPath = useMp3LibraryStatus((status) => status.folderPath);
+/** The screen of several MP3 libraries: a tab for each, and the chosen one's page, which fades in. */
+function SeveralLibrariesScreen({ libraryIds }: { libraryIds: readonly string[] }) {
+  const shownLibraryId = useShownMp3LibraryId();
   return (
-    <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-      {folderPath !== null && (
-        <span className="animate-in duration-standard fade-in">
-          <bdi>{folderPath}</bdi>
-        </span>
-      )}
-      {failureReason && <FailureNote reason={failureReason} />}
-    </span>
+    <ScreenPage
+      title="MP3 library"
+      tabs={<Mp3LibraryTabs libraryIds={libraryIds} shownLibraryId={shownLibraryId} />}
+      actions={<ListArrangementChoice />}
+      contentClassName="relative"
+    >
+      {libraryIds.map((libraryId) => (
+        <KeptPanel key={libraryId} isShown={libraryId === shownLibraryId} className="flex flex-col">
+          <Mp3LibraryIdContext value={libraryId}>
+            <Mp3LibraryPage />
+          </Mp3LibraryIdContext>
+        </KeptPanel>
+      ))}
+    </ScreenPage>
   );
 }

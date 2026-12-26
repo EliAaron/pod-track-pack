@@ -32,6 +32,11 @@ export interface Download {
   /** The album its file is tagged with; empty for a file without tags of the app's. */
   albumName: string;
   /**
+   * The MP3 libraries the user chose for its file, by their ids; null where its channel decides (see
+   * `findDestinationLibraryIds`), and for a file of its own.
+   */
+  chosenLibraryIds: string[] | null;
+  /**
    * The quality or format a video file or the source's own sound stream is saved in, or a linked file's
    * type, e.g. "720p", "Opus, 135 kbps (WEBM)", "ZIP"; null for an MP3 file, and where the type isn't known.
    */

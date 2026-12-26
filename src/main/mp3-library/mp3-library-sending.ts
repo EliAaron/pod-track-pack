@@ -1,5 +1,5 @@
 import { createReadStream, createWriteStream } from "node:fs";
-import { mkdir, open, rename, rm, rmdir, stat, utimes } from "node:fs/promises";
+import { mkdir, open, rename, rm, stat, utimes } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -9,7 +9,6 @@ import { throttle } from "@shared/timing/throttle";
 import { PlainFailure } from "../failures/plain-failure";
 import { readDriveSpace } from "./drive-space";
 import { readMp3LibraryMarkerId } from "./mp3-library-marker";
-import { getWaitingFileRelativePath, type WaitingFile } from "./waiting-files";
 
 /** The ending of a copy's name while it is being written, so a broken copy never looks complete. */
 const UNFINISHED_COPY_SUFFIX = ".part";
@@ -29,19 +28,26 @@ export interface SendingReport extends Omit<SendingProgress, "times"> {
   freeBytes: number | null;
 }
 
+/** A file to send, as far as copying it goes. */
+interface SentFile {
+  /** Its full path. */
+  path: string;
+  name: string;
+  /** The path it gets below the MP3 library's folder. */
+  relativePath: string;
+  sizeBytes: number;
+}
+
 /** How a sending is done, and who hears of it. */
-interface SendingOptions {
-  /** True removes a file's copy on the computer once its copy in the MP3 library was checked. */
-  isComputerCopyRemoved: boolean;
+interface SendingOptions<TFile extends SentFile> {
   /** Asked before each file is copied: false leaves the file out (it isn't to be sent any more). */
-  isStillWanted: (file: WaitingFile) => boolean;
+  isStillWanted: (file: TFile) => boolean;
+  /** Called with each file just before it is copied. */
+  onFileStarted: (file: TFile) => void;
   /** Called before each file is copied, and a few times a second while it is. */
   onProgress: (progress: SendingReport) => void;
-  /**
-   * Called after each file was copied and checked. `isComputerCopyLeft` is true when its copy on the
-   * computer stays (as asked, or because it couldn't be removed).
-   */
-  onFileSent: (file: WaitingFile, isComputerCopyLeft: boolean) => void;
+  /** Called after each file was copied and checked; the next file waits until it settles. */
+  onFileSent: (file: TFile) => Promise<void>;
 }
 
 /** Thrown when a file is larger than the MP3 library's free space. */
@@ -53,10 +59,10 @@ class NoRoomOnMp3Library extends Error {}
  * were not sent; the files before it stay sent. A file that isn't wanted any more when its turn comes is
  * left out.
  */
-export async function sendFilesToMp3Library(
-  files: readonly WaitingFile[],
+export async function sendFilesToMp3Library<TFile extends SentFile>(
+  files: readonly TFile[],
   mp3LibraryFolderPath: string,
-  options: SendingOptions,
+  options: SendingOptions<TFile>,
 ): Promise<void> {
   const totalBytes = files.reduce((sum, file) => sum + file.sizeBytes, 0);
   const tellProgress = (progress: Omit<SendingReport, "totalCount" | "totalBytes">) =>
@@ -77,17 +83,16 @@ export async function sendFilesToMp3Library(
         sentBytes: sentFilesBytes + copiedBytes,
         freeBytes: freeBytes === null ? null : Math.max(0, freeBytes - copiedBytes),
       });
+    options.onFileStarted(file);
     tellFileProgress(0);
     try {
       // A file removed from the waiting folder meanwhile (e.g. by hand) doesn't wait any more
       if (await isFileThere(file.path)) {
         requireRoomFor(file, freeBytes);
-        const isComputerCopyLeft = await sendFile(file, mp3LibraryFolderPath, {
-          ...options,
-          onCopiedBytes: throttle(tellFileProgress, PROGRESS_REPORT_INTERVAL_MILLISECONDS),
-        });
+        const onCopiedBytes = throttle(tellFileProgress, PROGRESS_REPORT_INTERVAL_MILLISECONDS);
+        await copyChecked(file.path, join(mp3LibraryFolderPath, file.relativePath), onCopiedBytes);
         freeBytes = await readFreeBytes(mp3LibraryFolderPath);
-        options.onFileSent(file, isComputerCopyLeft);
+        await options.onFileSent(file);
       }
     } catch (error) {
       throw await describeStoppedSending(error, file, mp3LibraryFolderPath, files.length - index);
@@ -104,33 +109,11 @@ export async function sendFilesToMp3Library(
   });
 }
 
-function describeCopyingFile(file: WaitingFile, copiedBytes: number): CopyingFile {
-  return {
-    relativePath: getWaitingFileRelativePath(file),
-    sizeBytes: file.sizeBytes,
-    copiedBytes,
-  };
-}
-
-/** How one file is sent. */
-interface FileSending extends Pick<SendingOptions, "isComputerCopyRemoved"> {
-  /** Called as the file is copied, with how much of it is copied so far. */
-  onCopiedBytes: (copiedBytes: number) => void;
-}
-
-/**
- * Sends one file: copies and checks it, and only then removes the computer's copy, where asked. Returns
- * true when the computer's copy is left.
- */
-async function sendFile(
-  file: WaitingFile,
-  mp3LibraryFolderPath: string,
-  { isComputerCopyRemoved, onCopiedBytes }: FileSending,
-): Promise<boolean> {
-  const albumFolderPath = join(mp3LibraryFolderPath, file.albumFolderName);
-  await mkdir(albumFolderPath, { recursive: true });
-  await copyChecked(file.path, join(albumFolderPath, file.name), onCopiedBytes);
-  return !(isComputerCopyRemoved && (await removeComputerCopy(file.path)));
+function describeCopyingFile(
+  { relativePath, sizeBytes }: SentFile,
+  copiedBytes: number,
+): CopyingFile {
+  return { relativePath, sizeBytes, copiedBytes };
 }
 
 async function isFileThere(filePath: string): Promise<boolean> {
@@ -145,16 +128,16 @@ async function readFreeBytes(folderPath: string): Promise<number | null> {
   return space?.freeBytes ?? null;
 }
 
-function requireRoomFor(file: WaitingFile, freeBytes: number | null): void {
+function requireRoomFor(file: SentFile, freeBytes: number | null): void {
   if (freeBytes !== null && freeBytes < file.sizeBytes) {
     throw new NoRoomOnMp3Library();
   }
 }
 
 /**
- * Copies a file under a temporary name, makes sure the copy has reached the drive and is as large as the
- * file, and only then gives it its name (replacing a file of that name). A copy that fails leaves nothing
- * behind.
+ * Copies a file under a temporary name (into a folder that is made where it isn't there), makes sure the
+ * copy has reached the drive and is as large as the file, and only then gives it its name (replacing a file
+ * of that name). A copy that fails leaves no file behind.
  */
 async function copyChecked(
   sourcePath: string,
@@ -162,6 +145,7 @@ async function copyChecked(
   onCopiedBytes: (copiedBytes: number) => void,
 ): Promise<void> {
   const unfinishedCopyPath = `${targetPath}${UNFINISHED_COPY_SUFFIX}`;
+  await mkdir(dirname(targetPath), { recursive: true });
   try {
     await copyTellingProgress(sourcePath, unfinishedCopyPath, onCopiedBytes);
     await writeThroughToDrive(unfinishedCopyPath);
@@ -212,42 +196,24 @@ async function writeThroughToDrive(filePath: string): Promise<void> {
   }
 }
 
-/**
- * Removes a sent file's copy on the computer, and its album's folder when that leaves it empty. Returns
- * false when the copy couldn't be removed (e.g. another program holds it open): it then stays.
- */
-async function removeComputerCopy(filePath: string): Promise<boolean> {
-  try {
-    await rm(filePath);
-  } catch (error) {
-    console.warn(`The sent file "${filePath}" could not be removed from the computer.`, error);
-    return false;
-  }
-  // Fails while the folder still holds files, which then simply stays
-  await rmdir(dirname(filePath)).catch(() => undefined);
-  return true;
-}
-
 /** Says in plain words why the sending stopped at a file, and how many files were not sent. */
 async function describeStoppedSending(
   error: unknown,
-  file: WaitingFile,
+  file: SentFile,
   mp3LibraryFolderPath: string,
   notSentCount: number,
 ): Promise<PlainFailure> {
   const notSent = notSentCount === 1 ? "1 file not sent" : `${notSentCount} files not sent`;
   const errorCode = (error as NodeJS.ErrnoException | undefined)?.code;
   if (error instanceof NoRoomOnMp3Library || errorCode === "ENOSPC") {
-    return new PlainFailure(`MP3 library is full: ${notSent}.`, { cause: error });
+    return new PlainFailure(`Not enough free space: ${notSent}.`, { cause: error });
   }
   if ((await readMp3LibraryMarkerId(mp3LibraryFolderPath)) === null) {
-    return new PlainFailure(`MP3 library disconnected: ${notSent}.`, { cause: error });
+    return new PlainFailure(`Disconnected: ${notSent}.`, { cause: error });
   }
   const detail = errorCode ?? (error instanceof Error ? error.message : String(error));
   return new PlainFailure(
-    `"${isolateLeftToRight(file.name)}" couldn't be copied to the MP3 library (${detail}): ${notSent}.`,
-    {
-      cause: error,
-    },
+    `"${isolateLeftToRight(file.name)}" couldn't be copied (${detail}): ${notSent}.`,
+    { cause: error },
   );
 }

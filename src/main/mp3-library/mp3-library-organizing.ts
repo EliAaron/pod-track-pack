@@ -6,8 +6,8 @@ import type {
   Mp3LibraryFile,
 } from "@shared/mp3-library/mp3-library";
 import type { SoundTagChanges } from "../downloads/sound-tags";
+import { isSameName } from "../files/windows-names";
 import { removeEmptyFoldersAbove } from "./mp3-library-files";
-import { isSameName } from "./mp3-library-paths";
 
 /** How many numbered names ("name (2).mp3" and on) are tried for a moved file before giving up. */
 const MOST_NUMBERED_NAMES = 99;

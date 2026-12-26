@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { getChannelTagName, type Channel } from "@shared/channels/channel";
 import { useChannelOverviews } from "@/channels/channels-status";
-import { toAlbumKey } from "./album-key";
+import { toAlbumKey } from "@shared/mp3-library/album-key";
 
 /**
  * Returns a way to find the channel an album in the MP3 library belongs to: the one whose album name (the tag

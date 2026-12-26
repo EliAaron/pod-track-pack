@@ -1,9 +1,10 @@
 import { ClockArrowUp, Send, Trash2 } from "lucide-react";
-import { DeleteFilesDialog } from "@/components/delete-files-dialog";
 import { SelectionBarButton } from "@/components/selection-bar";
+import { useMp3LibraryId } from "@/mp3-library/mp3-library-id";
 import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
 import { SendToMp3LibraryButton } from "@/mp3-library/send-to-mp3-library-button";
 import { setFilesSentAutomatically } from "@/platform/mp3-library";
+import { DeleteWaitingFilesDialog } from "./delete-waiting-files-dialog";
 import { FileListSection, type SectionHeight } from "./file-list-section";
 import { useHasRoomForButtonWords } from "./list-width";
 import type { ListedFile } from "./listed-file";
@@ -41,12 +42,7 @@ export function FilesToSendSection({ files, height }: FilesToSendSectionProps) {
         }
         selectionActions={<TickedFilesActions files={files} />}
       />
-      <DeleteFilesDialog
-        files={files.deletion.askedEntries}
-        consequence="Moved to the Recycle Bin without being sent."
-        onClose={files.deletion.close}
-        onConfirm={files.deletion.confirm}
-      />
+      <DeleteWaitingFilesDialog deletion={files.deletion} />
     </>
   );
 }
@@ -57,14 +53,17 @@ export function FilesToSendSection({ files, height }: FilesToSendSectionProps) {
  * Delete (the downloaded ones). Without room for their words they are icons alone.
  */
 function TickedFilesActions({ files }: Pick<FilesToSendSectionProps, "files">) {
+  const libraryId = useMp3LibraryId();
   const { tickedFiles } = files.ticks;
   const downloadedFiles = leaveOutDownloads(tickedFiles);
   const areAllSentAutomatically = useAreAllSentAutomatically(tickedFiles);
   const showsLabels = useHasRoomForButtonWords();
   const toggleSentAutomatically = () => {
-    setFilesSentAutomatically(nameFilesToSend(tickedFiles), !areAllSentAutomatically).catch(
-      (error: unknown) => console.error("Could not change Send automatically.", error),
-    );
+    setFilesSentAutomatically(
+      libraryId,
+      nameFilesToSend(tickedFiles),
+      !areAllSentAutomatically,
+    ).catch((error: unknown) => console.error("Could not change Send automatically.", error));
   };
   return (
     <>

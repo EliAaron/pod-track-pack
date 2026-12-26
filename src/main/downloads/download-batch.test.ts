@@ -14,6 +14,7 @@ const createDownload = (
   title: id,
   pageUrl: null,
   albumName: "Album",
+  chosenLibraryIds: null,
   qualityLabel: null,
   estimatedSizeBytes: null,
   state,

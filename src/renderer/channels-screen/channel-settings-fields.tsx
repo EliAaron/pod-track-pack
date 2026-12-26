@@ -2,6 +2,7 @@ import { LabeledField } from "@/components/labeled-field";
 import { OptionalNumberInput } from "@/components/optional-number-input";
 import { SettingSwitch } from "@/components/setting-switch";
 import { Input } from "@/components/ui/input";
+import { SendToChoice } from "@/mp3-library/send-to-choice";
 import { LengthRangeFields } from "./length-range-fields";
 import type { ChannelDraft } from "./use-channel-draft";
 
@@ -12,7 +13,8 @@ interface ChannelDraftProps {
 
 /**
  * The channel's own settings in the channel editor: name, album, how long its episodes stay worth
- * hearing, the length filter, and whether its new episodes are downloaded without being asked.
+ * hearing, the length filter, whether its new episodes are downloaded without being asked, and, with
+ * several MP3 libraries, which of them its files go to.
  */
 export function ChannelSettingsFields({ draft }: ChannelDraftProps) {
   const { channel, changeChannel } = draft;
@@ -46,7 +48,13 @@ export function ChannelSettingsFields({ draft }: ChannelDraftProps) {
         />
       </LabeledField>
       <LengthFilterFields draft={draft} />
-      <AutomaticDownloadSwitch draft={draft} />
+      <div className="flex flex-col gap-4 sm:col-span-2">
+        <AutomaticDownloadSwitch draft={draft} />
+        <SendToChoice
+          chosenLibraryIds={channel.mp3LibraryIds}
+          onChange={(mp3LibraryIds) => changeChannel({ mp3LibraryIds })}
+        />
+      </div>
     </div>
   );
 }
@@ -67,13 +75,11 @@ function LengthFilterFields({ draft }: ChannelDraftProps) {
 function AutomaticDownloadSwitch({ draft }: ChannelDraftProps) {
   const { channel, changeChannel } = draft;
   return (
-    <div className="flex flex-col gap-3 sm:col-span-2">
-      <SettingSwitch
-        label="Download new episodes automatically"
-        isOn={channel.isDownloadedAutomatically}
-        onChange={(isDownloadedAutomatically) => changeChannel({ isDownloadedAutomatically })}
-        tooltip="Runs after every check."
-      />
-    </div>
+    <SettingSwitch
+      label="Download new episodes automatically"
+      isOn={channel.isDownloadedAutomatically}
+      onChange={(isDownloadedAutomatically) => changeChannel({ isDownloadedAutomatically })}
+      tooltip="Runs after every check."
+    />
   );
 }

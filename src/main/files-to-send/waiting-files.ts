@@ -1,11 +1,14 @@
-import { readdir, stat } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { readdir, rm, rmdir, stat } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { compareNames } from "@shared/mp3-library/name-order";
 
-/** A finished MP3 file that waits on the computer to be sent to the MP3 library. */
+/** A finished MP3 file that waits on the computer to be sent to the MP3 libraries. */
 export interface WaitingFile {
-  /** The name of its album's folder: the same in the waiting folder and in the MP3 library. */
-  albumFolderName: string;
+  /**
+   * Its path below the waiting folder, e.g. "Health\2026-12-19 Sleep.mp3": in its album's folder. In an
+   * MP3 library it gets the same path.
+   */
+  relativePath: string;
   name: string;
   /** Its full path on the computer. */
   path: string;
@@ -29,14 +32,27 @@ export async function listWaitingFiles(waitingFolderPath: string): Promise<Waiti
   return filesByAlbum.flat();
 }
 
-/** Returns a file's path below the waiting folder, e.g. "Health\\2026-12-19 Sleep.mp3". */
-export function getWaitingFileRelativePath(file: WaitingFile): string {
-  return `${file.albumFolderName}\\${file.name}`;
-}
-
-/** Returns the path below the waiting folder of a file in it, as `getWaitingFileRelativePath` writes it. */
-export function toWaitingFileRelativePath(waitingFolderPath: string, filePath: string): string {
-  return relative(waitingFolderPath, filePath);
+/**
+ * Removes a file from the computer for good, and its album's folder when that leaves it empty. A file that
+ * was written again since (e.g. downloaded again) stays, and so does one that can't be removed (e.g.
+ * another program holds it open).
+ */
+export async function removeWaitingFile(file: WaitingFile): Promise<void> {
+  const fileNow = await readWaitingFile(file);
+  if (
+    fileNow?.sizeBytes !== file.sizeBytes ||
+    fileNow.modifiedAtMilliseconds !== file.modifiedAtMilliseconds
+  ) {
+    return;
+  }
+  try {
+    await rm(file.path);
+  } catch (error) {
+    console.warn(`The sent file "${file.path}" could not be removed from the computer.`, error);
+    return;
+  }
+  // Fails while the folder still holds files, which then simply stays
+  await rmdir(dirname(file.path)).catch(() => undefined);
 }
 
 /** Lists the MP3 files directly in one album folder of the waiting folder, by name. */
@@ -49,21 +65,27 @@ async function listAlbumFiles(
     .filter((fileName) => MP3_FILE_NAME_PATTERN.test(fileName))
     .sort(compareNames);
   const files = await Promise.all(
-    fileNames.map((name) => readWaitingFile(albumFolderName, name, join(albumFolderPath, name))),
+    fileNames.map((name) =>
+      readWaitingFile({
+        relativePath: `${albumFolderName}\\${name}`,
+        name,
+        path: join(albumFolderPath, name),
+      }),
+    ),
   );
   return files.filter((file) => file !== null);
 }
 
 /** Reads one waiting file's size and time; null when it is gone meanwhile. */
-async function readWaitingFile(
-  albumFolderName: string,
-  name: string,
-  path: string,
-): Promise<WaitingFile | null> {
+async function readWaitingFile({
+  relativePath,
+  name,
+  path,
+}: Pick<WaitingFile, "relativePath" | "name" | "path">): Promise<WaitingFile | null> {
   try {
     const { size, mtimeMs } = await stat(path);
     return {
-      albumFolderName,
+      relativePath,
       name,
       path,
       sizeBytes: size,

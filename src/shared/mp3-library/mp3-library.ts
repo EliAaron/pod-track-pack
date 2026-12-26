@@ -5,7 +5,7 @@ import {
   type SendWhenReadyMarks,
 } from "./send-when-ready";
 
-/** The finished MP3 files that wait on the computer to be sent to the MP3 library. */
+/** The finished MP3 files that wait on the computer to be sent to an MP3 library. */
 export interface WaitingFiles {
   count: number;
   sizeBytes: number;
@@ -84,8 +84,11 @@ export interface RememberedDriveSpace {
   readAtMilliseconds: number;
 }
 
-/** The MP3 library as the pages show it. */
+/** An MP3 library as the pages show it. */
 export interface Mp3LibraryStatus {
+  id: string;
+  /** The name the user gave it. */
+  name: string;
   /**
    * True once the MP3 library was looked for; until then the rest says nothing yet (e.g. "no folder chosen"
    * may only not be read yet).
@@ -106,12 +109,14 @@ export interface Mp3LibraryStatus {
    * The room it had when it was last connected; null while it is connected, or when that isn't known.
    */
   rememberedSpace: RememberedDriveSpace | null;
+  /** The files that wait to be sent to it: one that goes to several libraries waits for each. */
   waitingFiles: WaitingFiles;
   /** Which of the files to send are sent by themselves once they are ready. */
   sendWhenReady: SendWhenReadyMarks;
   /**
-   * The downloads of this run of the app whose finished files took their places among the waiting files,
-   * in the order they did: a download for the MP3 library that isn't listed here is still to come.
+   * The downloads of this run of the app whose finished files took their places among the waiting files
+   * (of any library), in the order they did: a download for an MP3 library that isn't listed here is still
+   * to come.
    */
   downloadedFiles: DownloadedFile[];
   /** The sending in progress; null while none runs. */
@@ -130,6 +135,11 @@ export interface Mp3LibraryStatus {
    * it, so its list is read again.
    */
   contentRevision: number;
+}
+
+/** The MP3 libraries as the pages show them, in the order they were added. */
+export interface Mp3LibrariesStatus {
+  libraries: Mp3LibraryStatus[];
 }
 
 /**
@@ -177,8 +187,10 @@ export interface Mp3LibraryAlbum {
   files: Mp3LibraryFile[];
 }
 
-/** The MP3 library's status until the MP3 library was looked for (and, in a page, until that has arrived). */
+/** An MP3 library's status until it was looked for (and, in a page, until that has arrived). */
 export const UNKNOWN_MP3_LIBRARY_STATUS: Mp3LibraryStatus = {
+  id: "",
+  name: "",
   isKnown: false,
   chosenPathBelowDrive: null,
   folderPath: null,

@@ -10,6 +10,7 @@ export function createNewChannel(): Channel {
     minimumLengthMinutes: null,
     maximumLengthMinutes: null,
     isDownloadedAutomatically: false,
+    mp3LibraryIds: [],
     addedAt: new Date().toISOString(),
     sources: [],
   };

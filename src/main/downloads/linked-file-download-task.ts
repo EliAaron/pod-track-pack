@@ -34,6 +34,7 @@ export function createLinkedFileDownloadTask(
       title: request.name,
       pageUrl: request.link,
       albumName: "",
+      chosenLibraryIds: null,
       qualityLabel: request.typeLabel,
       estimatedSizeBytes: null,
     },

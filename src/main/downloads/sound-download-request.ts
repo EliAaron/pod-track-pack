@@ -14,6 +14,8 @@ export interface SoundDownloadRequest {
   episode: ListedEpisode;
   /** The album (and artist) the file is tagged with, and the name of its folder. */
   albumName: string;
+  /** The MP3 libraries the user chose for the file, by their ids; null where its channel decides. */
+  chosenLibraryIds: string[] | null;
   /** The picture a small copy of which goes into the file's tags; null for none. */
   pictureUrl: string | null;
   /**

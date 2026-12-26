@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useMp3LibraryId } from "@/mp3-library/mp3-library-id";
 import { organizeMp3LibraryFiles } from "@/platform/mp3-library";
 
 /** Organizing the MP3 library's files: the way to start it, and how it stands. */
@@ -17,13 +18,14 @@ interface FileOrganizing {
  * @param reloadAlbums Reads the MP3 library's list again; settles once the new list shows.
  */
 export function useFileOrganizing(reloadAlbums: () => Promise<void>): FileOrganizing {
+  const libraryId = useMp3LibraryId();
   const [isOrganizing, setIsOrganizing] = useState(false);
   const [failureReason, setFailureReason] = useState<string | null>(null);
 
   const organizeFiles = async (): Promise<void> => {
     setFailureReason(null);
     setIsOrganizing(true);
-    const reason = await requestOrganizing();
+    const reason = await requestOrganizing(libraryId);
     await reloadAlbums().catch((error: unknown) =>
       console.error("Could not read what is in the MP3 library.", error),
     );
@@ -35,9 +37,9 @@ export function useFileOrganizing(reloadAlbums: () => Promise<void>): FileOrgani
 }
 
 /** Asks for the files to be organized. Returns why some weren't; null when all were. */
-async function requestOrganizing(): Promise<string | null> {
+async function requestOrganizing(libraryId: string): Promise<string | null> {
   try {
-    const outcome = await organizeMp3LibraryFiles();
+    const outcome = await organizeMp3LibraryFiles(libraryId);
     return outcome.isSuccess ? null : outcome.failureReason;
   } catch (error) {
     // The request itself failed, not the organizing

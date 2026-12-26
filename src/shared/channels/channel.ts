@@ -57,6 +57,11 @@ export interface Channel {
   maximumLengthMinutes: number | null;
   /** New episodes are downloaded without being asked. */
   isDownloadedAutomatically: boolean;
+  /**
+   * The MP3 libraries its files go to, by their ids; none for the first library (see
+   * `keepKnownLibraryIds`).
+   */
+  mp3LibraryIds: string[];
   /** When the channel was added (ISO time). */
   addedAt: string;
   /** Its sources, in the order an episode found on several of them is taken from. */
@@ -115,6 +120,7 @@ export const channelSchema: z.ZodType<Channel, unknown> = z.object({
   minimumLengthMinutes: z.number().nonnegative().nullable().catch(null),
   maximumLengthMinutes: z.number().positive().nullable().catch(null),
   isDownloadedAutomatically: z.boolean().catch(false),
+  mp3LibraryIds: listOfValid(z.string().min(1)).catch([]),
   addedAt: z.iso.datetime().catch(() => new Date(0).toISOString()),
   sources: listOfValid(sourceSchema).catch([]),
 });

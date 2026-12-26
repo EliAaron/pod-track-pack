@@ -1,36 +1,65 @@
 import { TriangleAlert } from "lucide-react";
 import { cn } from "cn";
-import type { Mp3LibraryStatus, WaitingFiles } from "@shared/mp3-library/mp3-library";
-import { ProgressBar } from "@/components/progress-bar";
+import type { Mp3LibraryStatus } from "@shared/mp3-library/mp3-library";
+import { isolateDirection } from "@shared/text/text-direction";
 import { WithTooltip } from "@/components/with-tooltip";
-import { WorkTimesNote } from "@/components/work-times-note";
-import { formatCount, formatSize } from "@/format/formats";
+import { formatSize } from "@/format/formats";
 import { showMainWindowScreen } from "@/main-window-state/main-window-screens";
-import { useMp3LibraryAction, type Mp3LibraryAction } from "./mp3-library-action";
+import { ConnectionLight } from "./connection-light";
+import { describeMissingRoom, describeWaitingFiles, findPresence } from "./library-descriptions";
 import { useMissingRoomBytes } from "./library-room";
-import { useMp3LibraryStatus } from "./mp3-library-status";
+import { MissingRoomSign } from "./missing-room-sign";
+import { useMp3LibraryAction } from "./mp3-library-action";
+import { Mp3LibraryActionNote } from "./mp3-library-action-note";
+import { Mp3LibraryIdContext } from "./mp3-library-id";
+import { useMp3Libraries, useMp3LibraryStatus } from "./mp3-library-status";
+import { Mp3LibraryStripEntry } from "./mp3-library-strip-entry";
+import { SendToAllMp3LibrariesButton } from "./send-to-all-mp3-libraries-button";
 import { SendToMp3LibraryButton } from "./send-to-mp3-library-button";
 
 /**
- * The MP3 library's half of the strip along the window's bottom: whether the MP3 library is connected
- * and its free space (a click shows the MP3 library screen), how many files wait for it, the Send to MP3
- * library button (or how far a sending or an organizing is), and why the last sending didn't send
- * everything, in the room that is left before them. It takes the strip's free width, with its parts at
- * the right end, and fades in once the MP3 library was looked for.
+ * The MP3 libraries' half of the strip along the window's bottom: how the only library stands, or each of
+ * several, and the button that sends to it, or to all. It takes the strip's free width, with its parts at
+ * the right end, and fades in once the libraries were looked for.
  */
 export function Mp3LibraryStripPart() {
-  const status = useMp3LibraryStatus();
-  const action = useMp3LibraryAction();
-  if (!status.isKnown) {
+  const libraries = useMp3Libraries();
+  const [firstLibrary] = libraries;
+  if (firstLibrary === undefined || !libraries.some((library) => library.isKnown)) {
     return null;
   }
   return (
     <div className="flex min-w-0 flex-1 animate-in items-center gap-3 text-xs whitespace-nowrap text-muted-foreground duration-standard fade-in">
-      {/* The free room: the reason comes and goes in it, cut off where it is longer, without moving the rest */}
-      <span className="flex min-w-0 flex-1 justify-end">
-        {status.sendingFailureReason && <FailureNote reason={status.sendingFailureReason} />}
-      </span>
-      <MissingRoomSign />
+      {libraries.length === 1 ? (
+        <Mp3LibraryIdContext value={firstLibrary.id}>
+          <OnlyLibraryParts />
+        </Mp3LibraryIdContext>
+      ) : (
+        <SeveralLibrariesParts libraries={libraries} />
+      )}
+    </div>
+  );
+}
+
+/**
+ * The only MP3 library: whether it is connected and its free space (a click shows the MP3 library screen),
+ * how many files wait for it, the button that sends them (or how far a sending or an organizing is), and
+ * why the last sending didn't send everything, in the room that is left before them.
+ */
+function OnlyLibraryParts() {
+  const status = useMp3LibraryStatus();
+  const action = useMp3LibraryAction();
+  const missingBytes = useMissingRoomBytes();
+  return (
+    <>
+      <FailureNotePlace reason={status.sendingFailureReason} />
+      {missingBytes > 0 && (
+        <WithTooltip text={describeMissingRoom(missingBytes)} side="top">
+          <span className="shrink-0">
+            <MissingRoomSign />
+          </span>
+        </WithTooltip>
+      )}
       <Mp3LibraryPresenceButton status={status} />
       <span className="hidden shrink-0 @4xl:inline">
         {describeWaitingFiles(status.waitingFiles)}
@@ -43,53 +72,48 @@ export function Mp3LibraryStripPart() {
         {action ? (
           <Mp3LibraryActionNote action={action} />
         ) : (
-          <SendToMp3LibraryButton label="Send to MP3 library" size="xs" />
+          <SendToMp3LibraryButton label={`Send to ${isolateDirection(status.name)}`} size="xs" />
         )}
       </span>
-    </div>
+    </>
   );
 }
 
-/** A warning sign while the files to send don't all fit in the MP3 library, with how much is missing on hover. */
-function MissingRoomSign() {
-  const missingBytes = useMissingRoomBytes();
-  return missingBytes === 0 ? null : (
-    <WithTooltip text={`Not enough free space: ${formatSize(missingBytes)} over`} side="top">
-      <span className="shrink-0 animate-in text-amber-300 duration-standard fade-in">
-        <TriangleAlert aria-label="Not enough free space" className="size-3.5" />
+/**
+ * Several MP3 libraries, each with how it stands (see `Mp3LibraryStripEntry`), the button that sends to all
+ * of them, and, in the room that is left before them, why their last sendings didn't send everything.
+ */
+function SeveralLibrariesParts({ libraries }: { libraries: readonly Mp3LibraryStatus[] }) {
+  const failureReasons = libraries.flatMap(({ name, sendingFailureReason }) =>
+    sendingFailureReason === null ? [] : `${isolateDirection(name)}: ${sendingFailureReason}`,
+  );
+  return (
+    <>
+      <FailureNotePlace reason={failureReasons.length > 0 ? failureReasons.join(" · ") : null} />
+      <span className="flex shrink-0 items-center gap-5">
+        {libraries.map(({ id }) => (
+          <Mp3LibraryIdContext key={id} value={id}>
+            <Mp3LibraryStripEntry />
+          </Mp3LibraryIdContext>
+        ))}
       </span>
-    </WithTooltip>
+      <SendToAllMp3LibrariesButton />
+    </>
   );
 }
 
-/** Writes how many files wait and how much they take, e.g. "3 files to send · 210 MB". */
-function describeWaitingFiles({ count, sizeBytes }: WaitingFiles): string {
-  return count === 0
-    ? "No files to send"
-    : `${formatCount(count, "file")} to send · ${formatSize(sizeBytes)}`;
-}
-
-/** How the MP3 library stands: no folder chosen for it yet, not connected, or connected. */
-type Mp3LibraryPresence = "notChosen" | "disconnected" | "connected";
-
-function findPresence(status: Mp3LibraryStatus): Mp3LibraryPresence {
-  if (status.chosenPathBelowDrive === null) {
-    return "notChosen";
-  }
-  return status.folderPath === null ? "disconnected" : "connected";
-}
-
-/** Writes the MP3 library's presence in a few words, with its free space while it is connected. */
-function describePresence(presence: Mp3LibraryPresence, freeBytes: number | null): string {
-  switch (presence) {
+/** Writes how the only MP3 library stands in a few words, with its free space while it is connected. */
+function describeOnlyLibrary(status: Mp3LibraryStatus): string {
+  const name = isolateDirection(status.name);
+  switch (findPresence(status)) {
     case "notChosen":
       return "No MP3 library selected";
     case "disconnected":
-      return "MP3 library not connected";
+      return `${name} not connected`;
     case "connected":
-      return freeBytes === null
-        ? "MP3 library connected"
-        : `MP3 library: ${formatSize(freeBytes)} free`;
+      return status.freeBytes === null
+        ? `${name} connected`
+        : `${name}: ${formatSize(status.freeBytes)} free`;
   }
 }
 
@@ -107,18 +131,12 @@ function Mp3LibraryPresenceButton({ status }: { status: Mp3LibraryStatus }) {
         onClick={() => showMainWindowScreen("mp3Library")}
         className="flex shrink-0 items-center gap-1.5 transition-colors hover:text-foreground"
       >
-        <span
-          aria-hidden
-          className={cn(
-            "size-2 rounded-full transition-colors duration-standard",
-            isConnected ? "bg-emerald-400" : "bg-white/20",
-          )}
-        />
+        <ConnectionLight isConnected={isConnected} />
         <span
           key={presence}
           className={cn("animate-in duration-standard fade-in", isConnected && "text-foreground")}
         >
-          {describePresence(presence, status.freeBytes)}
+          {describeOnlyLibrary(status)}
         </span>
       </button>
     </WithTooltip>
@@ -126,39 +144,23 @@ function Mp3LibraryPresenceButton({ status }: { status: Mp3LibraryStatus }) {
 }
 
 /**
- * How far the MP3 library's work is, a sending or an organizing: a thin bar that fills as it goes, which
- * file of how many it is at (the file's name on hover), and its time.
+ * The free room before the other parts, with why a sending didn't send everything (null for none): it
+ * comes and goes there, cut off where it is longer (in full on hover), without moving the rest.
  */
-function Mp3LibraryActionNote({ action }: { action: Mp3LibraryAction }) {
-  const isSending = action.kind === "sending";
+function FailureNotePlace({ reason }: { reason: string | null }) {
   return (
-    <span className="flex items-center gap-2">
-      <WithTooltip text={action.currentFileName || undefined} side="top">
-        <span className="flex items-center gap-2 text-sky-200 tabular-nums">
-          <ProgressBar
-            fraction={action.doneFraction}
-            label={isSending ? "Sending to MP3 library" : "Organizing MP3 library"}
-            className="hidden w-16 @5xl:block"
-          />
-          {isSending ? "Sending" : "Organizing"} {action.currentFileNumber} / {action.totalCount}
+    <span className="flex min-w-0 flex-1 justify-end">
+      {reason !== null && (
+        <span
+          role="alert"
+          className="flex min-w-0 animate-in items-center gap-1.5 text-amber-300 duration-standard fade-in"
+        >
+          <TriangleAlert className="size-3.5 shrink-0" />
+          <WithTooltip text={reason} side="top" isShownOnlyWhenCutOff>
+            <span className="truncate">{reason}</span>
+          </WithTooltip>
         </span>
-      </WithTooltip>
-      <WorkTimesNote times={action.times} className="self-center" />
-    </span>
-  );
-}
-
-/** Why the last sending didn't send everything: a warning sign and the reason (in full on hover). */
-function FailureNote({ reason }: { reason: string }) {
-  return (
-    <span
-      role="alert"
-      className="flex min-w-0 animate-in items-center gap-1.5 text-amber-300 duration-standard fade-in"
-    >
-      <TriangleAlert className="size-3.5 shrink-0" />
-      <WithTooltip text={reason} side="top" isShownOnlyWhenCutOff>
-        <span className="truncate">{reason}</span>
-      </WithTooltip>
+      )}
     </span>
   );
 }

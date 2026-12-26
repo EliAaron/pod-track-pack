@@ -69,6 +69,7 @@ export class EpisodeActions {
         pageUrl: row.episode.pageUrl,
       },
       albumName: getChannelTagName(channel),
+      chosenLibraryIds: null,
       pictureUrl: findChannelPictureUrl(channel),
       ownFileTags: null,
     };

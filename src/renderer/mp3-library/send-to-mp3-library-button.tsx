@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Send } from "lucide-react";
-import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import { Button } from "@/components/ui/button";
 import { WithTooltip } from "@/components/with-tooltip";
 import { formatSize } from "@/format/formats";
@@ -8,6 +7,7 @@ import { sumSizes } from "@/format/sum-sizes";
 import { sendFilesToMp3Library } from "@/platform/mp3-library";
 import { canSendToMp3Library } from "./can-send-to-mp3-library";
 import { useMp3LibraryStatus } from "./mp3-library-status";
+import { NotEnoughRoomDialog } from "./not-enough-room-dialog";
 
 /** Props of `SendToMp3LibraryButton`. */
 interface SendToMp3LibraryButtonProps {
@@ -46,8 +46,8 @@ export function SendToMp3LibraryButton({
 
   const send = () => {
     // How it goes and how it ends show in the MP3 library's status
-    sendFilesToMp3Library(relativePaths ? [...relativePaths] : null).catch((error: unknown) =>
-      console.error("Could not send to the MP3 library.", error),
+    sendFilesToMp3Library(status.id, relativePaths ? [...relativePaths] : null).catch(
+      (error: unknown) => console.error("Could not send to the MP3 library.", error),
     );
   };
 
@@ -65,11 +65,9 @@ export function SendToMp3LibraryButton({
           {showsLabel && label}
         </Button>
       </WithTooltip>
-      <ConfirmationDialog
+      <NotEnoughRoomDialog
         isOpen={isAskingAboutRoom}
-        title="Not enough free space"
-        description={`The files take ${formatSize(sizeBytes)}, and the MP3 library has ${formatSize(freeBytes)} free. Files are sent in order until one doesn't fit; the rest stay on this computer.`}
-        confirmLabel="Send what fits"
+        shortage={`The files take ${formatSize(sizeBytes)}, and the MP3 library has ${formatSize(freeBytes)} free.`}
         onClose={() => setIsAskingAboutRoom(false)}
         onConfirm={send}
       />

@@ -1,69 +1,118 @@
 import type { Outcome } from "@shared/ipc/outcome";
-import type { Mp3LibraryAlbum, Mp3LibraryStatus } from "@shared/mp3-library/mp3-library";
-import type { FilesToSendSelection } from "@shared/mp3-library/send-when-ready";
 import type { Unsubscribe } from "@shared/ipc/subscription";
+import type { Mp3LibrariesStatus, Mp3LibraryAlbum } from "@shared/mp3-library/mp3-library";
+import type { NewMp3Library } from "@shared/mp3-library/mp3-library-ipc";
+import type { FilesToSendSelection } from "@shared/mp3-library/send-when-ready";
 import { getPreloadApi } from "./preload-api-access";
 
-/** Calls the listener with the MP3 library's status, and again after every change. */
-export function subscribeToMp3LibraryStatus(
-  listener: (status: Mp3LibraryStatus) => void,
+/** Calls the listener with the MP3 libraries' status, and again after every change. */
+export function subscribeToMp3LibrariesStatus(
+  listener: (status: Mp3LibrariesStatus) => void,
 ): Unsubscribe {
   return getPreloadApi().mp3Library.subscribeToStatus(listener);
 }
 
 /**
- * Lets the user pick the MP3 library's folder in a folder dialog. Fails with the reason the picked folder
+ * Adds an MP3 library: a folder with a name, and the channels whose files go to it too from now on. Fails
+ * with the reason the folder or the name can't be used, in plain words.
+ */
+export function addMp3Library(library: NewMp3Library): Promise<Outcome<void>> {
+  return getPreloadApi().mp3Library.addLibrary(library);
+}
+
+/** Gives an MP3 library another name. Fails with the reason it can't be used, in plain words. */
+export function renameMp3Library(libraryId: string, name: string): Promise<Outcome<void>> {
+  return getPreloadApi().mp3Library.renameLibrary(libraryId, name);
+}
+
+/**
+ * Forgets an MP3 library; its files stay where they are. Fails with the reason it can't be done now, in
+ * plain words.
+ */
+export function removeMp3Library(libraryId: string): Promise<Outcome<void>> {
+  return getPreloadApi().mp3Library.removeLibrary(libraryId);
+}
+
+/**
+ * Lets the user pick an MP3 library's folder in a folder dialog. Fails with the reason the picked folder
  * can't be used, in plain words; picking nothing is no failure.
  */
-export function chooseMp3LibraryFolder(): Promise<Outcome<void>> {
-  return getPreloadApi().mp3Library.chooseFolder();
+export function chooseMp3LibraryFolder(libraryId: string): Promise<Outcome<void>> {
+  return getPreloadApi().mp3Library.chooseFolder(libraryId);
 }
 
 /**
- * Sends waiting files to the MP3 library now, named by their paths below the waiting folder (all of them
- * when null). Nothing is sent while the MP3 library isn't connected, or while a sending or an organizing
+ * Has the files of exactly the given channels go to an MP3 library from now on. A channel that goes to no
+ * other library keeps going to it.
+ */
+export function setMp3LibraryChannels(libraryId: string, channelIds: string[]): Promise<void> {
+  return getPreloadApi().mp3Library.setLibraryChannels(libraryId, channelIds);
+}
+
+/** Switches an MP3 library's `Send automatically`, for every file to send to it and the later ones. */
+export function setMp3LibrarySentAutomatically(
+  libraryId: string,
+  isSentAutomatically: boolean,
+): Promise<void> {
+  return getPreloadApi().mp3Library.setSentAutomatically(libraryId, isSentAutomatically);
+}
+
+/**
+ * Sends waiting files to an MP3 library now, named by their paths below the waiting folder (all of them
+ * when null). Nothing is sent while the library isn't connected, or while a sending or an organizing of it
  * runs. How it goes and how it ended show in its status.
  */
-export function sendFilesToMp3Library(relativePaths: string[] | null): Promise<void> {
-  return getPreloadApi().mp3Library.sendFiles(relativePaths);
+export function sendFilesToMp3Library(
+  libraryId: string,
+  relativePaths: string[] | null,
+): Promise<void> {
+  return getPreloadApi().mp3Library.sendFiles(libraryId, relativePaths);
 }
 
 /**
- * Marks files of the To send list as sent automatically (once downloaded and the MP3 library is
+ * Marks files of an MP3 library's To send list as sent automatically (once downloaded and the library is
  * connected), or takes that back.
  */
 export function setFilesSentAutomatically(
+  libraryId: string,
   files: FilesToSendSelection,
   isSentAutomatically: boolean,
 ): Promise<void> {
-  return getPreloadApi().mp3Library.setFilesSentWhenReady(files, isSentAutomatically);
+  return getPreloadApi().mp3Library.setFilesSentWhenReady(libraryId, files, isSentAutomatically);
 }
 
 /**
- * Moves waiting files to the Recycle Bin without sending them, named by their paths below the waiting folder.
- * Fails with the reason some couldn't be, in plain words.
+ * Takes files off an MP3 library's To send list without sending them, named by their paths below the
+ * waiting folder; one that no other library waits for goes to the Recycle Bin. Fails with the reason some
+ * couldn't be moved there, in plain words.
  */
-export function deleteWaitingFiles(relativePaths: string[]): Promise<Outcome<void>> {
-  return getPreloadApi().mp3Library.deleteWaitingFiles(relativePaths);
+export function deleteWaitingFiles(
+  libraryId: string,
+  relativePaths: string[],
+): Promise<Outcome<void>> {
+  return getPreloadApi().mp3Library.deleteWaitingFiles(libraryId, relativePaths);
 }
 
-/** Returns what is in the MP3 library's folder, by album; nothing while the MP3 library isn't connected. */
-export function listMp3LibraryAlbums(): Promise<Mp3LibraryAlbum[]> {
-  return getPreloadApi().mp3Library.listAlbums();
+/** Returns what is in an MP3 library's folder, by album; nothing while the library isn't connected. */
+export function listMp3LibraryAlbums(libraryId: string): Promise<Mp3LibraryAlbum[]> {
+  return getPreloadApi().mp3Library.listAlbums(libraryId);
 }
 
 /**
- * Deletes files from the MP3 library, named by their paths below its folder. Fails with the reason some
+ * Deletes files from an MP3 library, named by their paths below its folder. Fails with the reason some
  * couldn't be deleted, in plain words.
  */
-export function deleteMp3LibraryFiles(relativePaths: string[]): Promise<Outcome<void>> {
-  return getPreloadApi().mp3Library.deleteFiles(relativePaths);
+export function deleteMp3LibraryFiles(
+  libraryId: string,
+  relativePaths: string[],
+): Promise<Outcome<void>> {
+  return getPreloadApi().mp3Library.deleteFiles(libraryId, relativePaths);
 }
 
 /**
- * Moves the files that lie outside their album's folder into it. Fails with the reason some couldn't be
- * moved, in plain words.
+ * Makes an MP3 library's folders and file names match its files' tags. Fails with the reason some files
+ * couldn't be changed, in plain words.
  */
-export function organizeMp3LibraryFiles(): Promise<Outcome<void>> {
-  return getPreloadApi().mp3Library.organizeFiles();
+export function organizeMp3LibraryFiles(libraryId: string): Promise<Outcome<void>> {
+  return getPreloadApi().mp3Library.organizeFiles(libraryId);
 }

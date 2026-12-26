@@ -33,9 +33,7 @@ export function Mp3LibraryActionPanel() {
 
 /** What the panel shows: the work's name, time, and percent, the bar, and the file it is at. */
 function Mp3LibraryActionCard({ action }: { action: Mp3LibraryAction }) {
-  const isSending = action.kind === "sending";
-  const Icon = isSending ? Send : WandSparkles;
-  const title = isSending ? "Sending to MP3 library" : "Organizing MP3 library";
+  const Icon = action.kind === "sending" ? Send : WandSparkles;
   return (
     <div
       role="status"
@@ -44,13 +42,13 @@ function Mp3LibraryActionCard({ action }: { action: Mp3LibraryAction }) {
       <Icon className="size-5 shrink-0 text-sky-300" />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex items-baseline gap-3 text-sm">
-          <span className="font-medium">{title}</span>
+          <span className="font-medium">{action.title}</span>
           <WorkTimesNote times={action.times} className="ml-auto" />
           <span className="text-sky-200 tabular-nums">
             {Math.round(action.doneFraction * 100)}%
           </span>
         </div>
-        <ProgressBar fraction={action.doneFraction} label={title} className="h-2 w-full" />
+        <ProgressBar fraction={action.doneFraction} label={action.title} className="h-2 w-full" />
         <ActionFileLine action={action} />
       </div>
     </div>

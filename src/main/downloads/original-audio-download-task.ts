@@ -47,6 +47,7 @@ export function createOriginalAudioDownloadTask(
       title: request.episode.title,
       pageUrl: request.episode.pageUrl,
       albumName: "",
+      chosenLibraryIds: null,
       qualityLabel: request.audioFormat.label,
       estimatedSizeBytes: null,
     },

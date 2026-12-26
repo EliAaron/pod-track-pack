@@ -1,35 +1,53 @@
 import { ipcRenderer } from "electron";
 import type { Outcome } from "@shared/ipc/outcome";
-import type { Mp3LibraryAlbum, Mp3LibraryStatus } from "@shared/mp3-library/mp3-library";
+import type { Mp3LibrariesStatus, Mp3LibraryAlbum } from "@shared/mp3-library/mp3-library";
 import { MP3_LIBRARY_CHANNELS, type Mp3LibraryApi } from "@shared/mp3-library/mp3-library-ipc";
 import { FollowedStatusChannel } from "./followed-status-channel";
 
-const mp3LibraryStatusChannel = new FollowedStatusChannel<Mp3LibraryStatus>({
+const mp3LibrariesStatusChannel = new FollowedStatusChannel<Mp3LibrariesStatus>({
   requestStatus: MP3_LIBRARY_CHANNELS.requestStatus,
   statusChanged: MP3_LIBRARY_CHANNELS.statusChanged,
 });
 
 /** Renderer side of the MP3 library feature: forwards calls to the main process over IPC. */
 export const mp3LibraryApi: Mp3LibraryApi = {
-  subscribeToStatus: (listener) => mp3LibraryStatusChannel.subscribe(listener),
-  chooseFolder: () =>
-    ipcRenderer.invoke(MP3_LIBRARY_CHANNELS.chooseFolder) as Promise<Outcome<void>>,
-  sendFiles: (relativePaths) =>
-    ipcRenderer.invoke(MP3_LIBRARY_CHANNELS.sendFiles, relativePaths) as Promise<void>,
-  setFilesSentWhenReady: (files, isSentWhenReady) =>
+  subscribeToStatus: (listener) => mp3LibrariesStatusChannel.subscribe(listener),
+  addLibrary: (library) => requestOutcome(MP3_LIBRARY_CHANNELS.addLibrary, library),
+  renameLibrary: (libraryId, name) =>
+    requestOutcome(MP3_LIBRARY_CHANNELS.renameLibrary, libraryId, name),
+  removeLibrary: (libraryId) => requestOutcome(MP3_LIBRARY_CHANNELS.removeLibrary, libraryId),
+  chooseFolder: (libraryId) => requestOutcome(MP3_LIBRARY_CHANNELS.chooseFolder, libraryId),
+  setLibraryChannels: (libraryId, channelIds) =>
+    ipcRenderer.invoke(
+      MP3_LIBRARY_CHANNELS.setLibraryChannels,
+      libraryId,
+      channelIds,
+    ) as Promise<void>,
+  setSentAutomatically: (libraryId, isSentAutomatically) =>
+    ipcRenderer.invoke(
+      MP3_LIBRARY_CHANNELS.setSentAutomatically,
+      libraryId,
+      isSentAutomatically,
+    ) as Promise<void>,
+  sendFiles: (libraryId, relativePaths) =>
+    ipcRenderer.invoke(MP3_LIBRARY_CHANNELS.sendFiles, libraryId, relativePaths) as Promise<void>,
+  setFilesSentWhenReady: (libraryId, files, isSentWhenReady) =>
     ipcRenderer.invoke(
       MP3_LIBRARY_CHANNELS.setFilesSentWhenReady,
+      libraryId,
       files,
       isSentWhenReady,
     ) as Promise<void>,
-  deleteWaitingFiles: (relativePaths) =>
-    ipcRenderer.invoke(MP3_LIBRARY_CHANNELS.deleteWaitingFiles, relativePaths) as Promise<
-      Outcome<void>
-    >,
-  listAlbums: () =>
-    ipcRenderer.invoke(MP3_LIBRARY_CHANNELS.listAlbums) as Promise<Mp3LibraryAlbum[]>,
-  deleteFiles: (relativePaths) =>
-    ipcRenderer.invoke(MP3_LIBRARY_CHANNELS.deleteFiles, relativePaths) as Promise<Outcome<void>>,
-  organizeFiles: () =>
-    ipcRenderer.invoke(MP3_LIBRARY_CHANNELS.organizeFiles) as Promise<Outcome<void>>,
+  deleteWaitingFiles: (libraryId, relativePaths) =>
+    requestOutcome(MP3_LIBRARY_CHANNELS.deleteWaitingFiles, libraryId, relativePaths),
+  listAlbums: (libraryId) =>
+    ipcRenderer.invoke(MP3_LIBRARY_CHANNELS.listAlbums, libraryId) as Promise<Mp3LibraryAlbum[]>,
+  deleteFiles: (libraryId, relativePaths) =>
+    requestOutcome(MP3_LIBRARY_CHANNELS.deleteFiles, libraryId, relativePaths),
+  organizeFiles: (libraryId) => requestOutcome(MP3_LIBRARY_CHANNELS.organizeFiles, libraryId),
 };
+
+/** Makes a request that ends well or fails with a plain reason. */
+function requestOutcome(channel: string, ...requestArguments: unknown[]): Promise<Outcome<void>> {
+  return ipcRenderer.invoke(channel, ...requestArguments) as Promise<Outcome<void>>;
+}

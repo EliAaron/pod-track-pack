@@ -246,3 +246,10 @@ Newest at the bottom. Each entry: the decision and why. If a decision is reverse
     - **Files are asked for as they are, not packed for the way** (podcasts too): otherwise the size the server states isn't the file's, and the rest of a paused file can't be asked for.
     - **Saved files** says Open for these files where it says Play for the others, and the choice that shows them alone is called Other.
     - **Retry starts a failed file from its beginning,** as with every other download; Pause and Continue, and closing the app, keep what has arrived.
+98. **Several MP3 libraries as built (2026-12-25; the agent's choices while building step 21, open to the owner).**
+    - **Add library shows once the first library has its folder,** so that nobody starts with two unfinished ones. The new library's name is suggested from its folder ("Drive F" for a drive itself).
+    - **The screens call each library by its name** once there are several, e.g. "In Memory card" and "Sending to Memory card". The first one is called "MP3 library" until it is renamed. Two libraries can't have the same name.
+    - **A library's channels can be chosen in Settings too,** in one list, beside each channel's own Send to: the list that Add library shows once would otherwise be the only place to see them together.
+    - **Single link:** ticks set by hand stay when another album is chosen; until then they follow the album's channel.
+    - **The strip's button is called Send to all** with several libraries, as it sends to each connected one.
+    - **The list of the files seen in a library** changes only with a reading of the whole of it: while a folder or a file in it can't be read, nothing counts as deleted.

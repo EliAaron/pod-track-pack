@@ -5,9 +5,11 @@ import { useChannelOverviews } from "@/channels/channels-status";
 import { LabeledField } from "@/components/labeled-field";
 import { useLatestDownload } from "@/downloads/downloads-status";
 import { Input } from "@/components/ui/input";
+import { SendToChoice } from "@/mp3-library/send-to-choice";
 import { downloadLinkedSound } from "@/platform/single-link";
 import { DownloadButtonRow } from "./download-button-row";
 import { QueueRequestNote } from "./queue-request-note";
+import { useAlbumDestinations } from "./use-album-destinations";
 import { useQueueRequest } from "./use-queue-request";
 
 /** Props of `SoundDownloadPanel`. */
@@ -17,11 +19,12 @@ interface SoundDownloadPanelProps {
 
 /**
  * Downloads a linked item as an MP3 file for the MP3 library: the album it is tagged with (one of the
- * channels' albums at a click, or a name typed in), the Download button with the file's estimated size,
- * and how the download goes.
+ * channels' albums at a click, or a name typed in), with several libraries which of them it goes to, the
+ * Download button with the file's estimated size, and how the download goes.
  */
 export function SoundDownloadPanel({ item }: SoundDownloadPanelProps) {
   const [albumName, setAlbumName] = useState(item.sourceName);
+  const destinations = useAlbumDestinations(albumName);
   const { state, ask } = useQueueRequest();
   const download = useLatestDownload({
     form: "sound",
@@ -40,12 +43,20 @@ export function SoundDownloadPanel({ item }: SoundDownloadPanelProps) {
         />
       </LabeledField>
       <ChannelAlbumChoices onChoose={setAlbumName} />
-      <p className="text-xs text-muted-foreground">Sent with the next Send to MP3 library.</p>
+      {destinations.areChoosable ? (
+        <SendToChoice chosenLibraryIds={destinations.libraryIds} onChange={destinations.choose} />
+      ) : (
+        <p className="text-xs text-muted-foreground">Sent with the next Send to MP3 library.</p>
+      )}
       <DownloadButtonRow
         label="Download for MP3 library"
         isDisabled={!canDownload}
         estimatedSizeBytes={item.estimatedSoundSizeBytes}
-        onClick={() => ask(() => downloadLinkedSound(item.link, albumName.trim()))}
+        onClick={() =>
+          ask(() =>
+            downloadLinkedSound(item.link, albumName.trim(), destinations.handChosenLibraryIds),
+          )
+        }
       />
       <QueueRequestNote state={state} download={download} />
     </div>

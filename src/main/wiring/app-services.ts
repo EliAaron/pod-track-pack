@@ -27,7 +27,8 @@ import { AppFolders } from "../folders/app-folders";
 import { HelperPrograms } from "../helper-programs/helper-programs";
 import { CoverPictures } from "../pictures/cover-pictures";
 import { PictureCache } from "../pictures/picture-cache";
-import { Mp3Library } from "../mp3-library/mp3-library";
+import { Mp3Libraries } from "../mp3-library/mp3-libraries";
+import { SeenFiles, seenFileSchema } from "../mp3-library/seen-files";
 import { NetworkTraffic } from "../network-traffic/network-traffic";
 import { SavedFileStore } from "../saved-files/saved-file-store";
 import { SavedFiles } from "../saved-files/saved-files";
@@ -35,6 +36,7 @@ import { SETTINGS_FILE_NAME, SettingsStore } from "../settings/settings-store";
 import { SingleLink } from "../single-link/single-link";
 import type { SourceKinds } from "../sources/source-kinds";
 import type { DerivedStatus } from "../status/derived-status";
+import { JsonListFile } from "../storage/json-list-file";
 import { createSourceKinds } from "./source-kinds";
 
 /** Where the app's own data lies inside its data folder (the settings file apart). */
@@ -48,6 +50,8 @@ const DATA_PLACES = {
   /** What arrived of the unfinished downloads. */
   unfinishedDownloadsFolder: "downloads-in-progress",
   savedFilesFile: "saved-files.json",
+  /** What was seen in each MP3 library. */
+  seenFilesFile: "mp3-library-seen-files.json",
 } as const;
 
 /** What the app keeps in files. */
@@ -67,7 +71,7 @@ interface DownloadingParts {
   networkTraffic: NetworkTraffic;
   downloadQueue: DownloadQueue;
   savedFiles: SavedFiles;
-  mp3Library: Mp3Library;
+  mp3Libraries: Mp3Libraries;
 }
 
 /** What knows the channels' episodes and acts on them. */
@@ -143,12 +147,6 @@ function createDownloadingParts(appDataPath: string, stores: DataStores): Downlo
     sourceKinds,
     networkTraffic,
   });
-  const mp3Library = new Mp3Library({
-    settingsStore,
-    getWaitingFolderPath: () => appFolders.getWaitingFolderPath(),
-    helperPrograms,
-    downloads: downloadQueue,
-  });
   const savedFiles = new SavedFiles({
     savedFileStore: new SavedFileStore(join(appDataPath, DATA_PLACES.savedFilesFile)),
     downloadQueue,
@@ -162,11 +160,36 @@ function createDownloadingParts(appDataPath: string, stores: DataStores): Downlo
     helperPrograms,
     pictureCache,
     sourceKinds,
-    mp3Library,
+    mp3Libraries: createMp3Libraries(appDataPath, stores, {
+      appFolders,
+      helperPrograms,
+      downloadQueue,
+    }),
     networkTraffic,
     downloadQueue,
     savedFiles,
   };
+}
+
+/** Creates the MP3 libraries, with the record of what was seen in each. */
+function createMp3Libraries(
+  appDataPath: string,
+  stores: DataStores,
+  parts: Pick<DownloadingParts, "appFolders" | "helperPrograms" | "downloadQueue">,
+): Mp3Libraries {
+  return new Mp3Libraries({
+    ...stores,
+    seenFiles: new SeenFiles(
+      new JsonListFile(
+        join(appDataPath, DATA_PLACES.seenFilesFile),
+        "Files seen in the MP3 libraries",
+        seenFileSchema,
+      ),
+    ),
+    getWaitingFolderPath: () => parts.appFolders.getWaitingFolderPath(),
+    helperPrograms: parts.helperPrograms,
+    downloads: parts.downloadQueue,
+  });
 }
 
 /**
@@ -176,7 +199,7 @@ function createDownloadingParts(appDataPath: string, stores: DataStores): Downlo
 function createDownloadQueue(
   appDataPath: string,
   stores: DataStores,
-  parts: Omit<DownloadingParts, "downloadQueue" | "savedFiles" | "mp3Library">,
+  parts: Omit<DownloadingParts, "downloadQueue" | "savedFiles" | "mp3Libraries">,
 ): DownloadQueue {
   const { appFolders, helperPrograms, sourceKinds, networkTraffic } = parts;
   const getSettings = () => stores.settingsStore.loadSection(downloadSettingsSection);

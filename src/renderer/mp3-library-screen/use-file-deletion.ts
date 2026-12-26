@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { MOTION_MILLISECONDS } from "@shared/motion/motion";
+import { useMp3LibraryId } from "@/mp3-library/mp3-library-id";
 import { deleteMp3LibraryFiles } from "@/platform/mp3-library";
 
 const NO_PATHS: ReadonlySet<string> = new Set();
@@ -25,6 +26,7 @@ interface FileDeletion {
  * @param reloadAlbums Reads the MP3 library's list again; settles once the new list shows.
  */
 export function useFileDeletion(reloadAlbums: () => Promise<void>): FileDeletion {
+  const libraryId = useMp3LibraryId();
   const [leavingPaths, setLeavingPaths] = useState<ReadonlySet<string>>(NO_PATHS);
   const [failureReason, setFailureReason] = useState<string | null>(null);
 
@@ -32,7 +34,7 @@ export function useFileDeletion(reloadAlbums: () => Promise<void>): FileDeletion
     setFailureReason(null);
     setLeavingPaths(new Set(relativePaths));
     await waitMilliseconds(MOTION_MILLISECONDS.standard);
-    const reason = await requestDeletion(relativePaths);
+    const reason = await requestDeletion(libraryId, relativePaths);
     // The rows stay marked until the list was read again, so a deleted file's row doesn't show once more
     await reloadAlbums().catch((error: unknown) =>
       console.error("Could not read what is in the MP3 library.", error),
@@ -45,9 +47,12 @@ export function useFileDeletion(reloadAlbums: () => Promise<void>): FileDeletion
 }
 
 /** Asks for the files to be deleted. Returns why some are still in the MP3 library; null when none is. */
-async function requestDeletion(relativePaths: readonly string[]): Promise<string | null> {
+async function requestDeletion(
+  libraryId: string,
+  relativePaths: readonly string[],
+): Promise<string | null> {
   try {
-    const outcome = await deleteMp3LibraryFiles([...relativePaths]);
+    const outcome = await deleteMp3LibraryFiles(libraryId, [...relativePaths]);
     return outcome.isSuccess ? null : outcome.failureReason;
   } catch (error) {
     // The request itself failed, not the deletion

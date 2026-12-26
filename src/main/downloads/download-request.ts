@@ -57,6 +57,7 @@ export const downloadRequestSchema: z.ZodType<DownloadRequest, unknown> = z.disc
         ...requestedEpisodeFields,
         channelId: z.string().nullable(),
         albumName: z.string(),
+        chosenLibraryIds: z.array(z.string().min(1)).nullable().catch(null),
         pictureUrl: z.string().nullable(),
         ownFileTags: mp3FileTagsSchema.nullable(),
       }),

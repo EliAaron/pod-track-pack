@@ -7,10 +7,13 @@ import { SINGLE_LINK_CHANNELS, type SingleLinkApi } from "@shared/single-link/si
 export const singleLinkApi: SingleLinkApi = {
   describeLink: (link) =>
     ipcRenderer.invoke(SINGLE_LINK_CHANNELS.describeLink, link) as Promise<Outcome<LinkTarget>>,
-  downloadSound: (link, albumName) =>
-    ipcRenderer.invoke(SINGLE_LINK_CHANNELS.downloadSound, link, albumName) as Promise<
-      Outcome<void>
-    >,
+  downloadSound: (link, albumName, chosenLibraryIds) =>
+    ipcRenderer.invoke(
+      SINGLE_LINK_CHANNELS.downloadSound,
+      link,
+      albumName,
+      chosenLibraryIds,
+    ) as Promise<Outcome<void>>,
   downloadMp3File: (link, tags) =>
     ipcRenderer.invoke(SINGLE_LINK_CHANNELS.downloadMp3File, link, tags) as Promise<Outcome<void>>,
   downloadOriginalAudio: (link, audioFormatId) =>

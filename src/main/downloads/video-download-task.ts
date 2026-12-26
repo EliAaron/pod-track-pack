@@ -47,6 +47,7 @@ export function createVideoDownloadTask(
       title: request.episode.title,
       pageUrl: request.episode.pageUrl,
       albumName: "",
+      chosenLibraryIds: null,
       qualityLabel: request.quality.label,
       estimatedSizeBytes: null,
     },

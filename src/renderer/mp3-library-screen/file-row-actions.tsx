@@ -2,8 +2,9 @@ import { ArrowDownToLine, ClockArrowUp, Send, Trash2 } from "lucide-react";
 import { isDownloadUnfinished } from "@shared/downloads/download";
 import { IconButton } from "@/components/icon-button";
 import { CancelDownloadButton } from "@/downloads/download-control-buttons";
-import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
 import { canSendToMp3Library } from "@/mp3-library/can-send-to-mp3-library";
+import { useMp3LibraryId } from "@/mp3-library/mp3-library-id";
+import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
 import { sendFilesToMp3Library, setFilesSentAutomatically } from "@/platform/mp3-library";
 import type { ListedFile } from "./listed-file";
 import { isFileSentWhenReady, nameFilesToSend } from "./to-send-list";
@@ -60,9 +61,10 @@ function DownloadSign() {
 
 /** Sends one waiting file to the MP3 library now; off while that can't be done. */
 function SendFileButton({ file }: Pick<FileRowActionsProps, "file">) {
+  const libraryId = useMp3LibraryId();
   const canSend = useMp3LibraryStatus(canSendToMp3Library);
   const send = () => {
-    sendFilesToMp3Library([file.relativePath]).catch((error: unknown) =>
+    sendFilesToMp3Library(libraryId, [file.relativePath]).catch((error: unknown) =>
       console.error("Could not send to the MP3 library.", error),
     );
   };
@@ -86,9 +88,10 @@ export function SentAutomaticallySign({ file }: Pick<FileRowActionsProps, "file"
 
 /** The `Send automatically` switch of one file to send, lit while it is on. */
 function SendAutomaticallyButton({ file }: Pick<FileRowActionsProps, "file">) {
+  const libraryId = useMp3LibraryId();
   const isOn = useMp3LibraryStatus((status) => isFileSentWhenReady(status.sendWhenReady, file));
   const toggle = () => {
-    setFilesSentAutomatically(nameFilesToSend([file]), !isOn).catch((error: unknown) =>
+    setFilesSentAutomatically(libraryId, nameFilesToSend([file]), !isOn).catch((error: unknown) =>
       console.error("Could not change Send automatically.", error),
     );
   };

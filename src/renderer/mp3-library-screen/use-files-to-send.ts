@@ -1,8 +1,10 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { MOTION_MILLISECONDS } from "@shared/motion/motion";
 import { useDeletionQuestion, type DeletionQuestion } from "@/hooks/use-deletion-question";
 import { useFadingDepartures } from "@/hooks/use-fading-departures";
+import { usePlainRequest } from "@/hooks/use-plain-request";
 import { useDownloadsToCome } from "@/mp3-library/downloads-to-come";
+import { useMp3LibraryId } from "@/mp3-library/mp3-library-id";
 import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
 import { deleteWaitingFiles } from "@/platform/mp3-library";
 import { getRowKey, type ListedAlbum, type ListedFile } from "./listed-file";
@@ -17,8 +19,8 @@ import { useTickedMp3LibraryFiles } from "./use-ticked-mp3-library-files";
  */
 export interface FilesToSend extends ListedFiles {
   /**
-   * The question whether to delete files: the ones of them that wait are moved to the Recycle Bin without
-   * being sent.
+   * The question whether to delete files: the ones of them that wait leave the list without being sent, to
+   * the Recycle Bin where no other library waits for them.
    */
   deletion: DeletionQuestion<ListedFile>;
   /** Why the last deletion left files, in plain words; null when it didn't. */
@@ -31,6 +33,7 @@ export interface FilesToSend extends ListedFiles {
  * `FileListRow`).
  */
 export function useFilesToSend(): FilesToSend {
+  const libraryId = useMp3LibraryId();
   const albums = useToSendAlbums();
   const { shownList: shownAlbums, leavingKeys } = useFadingDepartures(
     albums,
@@ -41,19 +44,15 @@ export function useFilesToSend(): FilesToSend {
   const rowKeysByPath = useMemo(() => mapRowKeysByPath(shownAlbums), [shownAlbums]);
   const sending = useSendingOnRows({ rowKeysByPath });
   const isSending = useMp3LibraryStatus((status) => status.sending !== null);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [failureReason, setFailureReason] = useState<string | null>(null);
-
+  const deletionRequest = usePlainRequest("The files couldn't be deleted.");
   const deletion = useDeletionQuestion((files: readonly ListedFile[]) => {
-    setIsDeleting(true);
-    setFailureReason(null);
-    deleteWaitingFiles(files.map((file) => file.relativePath))
-      .then((outcome) => setFailureReason(outcome.isSuccess ? null : outcome.failureReason))
-      .catch((error: unknown) => {
-        console.error("Could not delete the files to send.", error);
-        setFailureReason("The files couldn't be deleted.");
-      })
-      .finally(() => setIsDeleting(false));
+    deletionRequest.forgetFailure();
+    deletionRequest.follow(
+      deleteWaitingFiles(
+        libraryId,
+        files.map((file) => file.relativePath),
+      ),
+    );
   });
 
   return {
@@ -62,9 +61,9 @@ export function useFilesToSend(): FilesToSend {
     ticks,
     sending,
     askToDelete: (files) => deletion.ask(leaveOutDownloads(files)),
-    isDeletionBlocked: isDeleting || isSending,
+    isDeletionBlocked: deletionRequest.isRunning || isSending,
     deletion,
-    failureReason,
+    failureReason: deletionRequest.failureReason,
   };
 }
 

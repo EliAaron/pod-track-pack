@@ -62,6 +62,7 @@ export function createSoundDownloadTask(
       title: request.ownFileTags?.title ?? request.episode.title,
       pageUrl: request.episode.pageUrl,
       albumName: request.ownFileTags?.album ?? request.albumName,
+      chosenLibraryIds: request.chosenLibraryIds,
       qualityLabel: null,
       estimatedSizeBytes: estimateSoundSizeBytes(
         request.episode,

@@ -1,110 +1,104 @@
-import { FolderInput } from "lucide-react";
-import type { Mp3LibraryStatus } from "@shared/mp3-library/mp3-library";
-import { mp3LibrarySendingSettingsSection } from "@shared/mp3-library/mp3-library-settings";
-import { IconButton } from "@/components/icon-button";
+import { useState } from "react";
+import { Plus } from "lucide-react";
+import { UNKNOWN_MP3_LIBRARY_STATUS } from "@shared/mp3-library/mp3-library";
 import { SettingNote } from "@/components/setting-note";
-import { SettingSwitch } from "@/components/setting-switch";
-import { WithTooltip } from "@/components/with-tooltip";
-import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
-import { useChooseMp3LibraryFolder } from "@/mp3-library/use-choose-mp3-library-folder";
-import { usePersistentSettingsSection } from "@/settings/use-persistent-settings-section";
+import { Button } from "@/components/ui/button";
+import { Mp3LibraryIdContext } from "@/mp3-library/mp3-library-id";
+import { useMp3LibraryIds, useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
+import { AddMp3LibraryDialog } from "./add-mp3-library-dialog";
+import { Mp3LibraryFolderSetting } from "./mp3-library-folder-setting";
 import { Mp3LibraryOrganizingRules } from "./mp3-library-organizing-settings";
+import { LocalCopySetting, SendAutomaticallySetting } from "./mp3-library-sending-settings";
+import { Mp3LibrarySettingsGroup } from "./mp3-library-settings-group";
 import { SettingsGroup, SettingsPage } from "./settings-page";
 
 /**
  * The MP3 library page: the MP3 library's folder, how finished downloads are sent to it, and what the
- * MP3 library screen's Organize button does.
+ * MP3 library screen's Organize button does. More libraries can be added; each then has its own settings,
+ * and what is the same for all of them follows.
  */
 export function Mp3LibrarySettingsPage() {
+  const [isAddingLibrary, setIsAddingLibrary] = useState(false);
+  const libraryIds = useMp3LibraryIds();
+  const addLibrary = () => setIsAddingLibrary(true);
   return (
     <SettingsPage category="mp3Library">
+      {libraryIds.length > 1 ? (
+        <SeveralLibrariesGroups libraryIds={libraryIds} onAddLibrary={addLibrary} />
+      ) : (
+        <Mp3LibraryIdContext value={libraryIds[0] ?? UNKNOWN_MP3_LIBRARY_STATUS.id}>
+          <OnlyLibraryGroups onAddLibrary={addLibrary} />
+        </Mp3LibraryIdContext>
+      )}
+      <SettingsGroup title="Organize">
+        <Mp3LibraryOrganizingRules />
+      </SettingsGroup>
+      <AddMp3LibraryDialog isOpen={isAddingLibrary} onClose={() => setIsAddingLibrary(false)} />
+    </SettingsPage>
+  );
+}
+
+/** Props of `OnlyLibraryGroups`. */
+interface OnlyLibraryGroupsProps {
+  onAddLibrary: () => void;
+}
+
+/** The settings of the only MP3 library: its folder, and how files are sent to it. */
+function OnlyLibraryGroups({ onAddLibrary }: OnlyLibraryGroupsProps) {
+  const hasFolder = useMp3LibraryStatus((status) => status.chosenPathBelowDrive !== null);
+  return (
+    <>
       <SettingsGroup title="Location">
         <Mp3LibraryFolderSetting />
         <SettingNote>
           Any folder: on an MP3 player, a memory card, or this PC. A small marker file in it lets
           the app find it under any drive letter.
         </SettingNote>
+        {hasFolder && <AddLibraryButton onClick={onAddLibrary} />}
       </SettingsGroup>
       <SettingsGroup title="Sending">
-        <Mp3LibrarySendingSettings />
+        <SendAutomaticallySetting />
+        <SettingNote>
+          Every file is sent once it is downloaded and the MP3 library is connected.
+        </SettingNote>
+        <LocalCopySetting />
+        <SettingNote>Only after the sent copy is verified.</SettingNote>
       </SettingsGroup>
-      <SettingsGroup title="Organize">
-        <Mp3LibraryOrganizingRules />
-      </SettingsGroup>
-    </SettingsPage>
+    </>
   );
 }
 
-/**
- * The MP3 library's folder: where it is now (or that the MP3 library isn't connected), and a button to
- * choose it in a Windows dialog. When the picked folder can't be the MP3 library's, the reason shows under it.
- */
-function Mp3LibraryFolderSetting() {
-  const status = useMp3LibraryStatus();
-  const { chooseFolder, isChoosing, failureReason } = useChooseMp3LibraryFolder();
-  const folderText = status.isKnown ? describeMp3LibraryFolder(status) : "";
-  return (
-    <div className="flex flex-col gap-1">
-      <span className="text-muted-foreground">Folder</span>
-      <div className="flex items-center gap-1">
-        <WithTooltip text={folderText} isShownOnlyWhenCutOff>
-          <span
-            key={folderText}
-            dir="auto"
-            className="min-w-0 flex-1 animate-in truncate duration-standard fade-in"
-          >
-            {folderText}
-          </span>
-        </WithTooltip>
-        <IconButton label="Choose folder" isDisabled={isChoosing} onClick={chooseFolder}>
-          <FolderInput />
-        </IconButton>
-      </div>
-      {failureReason && (
-        <p role="alert" className="animate-in text-xs text-destructive duration-standard fade-in">
-          {failureReason}
-        </p>
-      )}
-    </div>
-  );
+/** Props of `SeveralLibrariesGroups`. */
+interface SeveralLibrariesGroupsProps extends OnlyLibraryGroupsProps {
+  libraryIds: readonly string[];
 }
 
-/** Writes where the MP3 library's folder is, or why that can't be said. */
-function describeMp3LibraryFolder(status: Mp3LibraryStatus): string {
-  if (status.chosenPathBelowDrive === null) {
-    return "Not selected";
-  }
-  if (status.folderPath !== null) {
-    return status.folderPath;
-  }
-  return status.chosenPathBelowDrive === ""
-    ? "Not connected"
-    : `Not connected (${status.chosenPathBelowDrive})`;
-}
-
-/** The two switches of sending: by itself, and whether the computer's copy goes once a file is sent. */
-function Mp3LibrarySendingSettings() {
-  const { values, updateValues } = usePersistentSettingsSection(mp3LibrarySendingSettingsSection);
+/** The settings of several MP3 libraries: those of each, and how files are sent to all of them. */
+function SeveralLibrariesGroups({ libraryIds, onAddLibrary }: SeveralLibrariesGroupsProps) {
   return (
     <>
-      <SettingSwitch
-        label="Send automatically"
-        isOn={values.isSentAutomatically}
-        onChange={(isOn) =>
-          updateValues((currentValues) => ({ ...currentValues, isSentAutomatically: isOn }))
-        }
-      />
-      <SettingNote>
-        Every file is sent once it is downloaded and the MP3 library is connected.
-      </SettingNote>
-      <SettingSwitch
-        label="Delete local copy after sending"
-        isOn={values.isComputerCopyRemoved}
-        onChange={(isOn) =>
-          updateValues((currentValues) => ({ ...currentValues, isComputerCopyRemoved: isOn }))
-        }
-      />
-      <SettingNote>Only after the sent copy is verified.</SettingNote>
+      {libraryIds.map((libraryId, index) => (
+        // The button stays under the last library, in its column
+        <div key={libraryId} className="mb-6 break-inside-avoid">
+          <Mp3LibraryIdContext value={libraryId}>
+            <Mp3LibrarySettingsGroup />
+          </Mp3LibraryIdContext>
+          {index === libraryIds.length - 1 && <AddLibraryButton onClick={onAddLibrary} />}
+        </div>
+      ))}
+      <SettingsGroup title="Sending">
+        <LocalCopySetting />
+        <SettingNote>Once every library it goes to has a verified copy.</SettingNote>
+      </SettingsGroup>
     </>
+  );
+}
+
+function AddLibraryButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button variant="outline" size="sm" className="self-start" onClick={onClick}>
+      <Plus />
+      Add library
+    </Button>
   );
 }

@@ -32,6 +32,7 @@ export interface DownloadTask {
     | "title"
     | "pageUrl"
     | "albumName"
+    | "chosenLibraryIds"
     | "qualityLabel"
     | "estimatedSizeBytes"
   >;
