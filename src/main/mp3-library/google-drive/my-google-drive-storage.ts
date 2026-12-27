@@ -2,6 +2,7 @@ import { runLimited } from "../../async/run-limited";
 import { describeFailure, PlainFailure } from "../../failures/plain-failure";
 import type { OpenedFile } from "../../files/opened-file";
 import { splitRelativePath } from "../../files/windows-names";
+import { waitOutBreaks } from "../../google-drive/connection-breaks";
 import type { DriveItem } from "../../google-drive/drive-item";
 import { writeDriveFolderLink } from "../../google-drive/drive-links";
 import type { UploadedDriveFile } from "../../google-drive/drive-upload";
@@ -108,7 +109,7 @@ export class MyGoogleDriveStorage implements LibraryStorage {
 
   /** Reads what is there now, by which a file finds its folder, and the one it replaces. */
   async prepareForFiles(): Promise<void> {
-    await this.files.read();
+    await waitOutBreaks(() => this.files.read());
   }
 
   async putFile(
@@ -126,7 +127,7 @@ export class MyGoogleDriveStorage implements LibraryStorage {
         properties: replaceTagEntries(replacedFile?.properties ?? {}, tags),
         target:
           replacedFile === null
-            ? { folderId: await this.files.requireFolderOf(relativePath) }
+            ? { folderId: await waitOutBreaks(() => this.files.requireFolderOf(relativePath)) }
             : { replacedFileId: replacedFile.id },
         onSentBytes: onStoredBytes,
       })

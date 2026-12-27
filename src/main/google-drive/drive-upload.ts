@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { PlainFailure } from "../failures/plain-failure";
 import type { OpenedFile } from "../files/opened-file";
 import { uploadToWeb } from "../network/web-uploads";
+import { waitOutBreaks } from "./connection-breaks";
 import { DRIVE_ITEM_FIELDS, driveItemSchema, type DriveItem } from "./drive-item";
 import { readGoogleAnswer } from "./google-answers";
 import {
@@ -76,7 +77,8 @@ export async function uploadToDrive(
   requests: GoogleRequests,
   uploadAddress: string,
 ): Promise<UploadedDriveFile> {
-  const partsAddress = await beginUpload(file, requests, uploadAddress);
+  // Begun twice, Google forgets the one that nothing is sent to
+  const partsAddress = await waitOutBreaks(() => beginUpload(file, requests, uploadAddress));
   const upload = new RunningUpload(partsAddress, file.source.sizeBytes, file.onSentBytes);
   const md5 = createHash("md5");
   let firstByte = 0;

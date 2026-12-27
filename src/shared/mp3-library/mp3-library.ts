@@ -54,7 +54,7 @@ export interface CopyingProgress {
   totalCount: number;
   /** The name of the file being copied now; of the last one once all are copied. */
   currentFileName: string;
-  /** The file being copied now, with how far its copy is; null once all are copied. */
+  /** The file being copied now, with how far its copy is; null before the first and once all are copied. */
   currentFile: CopyingFile | null;
   /** How much has been copied so far, of the file being copied too. */
   copiedBytes: number;

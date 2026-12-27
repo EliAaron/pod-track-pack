@@ -192,7 +192,7 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - **The app reaches only the files it put there itself,** not the rest of the user's Drive. Each library has a folder of its own there, named as the library, with a folder for each album. Files added to it by hand, e.g. in the browser, don't show in the app.
 - **There can be several,** with one sign-in, each with its own channels (Send to), e.g. one for the user and one to share with someone.
 - It counts as connected while the app is signed in and Google Drive can be reached. When Google asks for a new sign-in, the library's page says so, with a button for it. When the library's folder isn't there any more, as it was deleted in Google Drive or the app is signed in to another account, the page says that, with a button that makes a new one.
-- **Sent means uploaded:** a file counts as sent once it is in Google Drive and was checked there. After a short break in the connection an upload goes on from where it was. One that is cut off leaves no broken file, and the file stays in To send.
+- **Sent means uploaded:** a file counts as sent once it is in Google Drive and was checked there. After a break in the connection of up to about a minute the sending goes on from where it was, in the middle of a file as between two files. After a longer one it stops: no broken file is left, and what wasn't sent stays in To send.
 - Its room is the Google account's, which Gmail and Google Photos use too.
 - Files deleted from it go to Google Drive's trash, where they take up the account's room until Google Drive empties it, or the user does.
 - It has no Organize: the app itself names and tags what it puts there.

@@ -64,6 +64,22 @@ export class CopyingStopped extends Error {
 /** Thrown when the files to copy are out of reach. */
 class SourceDisconnected extends Error {}
 
+/** Returns how far a copying is as it begins: nothing of the files has been copied. */
+export function describeCopyingStart(
+  files: readonly FileToCopy[],
+  freeBytes: number | null,
+): CopyingReport {
+  return {
+    copiedCount: 0,
+    totalCount: files.length,
+    currentFileName: files[0]?.name ?? "",
+    currentFile: null,
+    copiedBytes: 0,
+    totalBytes: addUpSizes(files),
+    freeBytes,
+  };
+}
+
 /**
  * Copies files into an MP3 library's storage, one at a time and in order. Stops at the first file that can't
  * be copied, failing with a `CopyingStopped`; the files before it stay copied. A file that isn't wanted any
@@ -74,7 +90,7 @@ export async function copyFilesIntoMp3Library<TFile extends FileToCopy>(
   storage: LibraryStorage,
   options: CopyingOptions<TFile>,
 ): Promise<void> {
-  const totalBytes = files.reduce((sum, file) => sum + file.sizeBytes, 0);
+  const totalBytes = addUpSizes(files);
   const tellProgress = (progress: Omit<CopyingReport, "totalCount" | "totalBytes">) =>
     options.onProgress({ ...progress, totalCount: files.length, totalBytes });
   let finishedBytes = 0;
@@ -119,6 +135,10 @@ export async function copyFilesIntoMp3Library<TFile extends FileToCopy>(
     copiedBytes: totalBytes,
     freeBytes,
   });
+}
+
+function addUpSizes(files: readonly FileToCopy[]): number {
+  return files.reduce((sum, file) => sum + file.sizeBytes, 0);
 }
 
 function describeCopyingFile(

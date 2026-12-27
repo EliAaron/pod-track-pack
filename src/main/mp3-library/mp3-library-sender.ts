@@ -21,7 +21,12 @@ import { TimedProgress } from "../timing/timed-progress";
 import { writeFileCount } from "./file-count";
 import type { KeptMp3LibraryRecord } from "./kept-mp3-libraries";
 import type { Mp3LibraryContent } from "./mp3-library-content";
-import { CopyingStopped, type CopyingReport, type FileToCopy } from "./mp3-library-copying";
+import {
+  CopyingStopped,
+  describeCopyingStart,
+  type CopyingReport,
+  type FileToCopy,
+} from "./mp3-library-copying";
 import type { Mp3LibraryState } from "./mp3-library-state";
 import type { SeenFiles } from "./seen-files";
 
@@ -249,6 +254,8 @@ export class Mp3LibrarySender {
         }),
     );
     try {
+      // Shown before the library is asked to get ready: a break in the connection can make that take long
+      timedProgress.note(describeCopyingStart(files, this.status.freeBytes));
       await content.copyFilesIn(files, {
         isStillWanted: (file) =>
           filesToSend.isWaitingFor(this.id, file) && isStillWanted(file.relativePath),

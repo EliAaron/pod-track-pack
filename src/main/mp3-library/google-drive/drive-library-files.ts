@@ -1,6 +1,7 @@
 import type { Mp3LibraryFile } from "@shared/mp3-library/mp3-library";
 import type { OpenedFile } from "../../files/opened-file";
 import { splitRelativePath, toNameKey } from "../../files/windows-names";
+import { waitOutBreaks } from "../../google-drive/connection-breaks";
 import type { DriveItem } from "../../google-drive/drive-item";
 import { findAlbumName } from "../../sound-files/album-grouping";
 import type { StorageListing } from "../library-kind";
@@ -54,9 +55,11 @@ export class DriveLibraryFiles {
   /** Opens the file at a path to be read; returns null when it is gone. */
   async open(relativePath: string): Promise<OpenedFile | null> {
     const { drive } = this.folder;
-    const listedFile = await this.find(relativePath);
-    // It may have been changed or deleted since it was listed
-    const file = listedFile && (await drive.findItem(listedFile.id));
+    const file = await waitOutBreaks(async () => {
+      const listedFile = await this.find(relativePath);
+      // It may have been changed or deleted since it was listed
+      return listedFile && drive.findItem(listedFile.id);
+    });
     return file === null || file.isTrashed
       ? null
       : {

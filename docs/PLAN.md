@@ -468,7 +468,9 @@ Tried in the test copy (2026-12-27; decision 102), with a program on the compute
 - **The screens:** nothing moves when a kind of library is chosen, on signing in, or when a file is ticked; a wide and a narrow window.
 - **What steps 21 and 22 tried,** once more with this build: several libraries, one alone, Sync in every combination, by hand, long lists, and unplugging in the middle of a file.
 
-Not tried: the finished feature with the real Google Drive (only the test uploads above), the installed app on another person's computer, and the real player.
+Tried with the owner's real Google Drive (2026-12-27, two runs): signing in, and again after Disconnect; a library made there, its room, and another name for it; 19 files (about 80 MB, one of them 70 MB) sent in 80 seconds with the connection cut off twice on the way, each whole by its checksum; Share and Stop sharing; and the permission given back. In the first run the connection was cut twice in the same instant, as the sending began, which stopped it with nothing sent. Since then such breaks are waited out (decision 104), tried in the test copy: cut twice at once, no connection for 3 seconds at the start and again and again during the sending, and for longer than a minute.
+
+Not tried: the installed app on another person's computer, and the real player.
 
 ## Step 24 - Shared with me
 **What it adds:** someone else's library in Google Drive, added by the link they sent, to copy from only: by hand, with Sync, or by itself (`SPEC.md` 8, Shared with me).
@@ -507,7 +509,9 @@ Tried in the test copy (2026-12-27; decision 103), with two copies of the app an
 - **The screens:** nothing moves when a kind of library is chosen, when a link is pasted, or when a file is ticked; a wide and a narrow window, and four libraries.
 - **What was there before:** the tries of steps 21 to 23 again. Long lists (400 files in each library) are as quick as in step 22.
 
-Not tried: the finished feature with the real Google Drive (only the tests above), another computer and network, and the real player.
+Tried with the owner's real Google Drive (2026-12-27), by a second copy of the app that isn't signed in to Google: a library added by its link; its 19 files copied in 41 seconds, cut off on the way, each the same as it was sent; a new file that came by itself with Copy automatically; a file deleted by the library's owner, told as deleted; and the link turned off, after which nothing else counted as deleted.
+
+Not tried: another computer and network, a first copy so large that Google refuses more for a while, and the real player.
 
 ## Open points for the owner
 - **Publishing the registration with Google** (step 23): whether to put up the home page and the privacy policy it asks for. It ends the sign-in every 7 days, and lets others use a Google Drive of their own. Shared with me works without it.
