@@ -1,6 +1,6 @@
 import { BrowserWindow, dialog, ipcMain, type OpenDialogOptions } from "electron";
 import { z } from "zod";
-import { UNREAD_MP3_LIBRARY_LISTING } from "@shared/mp3-library/mp3-library";
+import { UNREAD_MP3_LIBRARY_LISTING, type AutomaticCopying } from "@shared/mp3-library/mp3-library";
 import { MP3_LIBRARY_CHANNELS, type NewMp3Library } from "@shared/mp3-library/mp3-library-ipc";
 import { MP3_LIBRARY_KIND_IDS } from "@shared/mp3-library/mp3-library-kinds";
 import { requireNonEmptyString } from "../ipc/ipc-argument-validation";
@@ -19,11 +19,19 @@ const FILES_TO_SEND_SCHEMA = z.object({
   downloadIds: z.array(z.string().min(1)),
 });
 
+const KIND_ID_SCHEMA = z.enum(MP3_LIBRARY_KIND_IDS);
+
+const AUTOMATIC_COPYING_SCHEMA: z.ZodType<AutomaticCopying, unknown> = z.object({
+  isOn: z.boolean(),
+  targetLibraryId: z.string().min(1).nullable(),
+});
+
 const NEW_LIBRARY_SCHEMA: z.ZodType<NewMp3Library, unknown> = z.object({
   name: z.string(),
-  kindId: z.enum(MP3_LIBRARY_KIND_IDS),
+  kindId: KIND_ID_SCHEMA,
   address: z.string(),
   channelIds: CHANNEL_IDS_SCHEMA,
+  automaticCopying: AUTOMATIC_COPYING_SCHEMA,
 });
 
 /** Answers the pages' requests about the MP3 libraries, and sends them their status on every change. */
@@ -38,8 +46,14 @@ export function registerMp3LibraryIpcHandlers(mp3Libraries: Mp3Libraries): void 
   registerLibraryContentHandlers(mp3Libraries);
 }
 
-/** Answers the requests that change which MP3 libraries there are, their names, and their channels. */
+/** Answers the requests that change which MP3 libraries there are, and what the user set for each. */
 function registerLibraryListHandlers(mp3Libraries: Mp3Libraries): void {
+  ipcMain.handle(MP3_LIBRARY_CHANNELS.lookUpPlace, (_event, kindId: unknown, address: unknown) =>
+    toOutcome(() =>
+      mp3Libraries.lookUpPlace(KIND_ID_SCHEMA.parse(kindId), z.string().parse(address)),
+    ),
+  );
+
   ipcMain.handle(MP3_LIBRARY_CHANNELS.addLibrary, (_event, library: unknown) =>
     toOutcome(() => mp3Libraries.addLibrary(NEW_LIBRARY_SCHEMA.parse(library))),
   );
@@ -61,6 +75,14 @@ function registerLibraryListHandlers(mp3Libraries: Mp3Libraries): void {
         requireLibraryId(libraryId),
         CHANNEL_IDS_SCHEMA.parse(channelIds),
       ),
+  );
+
+  ipcMain.handle(
+    MP3_LIBRARY_CHANNELS.setAutomaticCopying,
+    (_event, libraryId: unknown, automaticCopying: unknown) =>
+      mp3Libraries
+        .findLibrary(requireLibraryId(libraryId))
+        ?.setAutomaticCopying(AUTOMATIC_COPYING_SCHEMA.parse(automaticCopying)),
   );
 }
 

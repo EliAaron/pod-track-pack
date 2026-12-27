@@ -104,6 +104,16 @@ export interface OrganizingProgress {
   times: WorkTimes;
 }
 
+/** Whether an MP3 library's new files are copied to another one by themselves ("Copy automatically"). */
+export interface AutomaticCopying {
+  isOn: boolean;
+  /** The id of the library they are copied to; null while none was chosen. */
+  targetLibraryId: string | null;
+}
+
+/** An MP3 library whose files are copied to another one only when the user does that. */
+export const NO_AUTOMATIC_COPYING: AutomaticCopying = { isOn: false, targetLibraryId: null };
+
 /** How much room the MP3 library's drive had when the MP3 library was last connected. */
 export interface RememberedDriveSpace {
   freeBytes: number;
@@ -156,6 +166,8 @@ export interface Mp3LibraryStatus extends Mp3LibraryPlace {
   arrivedFiles: ArrivedFile[];
   /** The organizing of the MP3 library's files in progress; null while none runs. */
   organizing: OrganizingProgress | null;
+  /** Whether its new files are copied to another library by themselves, and to which. */
+  automaticCopying: AutomaticCopying;
   /** The copying between it and another library in progress; null while none runs. */
   transfer: TransferProgress | null;
   /**
@@ -173,6 +185,8 @@ export interface Mp3LibraryStatus extends Mp3LibraryPlace {
 /** The MP3 libraries as the pages show them, in the order they were added. */
 export interface Mp3LibrariesStatus {
   libraries: Mp3LibraryStatus[];
+  /** The kinds that a library can be added of. */
+  offeredKindIds: Mp3LibraryKindId[];
 }
 
 /**
@@ -248,6 +262,7 @@ export const UNKNOWN_MP3_LIBRARY_STATUS: Mp3LibraryStatus = {
     canChooseFolder: false,
     canBeOrganized: false,
     canBeShared: false,
+    isReadOnly: false,
     trashName: null,
   },
   isKnown: false,
@@ -262,6 +277,7 @@ export const UNKNOWN_MP3_LIBRARY_STATUS: Mp3LibraryStatus = {
   sending: null,
   sendingFailureReason: null,
   organizing: null,
+  automaticCopying: NO_AUTOMATIC_COPYING,
   transfer: null,
   transferFailureReason: null,
   contentRevision: 0,

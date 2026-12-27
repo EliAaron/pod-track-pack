@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import type { RememberedDriveSpace } from "@shared/mp3-library/mp3-library";
+import {
+  NO_AUTOMATIC_COPYING,
+  type AutomaticCopying,
+  type RememberedDriveSpace,
+} from "@shared/mp3-library/mp3-library";
 import { MP3_LIBRARY_KIND_IDS, type Mp3LibraryKindId } from "@shared/mp3-library/mp3-library-kinds";
 import {
   createSendWhenReadyMarks,
@@ -21,18 +25,24 @@ interface KeptMp3Library {
   locator: LibraryLocator;
   /** Which of the files to send go to it by themselves. */
   sendWhenReady: SendWhenReadyMarks;
+  automaticCopying: AutomaticCopying;
   /** How much room it had when it was last connected; null when that was never read. */
   rememberedSpace: RememberedDriveSpace | null;
 }
 
 /** What a library is added with. */
-type AddedMp3Library = Pick<KeptMp3Library, "name" | "kindId">;
+type AddedMp3Library = Pick<KeptMp3Library, "name" | "kindId" | "automaticCopying">;
 
 /**
  * The library that is there without anyone having added it. Its id is the same on every computer, so the
  * channels of a backup find it.
  */
-const FIRST_LIBRARY = { id: "first", name: "MP3 library", kindId: "folder" } as const;
+const FIRST_LIBRARY = {
+  id: "first",
+  name: "MP3 library",
+  kindId: "folder",
+  automaticCopying: NO_AUTOMATIC_COPYING,
+} as const;
 
 const KEY_SCHEMA = z.string().min(1);
 
@@ -47,6 +57,10 @@ const KEPT_LIBRARY_SCHEMA: z.ZodType<KeptMp3Library, unknown> = z.object({
       relativePaths: listOfValid(KEY_SCHEMA).catch([]),
       downloadIds: listOfValid(KEY_SCHEMA).catch([]),
     }),
+  }),
+  automaticCopying: completeObject({
+    isOn: z.boolean().catch(false),
+    targetLibraryId: z.string().min(1).nullable().catch(null),
   }),
   rememberedSpace: z
     .object({
@@ -126,6 +140,7 @@ function createKeptLibrary({
   id,
   name,
   kindId,
+  automaticCopying,
 }: AddedMp3Library & Pick<KeptMp3Library, "id">): KeptMp3Library {
   return {
     id,
@@ -133,6 +148,7 @@ function createKeptLibrary({
     kindId,
     locator: {},
     sendWhenReady: createSendWhenReadyMarks(false),
+    automaticCopying,
     rememberedSpace: null,
   };
 }

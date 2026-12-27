@@ -1,7 +1,11 @@
 import { ipcRenderer } from "electron";
 import type { Outcome } from "@shared/ipc/outcome";
 import type { Mp3LibrariesStatus, Mp3LibraryListing } from "@shared/mp3-library/mp3-library";
-import { MP3_LIBRARY_CHANNELS, type Mp3LibraryApi } from "@shared/mp3-library/mp3-library-ipc";
+import {
+  MP3_LIBRARY_CHANNELS,
+  type FoundLibraryPlace,
+  type Mp3LibraryApi,
+} from "@shared/mp3-library/mp3-library-ipc";
 import { FollowedStatusChannel } from "./followed-status-channel";
 
 const mp3LibrariesStatusChannel = new FollowedStatusChannel<Mp3LibrariesStatus>({
@@ -12,6 +16,8 @@ const mp3LibrariesStatusChannel = new FollowedStatusChannel<Mp3LibrariesStatus>(
 /** Renderer side of the MP3 library feature: forwards calls to the main process over IPC. */
 export const mp3LibraryApi: Mp3LibraryApi = {
   subscribeToStatus: (listener) => mp3LibrariesStatusChannel.subscribe(listener),
+  lookUpPlace: (kindId, address) =>
+    requestOutcome<FoundLibraryPlace>(MP3_LIBRARY_CHANNELS.lookUpPlace, kindId, address),
   addLibrary: (library) => requestOutcome(MP3_LIBRARY_CHANNELS.addLibrary, library),
   renameLibrary: (libraryId, name) =>
     requestOutcome(MP3_LIBRARY_CHANNELS.renameLibrary, libraryId, name),
@@ -26,6 +32,12 @@ export const mp3LibraryApi: Mp3LibraryApi = {
       MP3_LIBRARY_CHANNELS.setLibraryChannels,
       libraryId,
       channelIds,
+    ) as Promise<void>,
+  setAutomaticCopying: (libraryId, automaticCopying) =>
+    ipcRenderer.invoke(
+      MP3_LIBRARY_CHANNELS.setAutomaticCopying,
+      libraryId,
+      automaticCopying,
     ) as Promise<void>,
   setSentAutomatically: (libraryId, isSentAutomatically) =>
     ipcRenderer.invoke(

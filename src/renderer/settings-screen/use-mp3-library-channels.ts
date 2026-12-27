@@ -3,7 +3,7 @@ import type { Channel } from "@shared/channels/channel";
 import { keepKnownLibraryIds } from "@shared/mp3-library/library-destinations";
 import { useChannelOverviews } from "@/channels/channels-status";
 import { useMp3LibraryId } from "@/mp3-library/mp3-library-id";
-import { useMp3LibraryIds } from "@/mp3-library/mp3-library-status";
+import { useDestinationMp3LibraryIds } from "@/mp3-library/mp3-library-status";
 
 /** The channels, and which of them go to an MP3 library. */
 interface Mp3LibraryChannels {
@@ -18,7 +18,7 @@ interface Mp3LibraryChannels {
 /** Returns the channels, and which of them go to the MP3 library that the component is about. */
 export function useMp3LibraryChannels(): Mp3LibraryChannels {
   const libraryId = useMp3LibraryId();
-  const libraryIds = useMp3LibraryIds();
+  const libraryIds = useDestinationMp3LibraryIds();
   const overviews = useChannelOverviews();
   return useMemo(() => {
     const channels = overviews.map(({ channel }) => channel);

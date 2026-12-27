@@ -1,7 +1,7 @@
-import { MP3_LIBRARY_KIND_IDS, type Mp3LibraryKindId } from "@shared/mp3-library/mp3-library-kinds";
+import type { Mp3LibraryKindId } from "@shared/mp3-library/mp3-library-kinds";
 import { SegmentedChoice } from "@/components/segmented-choice";
-import { useGoogleAccountStatus } from "@/google-account/google-account-status";
 import { MP3_LIBRARY_KIND_LOOKS } from "@/mp3-library/mp3-library-kind-looks";
+import { useOfferedMp3LibraryKindIds } from "@/mp3-library/mp3-library-status";
 
 /** Props of `LibraryKindChoice`. */
 interface LibraryKindChoiceProps {
@@ -11,11 +11,11 @@ interface LibraryKindChoiceProps {
 
 /** The kind of a new MP3 library, out of those the app offers; nothing where that is only one. */
 export function LibraryKindChoice({ kindId, onChange }: LibraryKindChoiceProps) {
-  const { isOffered: isGoogleDriveOffered } = useGoogleAccountStatus();
-  const options = MP3_LIBRARY_KIND_IDS.filter(
-    (offeredId) => offeredId !== "myGoogleDrive" || isGoogleDriveOffered,
-  ).map((offeredId) => ({ value: offeredId, ...MP3_LIBRARY_KIND_LOOKS[offeredId] }));
-  if (options.length === 1) {
+  const options = useOfferedMp3LibraryKindIds().map((offeredId) => ({
+    value: offeredId,
+    ...MP3_LIBRARY_KIND_LOOKS[offeredId],
+  }));
+  if (options.length < 2) {
     return null;
   }
   return (

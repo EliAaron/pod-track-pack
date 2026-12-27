@@ -1,11 +1,21 @@
 import type { Mp3LibraryFile } from "@shared/mp3-library/mp3-library";
+import type { OpenedFile } from "../../files/opened-file";
 import { splitRelativePath, toNameKey } from "../../files/windows-names";
 import type { DriveItem } from "../../google-drive/drive-item";
+import { findAlbumName } from "../../sound-files/album-grouping";
 import type { StorageListing } from "../library-kind";
 import { placeDriveFiles, type DrivePlaces, type PlacedDriveFile } from "./drive-file-paths";
 import { readTagEntries } from "./drive-file-tags";
 import { readDriveLibrary, type DriveLibraryFolder } from "./drive-library-reading";
-import type { KnownDriveFiles } from "./known-drive-files";
+import type { KnownDriveFile, KnownDriveFiles } from "./known-drive-files";
+
+/** What a reading of the files found. */
+interface PlacesReading {
+  places: DrivePlaces;
+  /** The files known before of which can't be told now whether they are still there. */
+  unknownFiles: KnownDriveFile[];
+  isWhole: boolean;
+}
 
 /**
  * The files of a library in a folder of Google Drive, by their paths below it: as last read, with what the app
@@ -26,14 +36,35 @@ export class DriveLibraryFiles {
 
   /** Reads the files afresh. Fails plainly when the library's folder isn't there. */
   async read(): Promise<StorageListing> {
-    const { places, isWhole } = await this.readPlaces();
-    return { files: places.files.map(describeFile), isWhole };
+    const { places, unknownFiles, isWhole } = await this.readPlaces();
+    return {
+      files: places.files.map(describeFile),
+      // In the user's own Google Drive the next reading tells what became of them
+      isWhole: isWhole && (!this.folder.isOwn || unknownFiles.length === 0),
+      unseenFiles: unknownFiles.map(({ albumName, name }) => ({ albumName, name })),
+    };
   }
 
   /** Returns the file at a path; null when there is none. */
   async find(relativePath: string): Promise<DriveItem | null> {
     const { files } = await this.getPlaces();
     return files.find((file) => isAtPath(file, relativePath))?.item ?? null;
+  }
+
+  /** Opens the file at a path to be read; returns null when it is gone. */
+  async open(relativePath: string): Promise<OpenedFile | null> {
+    const { drive } = this.folder;
+    const listedFile = await this.find(relativePath);
+    // It may have been changed or deleted since it was listed
+    const file = listedFile && (await drive.findItem(listedFile.id));
+    return file === null || file.isTrashed
+      ? null
+      : {
+          sizeBytes: file.sizeBytes,
+          modifiedAtMilliseconds: file.modifiedAtMilliseconds,
+          md5: file.md5,
+          read: () => drive.readContent(file),
+        };
   }
 
   /** Returns the id of the folder that a file of the given path goes into, made where it isn't there. */
@@ -70,33 +101,36 @@ export class DriveLibraryFiles {
     return this.places ?? (await this.readPlaces()).places;
   }
 
-  private async readPlaces(): Promise<{ places: DrivePlaces; isWhole: boolean }> {
+  private async readPlaces(): Promise<PlacesReading> {
     const { changeCount, deletedIds, folder } = this;
+    const knownFiles = this.knownFiles.read(folder.folderId);
     const { tree, unknownIds, isWhole } = await readDriveLibrary(folder, {
-      fileIds: this.knownFiles.read(folder.folderId),
+      fileIds: knownFiles.map(({ id }) => id),
       deletedIds,
     });
     const places = placeDriveFiles(folder.folderId, tree);
+    const unknownFiles = knownFiles.filter(({ id }) => unknownIds.has(id));
     // What the app changed meanwhile, it knows better than this reading does
     if (changeCount === this.changeCount) {
       this.places = places;
-      this.keepKnownFiles([...listFileIds(places), ...unknownIds]);
+      this.keepKnownFiles([...listKnownFiles(places), ...unknownFiles]);
     }
-    return { places, isWhole };
+    return { places, unknownFiles, isWhole };
   }
 
   private changePlaces(places: DrivePlaces): void {
     this.changeCount++;
     this.places = places;
-    const fileIds = new Set([
-      ...this.knownFiles.read(this.folder.folderId).filter((id) => !this.deletedIds.has(id)),
-      ...listFileIds(places),
-    ]);
-    this.keepKnownFiles([...fileIds]);
+    const filesThere = listKnownFiles(places);
+    const idsThere = new Set(filesThere.map(({ id }) => id));
+    const otherFiles = this.knownFiles
+      .read(this.folder.folderId)
+      .filter(({ id }) => !idsThere.has(id) && !this.deletedIds.has(id));
+    this.keepKnownFiles([...filesThere, ...otherFiles]);
   }
 
-  private keepKnownFiles(fileIds: readonly string[]): void {
-    this.knownFiles.keep(this.folder.folderId, fileIds);
+  private keepKnownFiles(files: readonly KnownDriveFile[]): void {
+    this.knownFiles.keep(this.folder.folderId, files);
   }
 
   /** Returns the id of the folder at a path below the library's, made where it isn't there. */
@@ -124,8 +158,11 @@ function isAtPath(file: PlacedDriveFile, relativePath: string): boolean {
   return toNameKey(file.relativePath) === toNameKey(relativePath);
 }
 
-function listFileIds({ files }: DrivePlaces): string[] {
-  return files.map(({ item }) => item.id);
+function listKnownFiles({ files }: DrivePlaces): KnownDriveFile[] {
+  return files.map((file) => {
+    const describedFile = describeFile(file);
+    return { id: file.item.id, albumName: findAlbumName(describedFile), name: describedFile.name };
+  });
 }
 
 /** Describes a file as the MP3 library screen shows it. */

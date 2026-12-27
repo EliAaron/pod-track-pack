@@ -109,7 +109,7 @@ function checkGoogleRegistration() {
   }
   if (registration === null) {
     stop(
-      "The google-registration folder is missing: without it the app can't use Google Drive (docs/guides/google-drive-registration.md, step 7).",
+      "The google-registration folder is missing: without it the app can't use Google Drive (docs/guides/google-drive-registration.md, steps 7 and 8).",
     );
   }
 }

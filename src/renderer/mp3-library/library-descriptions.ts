@@ -16,11 +16,14 @@ export function describeMissingRoom(missingBytes: number): string {
 }
 
 /**
- * Writes how one of several MP3 libraries stands, what waits for it, and how much room is missing for that
- * (0 for none), a line each.
+ * Writes how one of several MP3 libraries stands, what waits for it (or that nothing can be sent to it), and
+ * how much room is missing for that (0 for none), a line each.
  */
 export function describeLibrary(status: Mp3LibraryStatus, missingBytes: number): string {
-  const lines = [describePresence(status), describeWaitingFiles(status.waitingFiles)];
+  const lines = [
+    describePresence(status),
+    status.abilities.isReadOnly ? "Read-only" : describeWaitingFiles(status.waitingFiles),
+  ];
   return (missingBytes > 0 ? [...lines, describeMissingRoom(missingBytes)] : lines).join("\n");
 }
 

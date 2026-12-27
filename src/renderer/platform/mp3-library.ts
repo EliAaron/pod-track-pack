@@ -1,7 +1,11 @@
 import type { Outcome } from "@shared/ipc/outcome";
 import type { Unsubscribe } from "@shared/ipc/subscription";
-import type { Mp3LibrariesStatus, Mp3LibraryListing } from "@shared/mp3-library/mp3-library";
-import type { NewMp3Library } from "@shared/mp3-library/mp3-library-ipc";
+import type {
+  AutomaticCopying,
+  Mp3LibrariesStatus,
+  Mp3LibraryListing,
+} from "@shared/mp3-library/mp3-library";
+import type { FoundLibraryPlace, NewMp3Library } from "@shared/mp3-library/mp3-library-ipc";
 import type { FilesToSendSelection } from "@shared/mp3-library/send-when-ready";
 import { getPreloadApi } from "./preload-api-access";
 
@@ -13,8 +17,16 @@ export function subscribeToMp3LibrariesStatus(
 }
 
 /**
- * Adds an MP3 library: a folder with a name, and the channels whose files go to it too from now on. Fails
- * with the reason the folder or the name can't be used, in plain words.
+ * Looks up the library that a link leads to, which someone else shares. Fails with the reason it can't be
+ * added, in plain words.
+ */
+export function lookUpSharedMp3Library(link: string): Promise<Outcome<FoundLibraryPlace>> {
+  return getPreloadApi().mp3Library.lookUpPlace("sharedWithMe", link);
+}
+
+/**
+ * Adds an MP3 library: its place and its name, and the channels whose files go to it too from now on. Fails
+ * with the reason the place or the name can't be used, in plain words.
  */
 export function addMp3Library(library: NewMp3Library): Promise<Outcome<void>> {
   return getPreloadApi().mp3Library.addLibrary(library);
@@ -70,6 +82,14 @@ export function stopSharingMp3Library(libraryId: string): Promise<Outcome<void>>
  */
 export function setMp3LibraryChannels(libraryId: string, channelIds: string[]): Promise<void> {
   return getPreloadApi().mp3Library.setLibraryChannels(libraryId, channelIds);
+}
+
+/** Says whether an MP3 library's new files are copied to another one by themselves, and to which. */
+export function setMp3LibraryAutomaticCopying(
+  libraryId: string,
+  automaticCopying: AutomaticCopying,
+): Promise<void> {
+  return getPreloadApi().mp3Library.setAutomaticCopying(libraryId, automaticCopying);
 }
 
 /** Switches an MP3 library's `Send automatically`, for every file to send to it and the later ones. */

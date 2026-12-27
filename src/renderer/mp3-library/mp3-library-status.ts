@@ -4,12 +4,14 @@ import {
   type Mp3LibrariesStatus,
   type Mp3LibraryStatus,
 } from "@shared/mp3-library/mp3-library";
+import type { Mp3LibraryKindId } from "@shared/mp3-library/mp3-library-kinds";
 import { subscribeToMp3LibrariesStatus } from "@/platform/mp3-library";
 import { createFollowedStatus } from "@/state/followed-status";
 import { useMp3LibraryId } from "./mp3-library-id";
 
 const followedStatus = createFollowedStatus<Mp3LibrariesStatus>(subscribeToMp3LibrariesStatus, {
   libraries: [],
+  offeredKindIds: [],
 });
 
 /**
@@ -18,6 +20,11 @@ const followedStatus = createFollowedStatus<Mp3LibrariesStatus>(subscribeToMp3Li
  */
 export function useMp3Libraries(): Mp3LibraryStatus[] {
   return followedStatus.useStatus((status) => status.libraries);
+}
+
+/** Returns the status of the MP3 libraries that files can be sent to, as `useMp3Libraries` does. */
+export function useDestinationMp3Libraries(): Mp3LibraryStatus[] {
+  return useListFromMp3Libraries(listDestinations);
 }
 
 /**
@@ -35,6 +42,18 @@ export function useListFromMp3Libraries<TEntry>(
 /** Returns the MP3 libraries' ids, in the order they were added; the same list until it changes. */
 export function useMp3LibraryIds(): string[] {
   return useListFromMp3Libraries((libraries) => libraries.map(({ id }) => id));
+}
+
+/** Returns the ids of the MP3 libraries that files can be sent to, as `useMp3LibraryIds` does. */
+export function useDestinationMp3LibraryIds(): string[] {
+  return useListFromMp3Libraries((libraries) => listDestinations(libraries).map(({ id }) => id));
+}
+
+/** Returns the kinds an MP3 library can be added of; none until the status has arrived. */
+export function useOfferedMp3LibraryKindIds(): Mp3LibraryKindId[] {
+  return followedStatus.useStatus(
+    useShallow((status: Mp3LibrariesStatus) => status.offeredKindIds),
+  );
 }
 
 /** Returns the MP3 libraries' names, by their ids; the same object until one changes. */
@@ -70,6 +89,10 @@ export function useMp3LibraryStatusOf<TPart>(
 /** Returns an MP3 library's latest status, outside a component's drawing (e.g. when a reading starts). */
 export function getMp3LibraryStatus(libraryId: string): Mp3LibraryStatus {
   return findLibrary(followedStatus.getStatus(), libraryId);
+}
+
+function listDestinations(libraries: readonly Mp3LibraryStatus[]): Mp3LibraryStatus[] {
+  return libraries.filter(({ abilities }) => !abilities.isReadOnly);
 }
 
 /** Finds a library's status; one that isn't there (not yet, or not any more) counts as not looked for yet. */

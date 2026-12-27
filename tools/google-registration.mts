@@ -9,6 +9,11 @@ import type { GoogleRegistration } from "../src/main/google-drive/google-registr
 /** The folder with the registration's files, in the project's folder. Git ignores it. */
 const REGISTRATION_FOLDER_NAME = "google-registration";
 
+/** The file with the app's API key, which Google shows as a text only. */
+const API_KEY_FILE_NAME = "api-key.txt";
+
+const API_KEY_PATTERN = /^[\w-]{20,}$/;
+
 /** What the file that Google gives for a desktop app holds. */
 /* eslint-disable @typescript-eslint/naming-convention -- Google's own names */
 const CLIENT_FILE_SCHEMA = z.object({
@@ -28,7 +33,22 @@ export function readRegistrationFiles(projectPath: string): GoogleRegistration |
     return null;
   }
   const { installed: client } = readClientFile(folderPath);
-  return { clientId: client.client_id, clientSecret: client.client_secret };
+  return {
+    client: { clientId: client.client_id, clientSecret: client.client_secret },
+    apiKey: readApiKeyFile(folderPath),
+  };
+}
+
+/** Reads the file that the app's API key was saved in. */
+function readApiKeyFile(folderPath: string): string {
+  const filePath = join(folderPath, API_KEY_FILE_NAME);
+  const apiKey = existsSync(filePath) ? readFileSync(filePath, "utf8").trim() : "";
+  if (!API_KEY_PATTERN.test(apiKey)) {
+    throw new Error(
+      `${folderPath} has to hold ${API_KEY_FILE_NAME} with the API key, and nothing else.`,
+    );
+  }
+  return apiKey;
 }
 
 /** Reads the file that Google gave for the app: the folder's only JSON file, whatever its name. */

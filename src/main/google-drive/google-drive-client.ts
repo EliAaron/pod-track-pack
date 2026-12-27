@@ -8,12 +8,15 @@ import {
 } from "./drive-item";
 import { uploadToDrive, type DriveFileUpload, type UploadedDriveFile } from "./drive-upload";
 import type { GoogleAddresses } from "./google-addresses";
-import { readGoogleAnswer } from "./google-answers";
+import { parseGoogleAnswer, readGoogleAnswer } from "./google-answers";
 import { GoogleRefusal } from "./google-failures";
 import type { GoogleRequests } from "./google-requests";
 
-/** How many folders are asked for in one question: an address can only be so long. */
+/** How many folders are asked for in one question where Google tells what lies in which. */
 const FOLDERS_PER_QUESTION = 40;
+
+/** How many questions are asked at the same time. */
+const CONCURRENT_QUESTIONS = 8;
 
 /** How much one answer of a search brings at most: as much as Google allows. */
 const ITEMS_PER_ANSWER = 1000;
@@ -37,6 +40,14 @@ interface NewDriveFolder {
   appProperties?: Record<string, string>;
 }
 
+/** Whose a file or a folder in Google Drive is, by a name or an e-mail address at least. */
+export interface DriveOwner {
+  /** Their name; empty where Google doesn't tell it. */
+  name: string;
+  /** The e-mail address of their Google account; empty where Google doesn't tell it. */
+  emailAddress: string;
+}
+
 /** The room of a Google account. */
 export interface DriveSpace {
   freeBytes: number;
@@ -57,15 +68,26 @@ const SPACE_ANSWER_SCHEMA = z.object({
   }),
 });
 
+const OWNERS_ANSWER_SCHEMA = z.object({
+  owners: z.array(
+    z.object({ displayName: z.string().catch(""), emailAddress: z.string().catch("") }),
+  ),
+});
+
 const PERMISSIONS_ANSWER_SCHEMA = z.object({
   permissions: z.array(z.object({ id: z.string() })).catch([]),
 });
 
 /** A Google Drive, as whoever the requests are made for sees it: its files and folders, and sharing them. */
 export class GoogleDriveClient {
+  /**
+   * @param arePlacesTold False where Google may not tell in which folder something lies, as to whoever has
+   *   only a link: each folder is asked for by itself then.
+   */
   constructor(
     private readonly requests: GoogleRequests,
     private readonly addresses: Pick<GoogleAddresses, "drive" | "driveUpload">,
+    private readonly arePlacesTold = true,
   ) {}
 
   /**
@@ -85,14 +107,26 @@ export class GoogleDriveClient {
 
   /** Finds what lies directly in folders, without what is in the trash. */
   async listFolders(folderIds: readonly string[]): Promise<DriveSearchResult> {
-    const questions = splitIntoParts(folderIds, FOLDERS_PER_QUESTION).map((ids) =>
-      this.search(ids.map((id) => `${writeText(id)} in parents`).join(" or ")),
-    );
-    const results = await Promise.all(questions);
+    const questions = splitIntoParts(folderIds, this.arePlacesTold ? FOLDERS_PER_QUESTION : 1);
+    const results: DriveSearchResult[] = [];
+    for (const askedTogether of splitIntoParts(questions, CONCURRENT_QUESTIONS)) {
+      results.push(...(await Promise.all(askedTogether.map((ids) => this.listAtOnce(ids)))));
+    }
     return {
       items: results.flatMap(({ items }) => items),
       isWhole: results.every(({ isWhole }) => isWhole),
     };
+  }
+
+  /** Returns whose a file or a folder is; null where Google doesn't tell. */
+  async findOwner(itemId: string): Promise<DriveOwner | null> {
+    const { text } = await this.requests.ask(this.writeItemAddress(itemId), {
+      parameters: { fields: "owners(displayName,emailAddress)" },
+    });
+    const [owner] = OWNERS_ANSWER_SCHEMA.safeParse(parseGoogleAnswer(text)).data?.owners ?? [];
+    return owner === undefined || `${owner.displayName}${owner.emailAddress}` === ""
+      ? null
+      : { name: owner.displayName, emailAddress: owner.emailAddress };
   }
 
   /** Finds the folders that this app made with something of its own written to them. */
@@ -180,6 +214,19 @@ export class GoogleDriveClient {
     await this.requests.ask(address, { method: "DELETE" }).catch(ignoreNotFound);
   }
 
+  /** Finds what lies directly in folders with one question. */
+  private async listAtOnce(folderIds: readonly string[]): Promise<DriveSearchResult> {
+    const { items, isWhole } = await this.search(
+      folderIds.map((id) => `${writeText(id)} in parents`).join(" or "),
+    );
+    return {
+      items: this.arePlacesTold
+        ? items
+        : items.map((item) => ({ ...item, parentIds: [...folderIds] })),
+      isWhole,
+    };
+  }
+
   /** Finds everything that isn't in the trash and answers to a condition, in Google's own terms. */
   private async search(condition: string): Promise<DriveSearchResult> {
     const items: DriveItem[] = [];
@@ -205,11 +252,6 @@ export class GoogleDriveClient {
   private writeItemAddress(itemId: string): string {
     return `${this.addresses.drive}/files/${encodeURIComponent(itemId)}`;
   }
-}
-
-/** Returns the page that shows a folder of Google Drive in a browser: its link, for whoever it is shared with. */
-export function writeDriveFolderLink(folderId: string): string {
-  return `https://drive.google.com/drive/folders/${folderId}`;
 }
 
 /** Returns null for the refusal of what isn't there; throws any other failure on. */

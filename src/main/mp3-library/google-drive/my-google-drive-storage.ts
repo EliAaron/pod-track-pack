@@ -1,17 +1,12 @@
-import { net } from "electron";
-import { NO_MP3_LIBRARY_PLACE, type Mp3LibraryPlace } from "@shared/mp3-library/mp3-library-kinds";
-import { BackgroundAnswer } from "../../async/background-answer";
 import { runLimited } from "../../async/run-limited";
 import { describeFailure, PlainFailure } from "../../failures/plain-failure";
 import type { OpenedFile } from "../../files/opened-file";
 import { splitRelativePath } from "../../files/windows-names";
 import type { DriveItem } from "../../google-drive/drive-item";
+import { writeDriveFolderLink } from "../../google-drive/drive-links";
 import type { UploadedDriveFile } from "../../google-drive/drive-upload";
 import type { GoogleAccount } from "../../google-drive/google-account";
-import {
-  writeDriveFolderLink,
-  type GoogleDriveClient,
-} from "../../google-drive/google-drive-client";
+import type { GoogleDriveClient } from "../../google-drive/google-drive-client";
 import { GoogleRefusal } from "../../google-drive/google-failures";
 import { readSoundFileType } from "../../sound-files/sound-file-names";
 import {
@@ -26,12 +21,13 @@ import { replaceTagEntries } from "./drive-file-tags";
 import { DriveLibraryFiles } from "./drive-library-files";
 import type { GoogleDriveRoom } from "./google-drive-room";
 import type { KnownDriveFiles } from "./known-drive-files";
-
-/** How long what Google said of a library's folder holds, before it is asked again. */
-const FOLDER_THERE_HOLDS_MILLISECONDS = 5 * 60 * 1000;
-
-/** The same while the folder can't be reached: it may be there again soon. */
-const FOLDER_ABSENT_HOLDS_MILLISECONDS = 30 * 1000;
+import {
+  describeAbsence,
+  describeFolderLook,
+  describePresence,
+  WatchedDriveFolder,
+  type DriveFolderState,
+} from "./watched-drive-folder";
 
 /** How many files are deleted at the same time. */
 const CONCURRENT_DELETIONS = 4;
@@ -45,13 +41,7 @@ export interface MyGoogleDriveDependencies {
   knownFiles: KnownDriveFiles;
 }
 
-/** How a library's folder stands, as Google last said. */
-type FolderState = Pick<Mp3LibraryPlace, "absenceReason" | "absenceRemedy" | "sharedLink">;
-
-/** How it stands while the computer has no network: asked again as soon as there is one. */
-const NO_NETWORK = describeAbsence("No connection");
-
-/** How it stands while the app isn't signed in to the user's Google account. */
+/** How a library's folder stands while the app isn't signed in to the user's Google account. */
 const NOT_SIGNED_IN = describeAbsence("Not signed in to Google", "signIn");
 
 /** How it stands once Google ended the sign-in. */
@@ -68,7 +58,7 @@ export function writeGoogleDriveLocation(emailAddress: string): string {
 /** An MP3 library's folder in the user's own Google Drive, which the app made there. */
 export class MyGoogleDriveStorage implements LibraryStorage {
   private readonly files: DriveLibraryFiles;
-  private readonly folderState: BackgroundAnswer<FolderState>;
+  private readonly folder: WatchedDriveFolder;
   /** The account the folder was last asked for in. */
   private askedAccount = "";
 
@@ -79,31 +69,23 @@ export class MyGoogleDriveStorage implements LibraryStorage {
     private readonly onChanged: () => void,
   ) {
     const { drive, knownFiles } = dependencies;
-    this.files = new DriveLibraryFiles({ folderId, drive, isNotFoundGone: true }, knownFiles);
-    this.folderState = new BackgroundAnswer<FolderState>({
-      ask: () => this.askForFolder(),
-      getHoldingMilliseconds,
-      onAnswered: onChanged,
-    });
+    this.files = new DriveLibraryFiles({ folderId, drive, isOwn: true }, knownFiles);
+    this.folder = new WatchedDriveFolder(() => this.askForFolder(), onChanged);
   }
 
   look(): Promise<StorageLook> {
     const { account, room } = this.dependencies;
     const { emailAddress } = account.getStatus();
-    const state = this.readFolderState();
-    const isConnected = state?.absenceReason === null;
-    return Promise.resolve({
-      ...NO_MP3_LIBRARY_PLACE,
-      ...state,
-      isKnown: state !== null,
-      presence: isConnected ? "connected" : "disconnected",
-      location: writeGoogleDriveLocation(emailAddress),
-      space: isConnected ? room.latest : null,
-    });
+    return Promise.resolve(
+      describeFolderLook(this.readFolderState(), {
+        location: writeGoogleDriveLocation(emailAddress),
+        space: room.latest,
+      }),
+    );
   }
 
   async isConnected(): Promise<boolean> {
-    return (await this.folderState.ask()).absenceReason === null;
+    return (await this.folder.ask()).absenceReason === null;
   }
 
   readSpace(): Promise<StorageSpace | null> {
@@ -115,24 +97,13 @@ export class MyGoogleDriveStorage implements LibraryStorage {
       return await this.files.read();
     } catch (error) {
       // The folder may be out of reach since it was last asked for
-      void this.folderState.ask();
+      void this.folder.ask();
       throw error;
     }
   }
 
-  async openFile(relativePath: string): Promise<OpenedFile | null> {
-    const { drive } = this.dependencies;
-    const listedFile = await this.files.find(relativePath);
-    // It may have been changed or deleted since it was listed
-    const file = listedFile && (await drive.findItem(listedFile.id));
-    return file === null || file.isTrashed
-      ? null
-      : {
-          sizeBytes: file.sizeBytes,
-          modifiedAtMilliseconds: file.modifiedAtMilliseconds,
-          md5: file.md5,
-          read: () => drive.readContent(file),
-        };
+  openFile(relativePath: string): Promise<OpenedFile | null> {
+    return this.files.open(relativePath);
   }
 
   /** Reads what is there now, by which a file finds its folder, and the one it replaces. */
@@ -204,26 +175,22 @@ export class MyGoogleDriveStorage implements LibraryStorage {
   }
 
   /** Returns how the folder last stood in the account's Google Drive; null while that isn't known yet. */
-  private readFolderState(): FolderState | null {
+  private readFolderState(): DriveFolderState | null {
     const { signInState, emailAddress } = this.dependencies.account.getStatus();
     if (signInState !== "signedIn") {
       // After the sign-in it is asked for anew
-      this.folderState.forget();
+      this.folder.forget();
       return signInState === "signedOut" ? NOT_SIGNED_IN : SIGN_IN_NEEDED;
     }
     if (this.askedAccount !== emailAddress) {
       this.askedAccount = emailAddress;
-      this.folderState.forget();
+      this.folder.forget();
     }
-    if (!net.isOnline()) {
-      this.folderState.note(NO_NETWORK);
-      return NO_NETWORK;
-    }
-    return this.folderState.read();
+    return this.folder.read();
   }
 
   /** Asks Google how the folder stands, and what room there is. */
-  private async askForFolder(): Promise<FolderState> {
+  private async askForFolder(): Promise<DriveFolderState> {
     const { drive, room } = this.dependencies;
     try {
       const [folder] = await Promise.all([drive.findItem(this.folderId), room.read()]);
@@ -238,7 +205,7 @@ export class MyGoogleDriveStorage implements LibraryStorage {
   }
 
   private noteFolderThere(sharedLink: string | null): void {
-    this.folderState.note(describePresence(sharedLink));
+    this.folder.note(describePresence(sharedLink));
     this.onChanged();
   }
 
@@ -272,24 +239,4 @@ export class MyGoogleDriveStorage implements LibraryStorage {
       await this.files.noteDeleted(file.id);
     }
   }
-}
-
-function getHoldingMilliseconds(state: FolderState): number {
-  if (state === NO_NETWORK) {
-    return 0;
-  }
-  return state.absenceReason === null
-    ? FOLDER_THERE_HOLDS_MILLISECONDS
-    : FOLDER_ABSENT_HOLDS_MILLISECONDS;
-}
-
-function describePresence(sharedLink: string | null): FolderState {
-  return { absenceReason: null, absenceRemedy: null, sharedLink };
-}
-
-function describeAbsence(
-  absenceReason: string,
-  absenceRemedy: FolderState["absenceRemedy"] = null,
-): FolderState {
-  return { absenceReason, absenceRemedy, sharedLink: null };
 }

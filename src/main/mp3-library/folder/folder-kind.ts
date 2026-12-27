@@ -13,8 +13,10 @@ export function createFolderKind(dependencies: FolderStorageDependencies): Libra
       canChooseFolder: true,
       canBeOrganized: true,
       canBeShared: false,
+      isReadOnly: false,
       trashName: null,
     },
+    isOffered: true,
     takePlace: (choice) => takeMp3LibraryFolder(choice, dependencies.getWaitingFolderPath()),
     openStorage: (record, location) => {
       const chosenFolder = readChosenFolder(record.getLocator());

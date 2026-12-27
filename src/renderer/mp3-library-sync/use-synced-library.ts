@@ -14,6 +14,8 @@ export interface ShownLibrary {
   /** Its name, kept apart from the words around it (it may be Hebrew). */
   name: string;
   isConnected: boolean;
+  /** True where files can only be copied from it. */
+  isReadOnly: boolean;
   /** True once it was read, while it is connected. */
   isRead: boolean;
   /** False when a part of it couldn't be read. */
@@ -35,6 +37,7 @@ export function useSyncedLibrary(libraryId: string): ShownLibrary {
   const isInSight = useIsMp3LibrarySyncInSight();
   const name = useMp3LibraryStatusOf(libraryId, (status) => status.name);
   const isConnected = useMp3LibraryStatusOf(libraryId, (status) => status.presence === "connected");
+  const isReadOnly = useMp3LibraryStatusOf(libraryId, (status) => status.abilities.isReadOnly);
   const freeBytes = useMp3LibraryStatusOf(libraryId, (status) => status.freeBytes);
   const trashName = useMp3LibraryStatusOf(libraryId, (status) => status.abilities.trashName);
   const waitingAlbums = useMp3LibraryStatusOf(libraryId, (status) => status.waitingFiles.albums);
@@ -54,6 +57,7 @@ export function useSyncedLibrary(libraryId: string): ShownLibrary {
     libraryId,
     name: isolateDirection(name),
     isConnected,
+    isReadOnly,
     isRead: reading !== null,
     isWhole: reading?.isWhole ?? false,
     readAgain: () => void reload(),

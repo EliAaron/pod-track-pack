@@ -1,6 +1,7 @@
 import { MP3_LIBRARY_NAME_MAX_LENGTH } from "@shared/mp3-library/library-name";
 import type { Mp3LibraryKindId } from "@shared/mp3-library/mp3-library-kinds";
 import { useChannelOverviews } from "@/channels/channels-status";
+import { FadingLayer } from "@/components/fading-layer";
 import { FailureNote } from "@/components/failure-note";
 import { GuardedButton } from "@/components/guarded-button";
 import { LabeledField } from "@/components/labeled-field";
@@ -16,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { usePlainRequest } from "@/hooks/use-plain-request";
+import { AutomaticCopyingChoice } from "@/mp3-library/automatic-copying-choice";
 import { addMp3Library } from "@/platform/mp3-library";
 import { ChannelTickList } from "./channel-tick-list";
 import { LibraryKindChoice } from "./library-kind-choice";
@@ -26,6 +28,7 @@ import { useNewMp3Library } from "./use-new-mp3-library";
 const KIND_DESCRIPTIONS: Readonly<Record<Mp3LibraryKindId, string>> = {
   folder: "A folder on an MP3 player, a memory card, or this PC.",
   myGoogleDrive: "A folder the app creates in your Google Drive.",
+  sharedWithMe: "A Google Drive folder someone shares by link. Read-only.",
 };
 
 /** Props of `AddMp3LibraryDialog`. */
@@ -36,14 +39,15 @@ interface AddMp3LibraryDialogProps {
 
 /**
  * Adds an MP3 library: its kind, where there is a choice, its place, its name (a suggested one unless another
- * is typed), and the channels whose files go to it too, in one list. While it can't be added, the dialog
- * stays open and says why.
+ * is typed), and the channels whose files go to it too, in one list; for one that is read-only whether its new
+ * files are copied to another library by themselves. While it can't be added, the dialog stays open and says
+ * why.
  */
 export function AddMp3LibraryDialog({ isOpen, onClose }: AddMp3LibraryDialogProps) {
   return (
     <Dialog open={isOpen} onOpenChange={(isNowOpen) => !isNowOpen && onClose()}>
       <DialogContent
-        className="flex max-h-[calc(100vh-3rem)] flex-col gap-5"
+        className="flex max-h-[calc(100vh-3rem)] flex-col gap-5 sm:max-w-lg"
         // A click beside the dialog doesn't throw what was filled in away
         onInteractOutside={(event) => event.preventDefault()}
       >
@@ -79,6 +83,8 @@ function AddMp3LibraryForm({ onClose }: Pick<AddMp3LibraryDialogProps, "onClose"
         kindId={library.kindId}
         folderPath={library.folderPath}
         onChooseFolder={() => change(library.chooseFolder)}
+        linkLookup={library.linkLookup}
+        onLinkChange={(link) => change(() => library.linkLookup.setLink(link))}
       />
       <LabeledField label="Name">
         <Input
@@ -89,7 +95,18 @@ function AddMp3LibraryForm({ onClose }: Pick<AddMp3LibraryDialogProps, "onClose"
           onChange={(event) => change(() => library.setName(event.target.value))}
         />
       </LabeledField>
-      <NewLibraryChannels channelIds={library.channelIds} onChange={library.setChannelIds} />
+      {/* Both in one place: the dialog keeps its height, whichever kind is chosen */}
+      <div className="grid min-h-0 grid-rows-[minmax(0,1fr)]">
+        <FadingLayer isShown={!library.isReadOnly} className="min-h-0 items-stretch">
+          <NewLibraryChannels channelIds={library.channelIds} onChange={library.setChannelIds} />
+        </FadingLayer>
+        <FadingLayer isShown={library.isReadOnly} className="items-start">
+          <AutomaticCopyingChoice
+            automaticCopying={library.automaticCopying}
+            onChange={library.setAutomaticCopying}
+          />
+        </FadingLayer>
+      </div>
       <DialogFooter className="sm:items-center">
         <span className="mr-auto min-w-0 wrap-anywhere">
           {failureReason && <FailureNote reason={failureReason} />}
@@ -117,7 +134,7 @@ function NewLibraryChannels({ channelIds, onChange }: NewLibraryChannelsProps) {
   const channels = useChannelOverviews().map(({ channel }) => channel);
   return (
     channels.length > 0 && (
-      <div className="flex min-h-0 flex-col gap-3">
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
         <span className="text-muted-foreground">Channels</span>
         <SettingNote>Ticked channels are sent to this library too.</SettingNote>
         <ChannelTickList channels={channels} tickedIds={channelIds} onChange={onChange} />

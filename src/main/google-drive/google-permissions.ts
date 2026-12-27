@@ -5,7 +5,7 @@ import type { SignInAnswer } from "./browser-sign-in";
 import type { GoogleAddresses } from "./google-addresses";
 import { parseGoogleAnswer } from "./google-answers";
 import { toGoogleFailure } from "./google-failures";
-import type { GoogleRegistration } from "./google-registration";
+import type { GoogleClientRegistration } from "./google-registration";
 
 /** Google's narrow permission: for the files the app itself puts in Google Drive, and no others. */
 export const OWN_FILES_SCOPE = "https://www.googleapis.com/auth/drive.file";
@@ -43,7 +43,7 @@ const REFUSAL_ANSWER_SCHEMA = z.object({ error: z.string() });
 /** Takes, renews, and gives back the permission that a user gave the app on Google's page. */
 export class GooglePermissions {
   constructor(
-    private readonly registration: GoogleRegistration,
+    private readonly registration: GoogleClientRegistration,
     private readonly addresses: Pick<GoogleAddresses, "permission" | "permissionReturn">,
   ) {}
 

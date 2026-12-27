@@ -4,7 +4,7 @@ import {
 } from "@shared/mp3-library/library-destinations";
 import { SettingCheckbox } from "@/components/setting-checkbox";
 import { WithTooltip } from "@/components/with-tooltip";
-import { useMp3Libraries } from "./mp3-library-status";
+import { useDestinationMp3Libraries } from "./mp3-library-status";
 
 /** Props of `SendToChoice`. */
 interface SendToChoiceProps {
@@ -18,7 +18,7 @@ interface SendToChoiceProps {
  * go somewhere. With a single library there is nothing to choose, and nothing shows.
  */
 export function SendToChoice({ chosenLibraryIds, onChange }: SendToChoiceProps) {
-  const libraries = useMp3Libraries();
+  const libraries = useDestinationMp3Libraries();
   if (libraries.length < 2) {
     return null;
   }

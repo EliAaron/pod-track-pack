@@ -1,6 +1,6 @@
 import type { Outcome } from "@shared/ipc/outcome";
 import type { Unsubscribe } from "@shared/ipc/subscription";
-import type { Mp3LibrariesStatus, Mp3LibraryListing } from "./mp3-library";
+import type { AutomaticCopying, Mp3LibrariesStatus, Mp3LibraryListing } from "./mp3-library";
 import type { Mp3LibraryKindId } from "./mp3-library-kinds";
 import type { FilesToSendSelection } from "./send-when-ready";
 
@@ -8,6 +8,7 @@ import type { FilesToSendSelection } from "./send-when-ready";
 export const MP3_LIBRARY_CHANNELS = {
   requestStatus: "mp3-library:request-status",
   statusChanged: "mp3-library:status-changed",
+  lookUpPlace: "mp3-library:look-up-place",
   addLibrary: "mp3-library:add-library",
   renameLibrary: "mp3-library:rename-library",
   removeLibrary: "mp3-library:remove-library",
@@ -16,6 +17,7 @@ export const MP3_LIBRARY_CHANNELS = {
   shareLibrary: "mp3-library:share-library",
   stopSharingLibrary: "mp3-library:stop-sharing-library",
   setLibraryChannels: "mp3-library:set-library-channels",
+  setAutomaticCopying: "mp3-library:set-automatic-copying",
   setSentAutomatically: "mp3-library:set-sent-automatically",
   sendFiles: "mp3-library:send-files",
   setFilesSentWhenReady: "mp3-library:set-files-sent-when-ready",
@@ -29,10 +31,21 @@ export const MP3_LIBRARY_CHANNELS = {
 export interface NewMp3Library {
   name: string;
   kindId: Mp3LibraryKindId;
-  /** What the user chose it by: a folder's path; empty for a kind that needs nothing more. */
+  /** What the user chose it by: a folder's path, or a link; empty for a kind that needs nothing more. */
   address: string;
-  /** The channels whose files go to it too from now on, by their ids. */
+  /** The channels whose files go to it too from now on, by their ids; none for one that is read-only. */
   channelIds: string[];
+  automaticCopying: AutomaticCopying;
+}
+
+/** A place that was looked up for an MP3 library to add. */
+export interface FoundLibraryPlace {
+  /** What it is called there. */
+  name: string;
+  /** Where it is (see `Mp3LibraryPlace.location`). */
+  location: string;
+  /** How many MP3 files it has now. */
+  fileCount: number;
 }
 
 /**
@@ -44,6 +57,12 @@ export interface Mp3LibraryApi {
   subscribeToStatus(listener: (status: Mp3LibrariesStatus) => void): Unsubscribe;
 
   /**
+   * Looks up the place of an MP3 library to add, by what the user chose it by (see `NewMp3Library.address`).
+   * Fails with a plain reason when it can't be one. Only for a kind whose places are looked up.
+   */
+  lookUpPlace(kindId: Mp3LibraryKindId, address: string): Promise<Outcome<FoundLibraryPlace>>;
+
+  /**
    * Adds an MP3 library. Fails with a plain reason when it can't be where it was chosen to be, or another
    * library has its name.
    */
@@ -53,8 +72,8 @@ export interface Mp3LibraryApi {
   renameLibrary(libraryId: string, name: string): Promise<Outcome<void>>;
 
   /**
-   * Forgets an MP3 library; its files stay where they are. Fails with a plain reason for the last one, and
-   * while files are sent to it or organized in it.
+   * Forgets an MP3 library; its files stay where they are. Fails with a plain reason for the last one that
+   * files can be sent to, and while files are copied or organized in it.
    */
   removeLibrary(libraryId: string): Promise<Outcome<void>>;
 
@@ -85,6 +104,12 @@ export interface Mp3LibraryApi {
    * channel that goes to no other library keeps going to it.
    */
   setLibraryChannels(libraryId: string, channelIds: string[]): Promise<void>;
+
+  /**
+   * Says whether an MP3 library's new files are copied to another one by themselves, and to which. When they
+   * can't be, its status says why (`Mp3LibraryStatus.transferFailureReason`).
+   */
+  setAutomaticCopying(libraryId: string, automaticCopying: AutomaticCopying): Promise<void>;
 
   /**
    * Switches an MP3 library's `Send automatically`: marks every file to send to it "Send when ready", or

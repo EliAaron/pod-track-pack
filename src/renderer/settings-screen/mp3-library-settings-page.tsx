@@ -4,9 +4,12 @@ import { UNKNOWN_MP3_LIBRARY_STATUS } from "@shared/mp3-library/mp3-library";
 import { isolateDirection } from "@shared/text/text-direction";
 import { SettingNote } from "@/components/setting-note";
 import { Button } from "@/components/ui/button";
-import { useGoogleAccountStatus } from "@/google-account/google-account-status";
 import { Mp3LibraryIdContext } from "@/mp3-library/mp3-library-id";
-import { useMp3LibraryIds, useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
+import {
+  useMp3LibraryIds,
+  useMp3LibraryStatus,
+  useOfferedMp3LibraryKindIds,
+} from "@/mp3-library/mp3-library-status";
 import { AddMp3LibraryDialog } from "./add-mp3-library-dialog";
 import { GoogleAccountGroup } from "./google-account-group";
 import { Mp3LibraryOrganizingRules } from "./mp3-library-organizing-settings";
@@ -53,7 +56,7 @@ function OnlyLibraryGroups({ onAddLibrary }: OnlyLibraryGroupsProps) {
   const hasPlace = useMp3LibraryStatus((status) => status.presence !== "notChosen");
   const canChooseFolder = useMp3LibraryStatus((status) => status.abilities.canChooseFolder);
   // Where the only kind of library is a folder, the first one is chosen before there is a second
-  const { isOffered: isGoogleDriveOffered } = useGoogleAccountStatus();
+  const hasOtherKinds = useOfferedMp3LibraryKindIds().length > 1;
   return (
     <>
       <SettingsGroup title={canChooseFolder ? "Location" : isolateDirection(name)}>
@@ -64,7 +67,7 @@ function OnlyLibraryGroups({ onAddLibrary }: OnlyLibraryGroupsProps) {
             the app find it under any drive letter.
           </SettingNote>
         )}
-        {(hasPlace || isGoogleDriveOffered) && <AddLibraryButton onClick={onAddLibrary} />}
+        {(hasPlace || hasOtherKinds) && <AddLibraryButton onClick={onAddLibrary} />}
       </SettingsGroup>
       <SettingsGroup title="Sending">
         <SendAutomaticallySetting />

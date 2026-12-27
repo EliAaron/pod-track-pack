@@ -16,7 +16,7 @@ import { isolateDirection } from "@shared/text/text-direction";
 import { PlainFailure } from "../failures/plain-failure";
 import type { Mp3Libraries } from "../mp3-library/mp3-libraries";
 import type { Mp3Library } from "../mp3-library/mp3-library";
-import { listAlbumFiles, planCopies } from "./copy-plan";
+import { listAlbumFiles, planCopies, type AlbumFile } from "./copy-plan";
 import { runLibraryTransfer } from "./library-transfer";
 
 /** Copies files between the MP3 libraries: a Sync of two of them, and files the user names. */
@@ -57,6 +57,30 @@ export class LibraryTransfers {
       transfer.noteLeftOut(right, toRight.filesLeftOut.length);
       transfer.noteLeftOut(left, toLeft.filesLeftOut.length);
     });
+  }
+
+  /**
+   * Returns the files of a library that another one never had, as a Sync without deletions would copy them.
+   * Fails with a plain reason when a part of one of the two can't be read.
+   */
+  async listNewFiles(source: Mp3Library, target: Mp3Library): Promise<AlbumFile[]> {
+    const [sourceListing, targetListing] = await Promise.all([
+      source.content.list().then((listing) => requireWhole(listing, source)),
+      target.content.list().then((listing) => requireWhole(listing, target)),
+    ]);
+    const plan = planSync(
+      {
+        left: describeSynced(source, sourceListing),
+        right: describeSynced(target, targetListing),
+      },
+      { direction: "toRight", scope: "allFiles", areDeletionsSynced: false },
+      new Set(),
+    );
+    const newFiles = listAlbumFiles(sourceListing.albums).filter((file) =>
+      plan.left.has(file.relativePath),
+    );
+    const { copies } = planCopies(newFiles, listAlbumFiles(targetListing.albums));
+    return copies.map(({ file }) => file);
   }
 
   /** Copies or moves files to another library (see `Mp3LibrarySyncApi.transferFiles`). */
@@ -103,7 +127,10 @@ export class LibraryTransfers {
 
 /** Reads all that is in a library now. Fails with a plain reason when a part of it can't be read. */
 async function readWhole(library: Mp3Library): Promise<Mp3LibraryListing> {
-  const listing = await library.content.read();
+  return requireWhole(await library.content.read(), library);
+}
+
+function requireWhole(listing: Mp3LibraryListing, library: Mp3Library): Mp3LibraryListing {
   if (!listing.isWhole) {
     const name = isolateDirection(library.getStatus().name);
     throw new PlainFailure(`Part of ${name} couldn't be read. Nothing was changed.`);

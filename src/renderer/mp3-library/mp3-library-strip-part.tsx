@@ -4,26 +4,31 @@ import type { Mp3LibraryStatus } from "@shared/mp3-library/mp3-library";
 import { isolateDirection } from "@shared/text/text-direction";
 import { WithTooltip } from "@/components/with-tooltip";
 import { formatSize } from "@/format/formats";
-import { showMainWindowScreen } from "@/main-window-state/main-window-screens";
 import { ConnectionLight } from "./connection-light";
 import { describeMissingRoom, describeWaitingFiles } from "./library-descriptions";
 import { useMissingRoomBytes } from "./library-room";
 import { MissingRoomSign } from "./missing-room-sign";
-import { useMp3LibraryOwnAction } from "./mp3-library-action";
+import { useMp3LibraryOwnAction, useMp3LibraryTransfer } from "./mp3-library-action";
 import { Mp3LibraryActionNote } from "./mp3-library-action-note";
 import { Mp3LibraryIdContext } from "./mp3-library-id";
-import { useMp3Libraries, useMp3LibraryStatus } from "./mp3-library-status";
+import {
+  useDestinationMp3Libraries,
+  useMp3Libraries,
+  useMp3LibraryStatus,
+} from "./mp3-library-status";
 import { Mp3LibraryStripEntry } from "./mp3-library-strip-entry";
 import { SendToAllMp3LibrariesButton } from "./send-to-all-mp3-libraries-button";
 import { SendToMp3LibraryButton } from "./send-to-mp3-library-button";
+import { showMp3LibraryPage } from "./shown-mp3-library";
 
 /**
- * The MP3 libraries' half of the strip along the window's bottom: how the only library stands, or each of
- * several, and the button that sends to it, or to all. It takes the strip's free width, with its parts at
- * the right end, and fades in once the libraries were looked for.
+ * The MP3 libraries' half of the strip along the window's bottom: how the only library that files can be
+ * sent to stands, or each of several, and the button that sends to it, or to all. It takes the strip's free
+ * width, with its parts at the right end, and fades in once the libraries were looked for.
  */
 export function Mp3LibraryStripPart() {
-  const libraries = useMp3Libraries();
+  const transferFailureReasons = listTransferFailures(useMp3Libraries());
+  const libraries = useDestinationMp3Libraries();
   const [firstLibrary] = libraries;
   if (firstLibrary === undefined || !libraries.some((library) => library.isKnown)) {
     return null;
@@ -32,27 +37,45 @@ export function Mp3LibraryStripPart() {
     <div className="flex min-w-0 flex-1 animate-in items-center gap-3 text-xs whitespace-nowrap text-muted-foreground duration-standard fade-in">
       {libraries.length === 1 ? (
         <Mp3LibraryIdContext value={firstLibrary.id}>
-          <OnlyLibraryParts />
+          <OnlyLibraryParts transferFailureReasons={transferFailureReasons} />
         </Mp3LibraryIdContext>
       ) : (
-        <SeveralLibrariesParts libraries={libraries} />
+        <SeveralLibrariesParts
+          libraries={libraries}
+          transferFailureReasons={transferFailureReasons}
+        />
       )}
     </div>
   );
 }
 
+/** Props of `OnlyLibraryParts`. */
+interface OnlyLibraryPartsProps {
+  /** What the last copyings between MP3 libraries couldn't do. */
+  transferFailureReasons: readonly string[];
+}
+
 /**
- * The only MP3 library: whether it is connected and its free space (a click shows the MP3 library screen),
- * how many files wait for it, the button that sends them (or how far a sending or an organizing is), and
- * why the last sending didn't send everything, in the room that is left before them.
+ * The only MP3 library that files can be sent to: whether it is connected and its free space (a click shows
+ * its page), how many files wait for it, the button that sends them (or how far the work with its files is),
+ * and what the last sending and copying couldn't do, in the room that is left before them.
  */
-function OnlyLibraryParts() {
+function OnlyLibraryParts({ transferFailureReasons }: OnlyLibraryPartsProps) {
   const status = useMp3LibraryStatus();
-  const action = useMp3LibraryOwnAction(status.id);
+  const ownAction = useMp3LibraryOwnAction(status.id);
+  const transfer = useMp3LibraryTransfer(status.id);
+  const action = ownAction ?? transfer;
   const missingBytes = useMissingRoomBytes();
+  const { sendingFailureReason } = status;
   return (
     <>
-      <FailureNotePlace reason={status.sendingFailureReason} />
+      <FailureNotePlace
+        reasons={
+          sendingFailureReason === null
+            ? transferFailureReasons
+            : [sendingFailureReason, ...transferFailureReasons]
+        }
+      />
       {missingBytes > 0 && (
         <WithTooltip text={describeMissingRoom(missingBytes)} side="top">
           <span className="shrink-0">
@@ -79,21 +102,23 @@ function OnlyLibraryParts() {
   );
 }
 
+/** Props of `SeveralLibrariesParts`. */
+interface SeveralLibrariesPartsProps extends OnlyLibraryPartsProps {
+  libraries: readonly Mp3LibraryStatus[];
+}
+
 /**
  * Several MP3 libraries, each with how it stands (see `Mp3LibraryStripEntry`), the button that sends to all
- * of them, and, in the room that is left before them, what their last sendings and the last copying between
- * them couldn't do.
+ * of them, and, in the room that is left before them, what their last sendings and the last copyings between
+ * libraries couldn't do.
  */
-function SeveralLibrariesParts({ libraries }: { libraries: readonly Mp3LibraryStatus[] }) {
-  const failureReasons = [
-    ...libraries.flatMap(({ name, sendingFailureReason }) =>
-      sendingFailureReason === null ? [] : `${isolateDirection(name)}: ${sendingFailureReason}`,
-    ),
-    ...listTransferFailures(libraries),
-  ];
+function SeveralLibrariesParts({ libraries, transferFailureReasons }: SeveralLibrariesPartsProps) {
+  const sendingFailures = libraries.flatMap(({ name, sendingFailureReason }) =>
+    sendingFailureReason === null ? [] : `${isolateDirection(name)}: ${sendingFailureReason}`,
+  );
   return (
     <>
-      <FailureNotePlace reason={failureReasons.length > 0 ? failureReasons.join(" · ") : null} />
+      <FailureNotePlace reasons={[...sendingFailures, ...transferFailureReasons]} />
       <span className="flex shrink-0 items-center gap-5">
         {libraries.map(({ id }) => (
           <Mp3LibraryIdContext key={id} value={id}>
@@ -134,7 +159,7 @@ function describeOnlyLibrary(status: Mp3LibraryStatus): string {
 
 /**
  * A small light (lit while the MP3 library is connected) and a few words, which fade in when the MP3 library's
- * presence changes. A click shows the MP3 library screen.
+ * presence changes. A click shows its page.
  */
 function Mp3LibraryPresenceButton({ status }: { status: Mp3LibraryStatus }) {
   const { presence } = status;
@@ -143,7 +168,7 @@ function Mp3LibraryPresenceButton({ status }: { status: Mp3LibraryStatus }) {
     <WithTooltip text="Show MP3 library" side="top">
       <button
         type="button"
-        onClick={() => showMainWindowScreen("mp3Library")}
+        onClick={() => showMp3LibraryPage(status.id)}
         className="flex shrink-0 items-center gap-1.5 transition-colors hover:text-foreground"
       >
         <ConnectionLight />
@@ -159,20 +184,21 @@ function Mp3LibraryPresenceButton({ status }: { status: Mp3LibraryStatus }) {
 }
 
 /**
- * The free room before the other parts, with why a sending didn't send everything (null for none): it
- * comes and goes there, cut off where it is longer (in full on hover), without moving the rest.
+ * The free room before the other parts, with what went wrong last (nothing where nothing did): it comes and
+ * goes there, cut off where it is longer (in full on hover), without moving the rest.
  */
-function FailureNotePlace({ reason }: { reason: string | null }) {
+function FailureNotePlace({ reasons }: { reasons: readonly string[] }) {
+  const text = reasons.join(" · ");
   return (
     <span className="flex min-w-0 flex-1 justify-end">
-      {reason !== null && (
+      {text !== "" && (
         <span
           role="alert"
           className="flex min-w-0 animate-in items-center gap-1.5 text-amber-300 duration-standard fade-in"
         >
           <TriangleAlert className="size-3.5 shrink-0" />
-          <WithTooltip text={reason} side="top" isShownOnlyWhenCutOff>
-            <span className="truncate">{reason}</span>
+          <WithTooltip text={text} side="top" isShownOnlyWhenCutOff>
+            <span className="truncate">{text}</span>
           </WithTooltip>
         </span>
       )}

@@ -3,6 +3,14 @@
  * Every installed app holds it, so it is no secret: it opens nobody's Google Drive by itself.
  */
 export interface GoogleRegistration {
+  /** By this a user signs in, for the libraries in their own Google Drive. */
+  client: GoogleClientRegistration;
+  /** By this the app reads what others share by a link, in nobody's name. */
+  apiKey: string;
+}
+
+/** What Google knows the app by when a user signs in. */
+export interface GoogleClientRegistration {
   clientId: string;
   /** Goes with the id when a permission is asked for or renewed. */
   clientSecret: string;

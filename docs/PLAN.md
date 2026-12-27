@@ -1,6 +1,6 @@
 # PodTrackPack - Build Plan
 
-The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; steps 11, 12, and 13 are built and wait for the owner's try; steps 14, 15, and 16 are built and wait for the owner's try; steps 17 to 19 are built (17 but for the guides, which wait to be asked for). Step 20 is built and waits for the owner's try, but for measuring the speed, which waits for the owner's links. Steps 21 to 23 are built and wait for the owner's try; of step 23, publishing the registration with Google waits for the owner. Step 24 is planned (2026-12-26, `DECISIONS.md` 101), and what it rests on was tested.
+The steps are built in order on `main`, one at a time. Each step ends with something that can be tried in the running app. Steps 4, 5, and 8 don't depend on each other, so they could be built side by side if wanted. Steps 2 and 4 to 10 are built and wait for the owner's try (each step's State line); step 3 waits for the owner and the player; steps 11, 12, and 13 are built and wait for the owner's try; steps 14, 15, and 16 are built and wait for the owner's try; steps 17 to 19 are built (17 but for the guides, which wait to be asked for). Step 20 is built and waits for the owner's try, but for measuring the speed, which waits for the owner's links. Steps 21 to 24 are built and wait for the owner's try; of step 23, publishing the registration with Google waits for the owner.
 
 Tick items as they are completed. Add, reorder, or split items freely; record significant changes in `DECISIONS.md`.
 
@@ -486,17 +486,28 @@ Not tried: the finished feature with the real Google Drive (only the test upload
 - Without a key the folder can be read as well, through its web page, but Google can change that page at any time.
 
 - [x] **A test of the link before the rest is built** (with step 23's test, on the owner's Google Drive, 2026-12-26): `.dev-data/google-drive-test/test-shared-library.mjs`, not in git. It worked; what it showed is above.
-- [ ] **The API key built into the app,** from a file outside git, as the registration in step 23. It is made with the guide (`docs/guides/google-drive-registration.md`), and works with Google Drive's interface only. Without it the app doesn't offer Shared with me.
-- [ ] **The third kind of library:** nothing can be sent to it, deleted from it, or organized in it, and it says so itself (step 23), so the channels' Send to, Send to all, and the strip leave it out. The rules about the first library (a new channel's, a file's without a channel, the last one that can't be removed) count only libraries that files can be sent to.
-- [ ] **Reading it:** its folders and MP3 files with their sizes and checksums, and the album, title, and page link beside them; a file without these goes by its folder's and its own name. A copy is checked against the checksum.
-- [ ] **Unreadable is never empty:** a file that was there before and is missing from the listing is asked for by itself. Only one in its owner's trash counts as deleted; one that isn't found is left alone on the player.
-- [ ] **Refused for a while:** a file that Google's interface refuses as "automated queries" is fetched from the address a browser downloads it from. If that is refused too, the copying stops and the page says so; Copy automatically goes on with it an hour later.
-- [ ] **Adding it:** the link is pasted and looked up at once: the folder's name and how many files it has, or what is wrong with the link.
-- [ ] **Its page and tab:** its own icon, Read-only, its files by album, and Copy to.
-- [ ] **Sync** from it only, with the direction and the choice of files fixed.
-- [ ] **Copy automatically:** a Sync without deletions that starts by itself, planned with the same logic (step 22). The app looks for new files when it starts, when the other library is connected, and every hour in between.
+- [x] **The API key built into the app,** from a file outside git, as the registration in step 23. It is made with the guide (`docs/guides/google-drive-registration.md`), and works with Google Drive's interface only. Without it the app doesn't offer Shared with me.
+- [x] **The third kind of library:** nothing can be sent to it, deleted from it, or organized in it, and it says so itself (step 23), so the channels' Send to, Send to all, and the strip leave it out. The rules about the first library (a new channel's, a file's without a channel, the last one that can't be removed) count only libraries that files can be sent to.
+- [x] **Reading it:** its folders and MP3 files with their sizes and checksums, and the album, title, and page link beside them; a file without these goes by its folder's and its own name. A copy is checked against the checksum.
+- [x] **Unreadable is never empty:** a file that was there before and is missing from the listing is asked for by itself. Only one in its owner's trash counts as deleted; one that isn't found is left alone on the player.
+- [x] **Refused for a while:** when Google refuses a file as "automated queries", the copying stops and the page says so; Copy automatically goes on with it an hour later. Fetching it from the address a browser downloads it from, as was planned, was left out (`DECISIONS.md` 103).
+- [x] **Adding it:** the link is pasted and looked up at once: the folder's name and how many files it has, or what is wrong with the link.
+- [x] **Its page and tab:** its own icon, Read-only, its files by album, and Copy to.
+- [x] **Sync** from it only, with the direction and the choice of files fixed.
+- [x] **Copy automatically:** a Sync without deletions that starts by itself, planned with the same logic (step 22). The app looks for new files when it starts, when the other library is connected, and every hour in between.
 
 **Try it:** a library shared from one copy of the app and added in a second one with its own data, which isn't signed in: Copy to, Sync with a folder standing in for the player, a file deleted on either side, Copy automatically as the player is plugged in, and the link turned off, on again, and off in the middle of a copy. Then the installed app on a relative's computer and network, with a first copy of a large library.
+
+Tried in the test copy (2026-12-27; decision 103), with two copies of the app and the stand-in for Google of step 23: one shares a library, and the other, which isn't signed in to Google, copies from it.
+- **Adding it:** by the link alone and by a message with the link in it, and a folder that the app didn't make. Refused with the reason: a text that is no link, a link to a file, one that isn't on, and a folder that is a library already.
+- **Copying from it** by hand and with Sync, also cut off in the middle; what the player has already isn't fetched again. Sync goes only from it, and deletes from the player only with Sync deletions on. Two libraries that are read-only can't be chosen together.
+- **Copy automatically:** new files come by themselves, also those that came while the player was unplugged; what was deleted from the player stays away. Without room for all of them none is copied, and they come once there is room. Also from someone's library into one's own Google Drive.
+- **When it can't be read:** the link turned off in the middle of a copying and on again, no connection, and Google refusing downloads for a while. Nothing half-copied stays on the player, nothing counts as deleted, and the rest comes later.
+- **Read-only:** Delete, Organize, Share, a copy to it, and a move from it are refused.
+- **The screens:** nothing moves when a kind of library is chosen, when a link is pasted, or when a file is ticked; a wide and a narrow window, and four libraries.
+- **What was there before:** the tries of steps 21 to 23 again. Long lists (400 files in each library) are as quick as in step 22.
+
+Not tried: the finished feature with the real Google Drive (only the tests above), another computer and network, and the real player.
 
 ## Open points for the owner
 - **Publishing the registration with Google** (step 23): whether to put up the home page and the privacy policy it asks for. It ends the sign-in every 7 days, and lets others use a Google Drive of their own. Shared with me works without it.

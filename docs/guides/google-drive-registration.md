@@ -37,7 +37,7 @@ Do them in this order, signed in with the Google account that should own the reg
 
 ## What comes next
 
-The files are taken into the app whenever it is built. From then on **Add library** in Settings offers My Google Drive. An app built without them works all the same, but doesn't offer Google Drive.
+The files are taken into the app whenever it is built. From then on **Add library** in Settings offers My Google Drive and Shared with me. An app built without them works all the same, but doesn't offer Google Drive.
 
 ## Good to know
 

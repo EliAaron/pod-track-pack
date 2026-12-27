@@ -1,8 +1,8 @@
 /**
  * The kinds of MP3 library, by where its files are: in a folder (on an MP3 player, a memory card, or the
- * computer), or in the user's own Google Drive.
+ * computer), in the user's own Google Drive, or in someone else's, who shared them by a link.
  */
-export const MP3_LIBRARY_KIND_IDS = ["folder", "myGoogleDrive"] as const;
+export const MP3_LIBRARY_KIND_IDS = ["folder", "myGoogleDrive", "sharedWithMe"] as const;
 
 /** One of the kinds of MP3 library. */
 export type Mp3LibraryKindId = (typeof MP3_LIBRARY_KIND_IDS)[number];
@@ -15,6 +15,8 @@ export interface Mp3LibraryAbilities {
   canBeOrganized: boolean;
   /** True where it can be shared with others by a link. */
   canBeShared: boolean;
+  /** True where its files can only be copied from it, as it is someone else's: no files are sent to it. */
+  isReadOnly: boolean;
   /** Where a file deleted from it goes, e.g. "Google Drive's trash"; null where it is deleted for good. */
   trashName: string | null;
 }

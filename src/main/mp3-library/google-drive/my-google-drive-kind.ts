@@ -1,10 +1,10 @@
-import { z } from "zod";
 import { NO_MP3_LIBRARY_PLACE } from "@shared/mp3-library/mp3-library-kinds";
 import { PlainFailure } from "../../failures/plain-failure";
 import { isSameName } from "../../files/windows-names";
 import type { DriveItem } from "../../google-drive/drive-item";
-import type { LibraryKind, LibraryLocator, PlaceChoice, TakenPlace } from "../library-kind";
+import type { LibraryKind, PlaceChoice, TakenPlace } from "../library-kind";
 import { UnplacedStorage } from "../unplaced-storage";
+import { readFolderId } from "./drive-folder-locator";
 import { GoogleDriveRoom } from "./google-drive-room";
 import {
   FOLDER_NOT_FOUND,
@@ -15,8 +15,6 @@ import {
 
 /** What the app writes to a folder in Google Drive that it makes for a library, for itself alone. */
 const LIBRARY_FOLDER_MARK = ["use", "mp3Library"] as const;
-
-const LOCATOR_SCHEMA = z.object({ folderId: z.string().min(1) });
 
 /**
  * Creates the kind of MP3 library that is in the user's own Google Drive: each has a folder there that the app
@@ -32,8 +30,10 @@ export function createMyGoogleDriveKind(
       canChooseFolder: false,
       canBeOrganized: false,
       canBeShared: true,
+      isReadOnly: false,
       trashName: "Google Drive's trash",
     },
+    isOffered: dependencies.account.getStatus().isOffered,
     takePlace: (choice) => takeLibraryFolder(choice, dependencies),
     openStorage: (record) => {
       const folderId = readFolderId(record.getLocator());
@@ -80,18 +80,9 @@ function findLibraryFolder(
   { libraryName, locatorBefore, otherLibraries }: PlaceChoice,
 ): DriveItem | undefined {
   const folderIdBefore = readFolderId(locatorBefore);
-  const otherFolderIds = new Set(
-    otherLibraries
-      .filter(({ kindId }) => kindId === "myGoogleDrive")
-      .map(({ locator }) => readFolderId(locator)),
-  );
+  const otherFolderIds = new Set(otherLibraries.map(({ locator }) => readFolderId(locator)));
   return (
     madeFolders.find(({ id }) => id === folderIdBefore) ??
     madeFolders.find(({ id, name }) => !otherFolderIds.has(id) && isSameName(name, libraryName))
   );
-}
-
-/** Reads the folder's id from what is kept of a library's place; null while it has none. */
-function readFolderId(locator: LibraryLocator): string | null {
-  return LOCATOR_SCHEMA.safeParse(locator).data?.folderId ?? null;
 }

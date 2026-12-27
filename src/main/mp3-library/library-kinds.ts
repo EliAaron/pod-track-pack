@@ -16,4 +16,8 @@ export class LibraryKinds implements LibraryKindLookup {
     }
     return kind;
   }
+
+  listOffered(): Mp3LibraryKindId[] {
+    return [...this.kindsById.values()].filter((kind) => kind.isOffered).map((kind) => kind.id);
+  }
 }

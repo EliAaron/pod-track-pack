@@ -3,12 +3,18 @@ import { UNKNOWN_MP3_LIBRARY_STATUS } from "@shared/mp3-library/mp3-library";
 import { KeptPanel } from "@/components/kept-panel";
 import { ScreenPage } from "@/components/screen-page";
 import { Mp3LibraryIdContext } from "@/mp3-library/mp3-library-id";
-import { useMp3LibraryIds } from "@/mp3-library/mp3-library-status";
+import {
+  useMp3LibraryIds,
+  useMp3LibraryStatus,
+  useMp3LibraryStatusOf,
+} from "@/mp3-library/mp3-library-status";
 import { useIsMp3LibrarySyncShown, useShownMp3LibraryId } from "@/mp3-library/shown-mp3-library";
 import { Mp3LibrarySyncPage } from "@/mp3-library-sync/mp3-library-sync-page";
 import { ListArrangementChoice } from "./list-arrangement-choice";
-import { Mp3LibraryPage, Mp3LibraryPageContent, Mp3LibraryPlaceNotes } from "./mp3-library-page";
+import { Mp3LibraryPage, Mp3LibraryPageContent } from "./mp3-library-page";
+import { Mp3LibraryPlaceNotes } from "./mp3-library-place-notes";
 import { Mp3LibraryTabs } from "./mp3-library-tabs";
+import { ReadOnlyLibraryPage } from "./read-only-library-page";
 import { useMp3LibraryPageFiles } from "./use-mp3-library-page-files";
 
 /**
@@ -52,6 +58,11 @@ function OnlyLibraryScreen() {
 function SeveralLibrariesScreen({ libraryIds }: { libraryIds: readonly string[] }) {
   const shownLibraryId = useShownMp3LibraryId();
   const isSyncShown = useIsMp3LibrarySyncShown();
+  const isShownOneReadOnly = useMp3LibraryStatusOf(
+    shownLibraryId ?? UNKNOWN_MP3_LIBRARY_STATUS.id,
+    (status) => status.abilities.isReadOnly,
+  );
+  const hasArrangementChoice = !isSyncShown && !isShownOneReadOnly;
   return (
     <ScreenPage
       title="MP3 library"
@@ -63,12 +74,13 @@ function SeveralLibrariesScreen({ libraryIds }: { libraryIds: readonly string[] 
         />
       }
       actions={
-        // The Sync page has its own arrangement; the choice keeps its place, so the tabs stay in theirs
+        // The Sync page has its own arrangement, and a library that is read-only a single list; the choice
+        // keeps its place, so the tabs stay in theirs
         <span
-          inert={isSyncShown}
+          inert={!hasArrangementChoice}
           className={cn(
             "transition-opacity duration-standard",
-            isSyncShown && "pointer-events-none opacity-0",
+            !hasArrangementChoice && "pointer-events-none opacity-0",
           )}
         >
           <ListArrangementChoice />
@@ -79,7 +91,7 @@ function SeveralLibrariesScreen({ libraryIds }: { libraryIds: readonly string[] 
       {libraryIds.map((libraryId) => (
         <KeptPanel key={libraryId} isShown={libraryId === shownLibraryId} className="flex flex-col">
           <Mp3LibraryIdContext value={libraryId}>
-            <Mp3LibraryPage />
+            <OneLibraryPage />
           </Mp3LibraryIdContext>
         </KeptPanel>
       ))}
@@ -88,4 +100,10 @@ function SeveralLibrariesScreen({ libraryIds }: { libraryIds: readonly string[] 
       </KeptPanel>
     </ScreenPage>
   );
+}
+
+/** The page of one of several MP3 libraries, by what can be done with its files. */
+function OneLibraryPage() {
+  const isReadOnly = useMp3LibraryStatus((status) => status.abilities.isReadOnly);
+  return isReadOnly ? <ReadOnlyLibraryPage /> : <Mp3LibraryPage />;
 }

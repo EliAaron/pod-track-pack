@@ -88,12 +88,12 @@ export class Mp3LibraryContent {
     }
     const { id, contentRevision } = state.status;
     try {
-      const { files, isWhole } = await getStorage().listFiles();
+      const { files, isWhole, unseenFiles = [] } = await getStorage().listFiles();
       const albums = groupFilesByAlbum(files);
       const isUnchanged =
         contentRevision === state.status.contentRevision && state.work !== "organizing";
       if (isWhole && isUnchanged) {
-        this.noteSeenFiles(albums);
+        this.noteSeenFiles(albums, unseenFiles);
       }
       return { albums, isWhole, goneFiles: seenFiles.listGoneFiles(id) };
     } catch (error) {
@@ -252,14 +252,23 @@ export class Mp3LibraryContent {
     }
   }
 
-  /** Notes the files that a listing of the whole library found as seen in it. */
-  private noteSeenFiles(albums: readonly Mp3LibraryAlbum[]): void {
+  /**
+   * Notes the files that a listing of the whole library found as seen in it, and those that it couldn't tell
+   * of (see `StorageListing.unseenFiles`) as still there.
+   */
+  private noteSeenFiles(
+    albums: readonly Mp3LibraryAlbum[],
+    unseenFiles: readonly FileIdentity[],
+  ): void {
     const { state, seenFiles, filesToSend } = this.dependencies;
     seenFiles.noteReading(
       state.status.id,
-      albums.flatMap(({ name: albumName, files }) =>
-        files.map(({ name }) => ({ albumName, name })),
-      ),
+      [
+        ...albums.flatMap(({ name: albumName, files }) =>
+          files.map(({ name }) => ({ albumName, name })),
+        ),
+        ...unseenFiles,
+      ],
       filesToSend.listWaitingFileKeys(),
     );
   }

@@ -22,7 +22,7 @@ interface PlaceNoteText {
  * @param isWhole False when it couldn't all be read: it may have files all the same.
  */
 function writePlaceNote(
-  { name, presence, absenceReason }: Mp3LibraryStatus,
+  { name, presence, absenceReason, abilities }: Mp3LibraryStatus,
   isWhole: boolean,
 ): PlaceNoteText {
   const libraryName = isolateDirection(name);
@@ -48,7 +48,9 @@ function writePlaceNote(
         ? {
             icon: Music,
             title: `${libraryName} is empty`,
-            explanation: "Files you send appear here, by album.",
+            explanation: abilities.isReadOnly
+              ? "MP3 files its owner adds appear here, by album."
+              : "Files you send appear here, by album.",
           }
         : {
             icon: TriangleAlert,

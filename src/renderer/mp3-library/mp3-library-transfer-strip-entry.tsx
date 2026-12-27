@@ -3,7 +3,7 @@ import { useLastPresent } from "@/hooks/use-last-present";
 import { useMp3LibraryTransfer } from "./mp3-library-action";
 import { Mp3LibraryActionNote } from "./mp3-library-action-note";
 import { useMp3LibraryId } from "./mp3-library-id";
-import { useMp3LibraryIds, useMp3LibraryStatusOf } from "./mp3-library-status";
+import { useDestinationMp3LibraryIds, useMp3LibraryStatusOf } from "./mp3-library-status";
 import { showMp3LibrarySyncPage } from "./shown-mp3-library";
 
 /**
@@ -33,14 +33,18 @@ export function Mp3LibraryTransferStripEntry() {
   );
 }
 
-/** Returns true for the first, in the libraries' order, of the two that files are copied between now. */
+/**
+ * Returns true for the first, in the strip's order, of the two libraries that files are copied between now;
+ * for the only one of them where the other isn't in the strip, as nothing can be sent to it.
+ */
 function useIsFirstOfTransfer(libraryId: string): boolean {
-  const libraryIds = useMp3LibraryIds();
+  const libraryIdsInStrip = useDestinationMp3LibraryIds();
   const otherLibraryId = useMp3LibraryStatusOf(libraryId, ({ transfer }) =>
     transfer?.sourceLibraryId === libraryId ? transfer.targetLibraryId : transfer?.sourceLibraryId,
   );
-  return (
-    otherLibraryId !== undefined &&
-    libraryIds.indexOf(libraryId) < libraryIds.indexOf(otherLibraryId)
-  );
+  if (otherLibraryId === undefined) {
+    return false;
+  }
+  const otherPlace = libraryIdsInStrip.indexOf(otherLibraryId);
+  return otherPlace === -1 || libraryIdsInStrip.indexOf(libraryId) < otherPlace;
 }

@@ -10,6 +10,11 @@ interface SegmentedChoiceProps<TValue extends string | number> {
   /** The choices; one with an icon shows it before its label, one with a description says it on hover. */
   options: readonly SettingOption<TValue>[];
   onChange: (value: TValue) => void;
+  /**
+   * Why the choice can't be changed now, in a few words: the other options are dimmed then, and say it on
+   * hover. Null or left out while it can.
+   */
+  fixedReason?: string | null;
   /** Smaller, as tall as a picker's search box (32 pixels instead of 36), e.g. in a small panel. */
   isCompact?: boolean;
   /**
@@ -28,6 +33,7 @@ export function SegmentedChoice<TValue extends string | number>({
   value,
   options,
   onChange,
+  fixedReason = null,
   isCompact = false,
   showsIconsOnly = false,
 }: SegmentedChoiceProps<TValue>) {
@@ -46,6 +52,7 @@ export function SegmentedChoice<TValue extends string | number>({
           option={option}
           isChosen={option.value === value}
           onChoose={() => onChange(option.value)}
+          fixedReason={fixedReason}
           isCompact={isCompact}
           showsIconOnly={showsIconsOnly && option.icon !== undefined}
         />
@@ -59,6 +66,7 @@ interface SegmentProps<TValue extends string | number> {
   option: SettingOption<TValue>;
   isChosen: boolean;
   onChoose: () => void;
+  fixedReason: string | null;
   isCompact: boolean;
   /** True to show the option's icon alone, its label as a tooltip. */
   showsIconOnly: boolean;
@@ -69,23 +77,29 @@ function Segment<TValue extends string | number>({
   option,
   isChosen,
   onChoose,
+  fixedReason,
   isCompact,
   showsIconOnly,
 }: SegmentProps<TValue>) {
   const Icon = option.icon;
+  const isOff = fixedReason !== null && !isChosen;
+  // The label where it doesn't show, else what the option does, where that is told
+  const ownTooltip = showsIconOnly ? option.label : option.description;
   return (
-    // The label where it doesn't show, else what the option does, where that is told
-    <WithTooltip text={showsIconOnly ? option.label : option.description}>
+    <WithTooltip text={isOff ? fixedReason : ownTooltip}>
       <button
         type="button"
         role="radio"
         aria-checked={isChosen}
+        // Not switched off for real: the mouse wouldn't bring up why then
+        aria-disabled={isOff}
         aria-label={showsIconOnly ? option.label : undefined}
-        onClick={onChoose}
+        onClick={isOff ? undefined : onChoose}
         className={cn(
-          "flex items-center rounded-md transition-colors",
+          "flex items-center rounded-md transition-[color,background-color,opacity]",
           isCompact ? "gap-1 px-2 py-1.5 text-xs" : "gap-1.5 px-3 py-1 text-sm",
-          isChosen ? "bg-white/15 text-foreground" : "text-muted-foreground hover:text-foreground",
+          isChosen ? "bg-white/15 text-foreground" : "text-muted-foreground",
+          !isChosen && (isOff ? "cursor-default opacity-40" : "hover:text-foreground"),
         )}
       >
         {Icon && <Icon className={isCompact ? "size-3.5" : "size-4"} />}

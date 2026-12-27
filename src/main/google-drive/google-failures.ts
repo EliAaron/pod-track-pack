@@ -12,6 +12,12 @@ const PASSING_REASONS: ReadonlySet<string> = new Set([
   "userRateLimitExceeded",
 ]);
 
+/** What Google calls the refusal of a file that was downloaded often: it passes, but only after hours. */
+const DOWNLOAD_PAUSE_REASON = "downloadQuotaExceeded";
+
+/** The status of a refusal for good, and of Google's page that asks whether a program is at work. */
+const FORBIDDEN_STATUS = 403;
+
 /** How Google says why it refused. */
 const REFUSAL_SCHEMA = z.object({
   error: z.object({ errors: z.array(z.object({ reason: z.string() })) }),
@@ -50,10 +56,18 @@ export class GoogleRefusal extends PlainFailure {
 /** Thrown when Google can't be reached, or stopped answering. */
 export class GoogleOutOfReach extends PlainFailure {}
 
+/** Thrown when Google gives no more files for a while, as many were downloaded. */
+class GoogleDownloadPause extends PlainFailure {}
+
 /** Reads why Google refused a request, from its answer. */
-export function readGoogleRefusal(status: number, answerText: string): GoogleRefusal {
-  const refusal = REFUSAL_SCHEMA.safeParse(parseGoogleAnswer(answerText)).data?.error;
-  return new GoogleRefusal(status, refusal?.errors[0]?.reason ?? "");
+export function readGoogleRefusal(status: number, answerText: string): PlainFailure {
+  const answer = parseGoogleAnswer(answerText);
+  const reason = REFUSAL_SCHEMA.safeParse(answer).data?.error.errors[0]?.reason ?? "";
+  // Google Drive's own refusals are all JSON; a page says that it takes the app for a robot
+  const isRobotPage = status === FORBIDDEN_STATUS && answer === undefined;
+  return isRobotPage || reason === DOWNLOAD_PAUSE_REASON
+    ? new GoogleDownloadPause("Google has paused downloads; try again later.")
+    : new GoogleRefusal(status, reason);
 }
 
 /**

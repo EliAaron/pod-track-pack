@@ -1,5 +1,6 @@
 import {
   UNKNOWN_MP3_LIBRARY_STATUS,
+  type AutomaticCopying,
   type Mp3LibraryStatus,
   type RememberedDriveSpace,
   type TransferProgress,
@@ -54,7 +55,7 @@ export class Mp3Library {
     private readonly keptLibrary: KeptMp3LibraryRecord,
     private readonly dependencies: Mp3LibraryDependencies,
   ) {
-    const { id, name, kindId, locator, sendWhenReady } = keptLibrary.read();
+    const { id, name, kindId, locator, sendWhenReady, automaticCopying } = keptLibrary.read();
     this.kind = dependencies.kinds.get(kindId);
     this.storage = this.openStorage();
     this.rememberedSpace = new RememberedDriveSpaceRecord(keptLibrary);
@@ -67,6 +68,7 @@ export class Mp3Library {
         abilities: this.kind.abilities,
         presence: Object.keys(locator).length > 0 ? "disconnected" : "notChosen",
         sendWhenReady,
+        automaticCopying,
         downloadedFiles: [...dependencies.filesToSend.getDownloadedFiles()],
       },
       dependencies.onStatusChanged,
@@ -87,6 +89,16 @@ export class Mp3Library {
 
   get id(): string {
     return this.state.status.id;
+  }
+
+  /** True for someone else's library: files are only copied from it, and none are sent to it. */
+  get isReadOnly(): boolean {
+    return this.kind.abilities.isReadOnly;
+  }
+
+  /** True while nothing is copied into the library or from it, and it isn't organized. */
+  get isIdle(): boolean {
+    return this.state.work === null;
   }
 
   /** Returns the library's status as last read. */
@@ -112,6 +124,12 @@ export class Mp3Library {
     this.storage
       .rename?.(name)
       .catch((error: unknown) => console.warn("A library's place kept its old name.", error));
+  }
+
+  /** Says whether the library's new files are copied to another one by themselves, and to which. */
+  setAutomaticCopying(automaticCopying: AutomaticCopying): void {
+    this.keptLibrary.change({ automaticCopying });
+    this.state.changeStatus({ automaticCopying });
   }
 
   /**

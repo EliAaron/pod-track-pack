@@ -281,3 +281,9 @@ Newest at the bottom. Each entry: the decision and why. If a decision is reverse
     - **Names that Google Drive allows and Windows doesn't** (a "/", two files of one name in a folder) show as Windows would have them, the second one with (2), so the files can be copied to a player.
     - **Google is asked every 5 minutes how a library's folder stands,** and every 30 seconds while it can't be reached. What the app itself does there it knows at once, and what was deleted in the browser shows as soon as the app's window is used again.
     - **To try it without Google,** the development app can be pointed to a program that answers in Google's place. The installed app can't.
+103. **Shared with me as built (plan step 24, 2026-12-27).** The agent's own choices, open to the owner:
+    - **When Google refuses more downloads for a while, the copying stops** and goes on later. The plan was to fetch the file from the address a browser downloads it from. That address watches for programs all the more, puts a page with a question before a large file, and a refusal there can hit the whole network's other use of Google, as YouTube's did on 2026-12-22.
+    - **Copy automatically looks for new files** as soon as both libraries are connected, and every hour from then on. It is tried again after 5 minutes when one of them couldn't be read, and once there is room when the new files didn't fit.
+    - **It is set on the library's page and in Settings** (the same switch), and in Add library.
+    - **The strip along the window's bottom leaves the library out,** as it has nothing to send and no room. A copying from it shows at the library it goes to.
+    - **On the Sync page the choices that a read-only library fixes stay in sight,** dimmed, and say why on hover, so nothing moves when another library is chosen.

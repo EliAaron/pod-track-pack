@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
 import { cn } from "cn";
+import { FadingLayer } from "@/components/fading-layer";
 import { IconButton } from "@/components/icon-button";
 import { useLastPresent } from "@/hooks/use-last-present";
 
@@ -31,7 +32,8 @@ export function SelectionBar({ selectedCount, onClear, actions, children }: Sele
       <FadingLayer isShown={!isShown} className="gap-3">
         {children}
       </FadingLayer>
-      <FadingLayer isShown={isShown} className="gap-1 text-sm">
+      {/* As tall as a button of the bar, also where it has none: lists side by side stay in line */}
+      <FadingLayer isShown={isShown} className="min-h-8 gap-1 text-sm">
         {/* Wide enough for two digits: the buttons stay where they are from the ninth tick to the tenth */}
         <span className="min-w-18 whitespace-nowrap tabular-nums">{shownCount ?? 0} selected</span>
         {actions}
@@ -41,29 +43,6 @@ export function SelectionBar({ selectedCount, onClear, actions, children }: Sele
           </IconButton>
         </span>
       </FadingLayer>
-    </div>
-  );
-}
-
-/** Props of `FadingLayer`. */
-interface FadingLayerProps {
-  isShown: boolean;
-  className: string;
-  children: ReactNode;
-}
-
-/** A row of parts that shares its place in a grid with others of its kind; only the shown one can be used. */
-function FadingLayer({ isShown, className, children }: FadingLayerProps) {
-  return (
-    <div
-      inert={!isShown}
-      className={cn(
-        "col-start-1 row-start-1 flex min-w-0 items-center transition-opacity duration-quick",
-        !isShown && "opacity-0",
-        className,
-      )}
-    >
-      {children}
     </div>
   );
 }

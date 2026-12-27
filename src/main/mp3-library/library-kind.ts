@@ -1,4 +1,6 @@
+import type { FileIdentity } from "@shared/mp3-library/file-key";
 import type { Mp3LibraryFile, OrganizingProgress } from "@shared/mp3-library/mp3-library";
+import type { FoundLibraryPlace } from "@shared/mp3-library/mp3-library-ipc";
 import type {
   Mp3LibraryAbilities,
   Mp3LibraryKindId,
@@ -32,6 +34,11 @@ export interface StorageListing {
    * missing, or count in another album.
    */
   isWhole: boolean;
+  /**
+   * The files that were there before, aren't seen now, and may still be there: none of them counts as
+   * deleted. Not given for a storage where what isn't seen is gone.
+   */
+  unseenFiles?: readonly FileIdentity[];
 }
 
 /** A file to put into a storage. */
@@ -165,6 +172,14 @@ export interface TakenPlace {
 export interface LibraryKind {
   readonly id: Mp3LibraryKindId;
   readonly abilities: Mp3LibraryAbilities;
+  /** False where the app was built without what the kind needs: no library of it can be added. */
+  readonly isOffered: boolean;
+
+  /**
+   * Looks a place up before it is made a library's, for the user to see what it is. Fails with a plain
+   * reason when it can't be one. Not there for a kind whose places need no looking up.
+   */
+  lookUpPlace?(choice: Pick<PlaceChoice, "address" | "otherLibraries">): Promise<FoundLibraryPlace>;
 
   /**
    * Makes a place that the user chose a library's. Fails with a plain reason when it can't be one.
@@ -182,4 +197,7 @@ export interface LibraryKind {
 /** The kinds of MP3 library, as the libraries reach them. */
 export interface LibraryKindLookup {
   get(kindId: Mp3LibraryKindId): LibraryKind;
+
+  /** Returns the kinds that a library can be added of. */
+  listOffered(): Mp3LibraryKindId[];
 }

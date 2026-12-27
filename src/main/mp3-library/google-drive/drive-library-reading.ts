@@ -13,10 +13,10 @@ export interface DriveLibraryFolder {
   folderId: string;
   drive: GoogleDriveClient;
   /**
-   * True where what Google doesn't find is gone, as in the user's own Google Drive; false where it may only
-   * be out of sight.
+   * True for a folder in the user's own Google Drive: what Google doesn't find there is gone. In someone
+   * else's it may only be out of sight, as Google doesn't say which.
    */
-  isNotFoundGone: boolean;
+  isOwn: boolean;
 }
 
 /** What is known of a library's files before they are read, by their ids. */
@@ -31,9 +31,9 @@ interface KnownIds {
 interface DriveLibraryReading {
   /** Its folders and its sound files. */
   tree: DriveTree;
-  /** The ids of the files known before that can't be told now whether they are still there. */
-  unknownIds: string[];
-  /** False when files that are there may be missing. */
+  /** The ids of the files known before of which can't be told now whether they are still there. */
+  unknownIds: ReadonlySet<string>;
+  /** False when Google says that it didn't look everywhere. */
   isWhole: boolean;
 }
 
@@ -67,13 +67,12 @@ export async function readDriveLibrary(
   const filesThere = askedFiles.flatMap(({ file, whereabouts }) =>
     file !== null && whereabouts === "there" ? [file] : [],
   );
-  const unknownIds = askedFiles
-    .filter(({ whereabouts }) => whereabouts === "unknown")
-    .map(({ id }) => id);
   return {
     tree: { folders, files: [...files.filter(({ id }) => !deletedIds.has(id)), ...filesThere] },
-    unknownIds,
-    isWhole: isWhole && unknownIds.length === 0,
+    unknownIds: new Set(
+      askedFiles.filter(({ whereabouts }) => whereabouts === "unknown").map(({ id }) => id),
+    ),
+    isWhole,
   };
 }
 
@@ -137,11 +136,11 @@ async function askForFiles(
  */
 async function findWhereabouts(
   file: DriveItem | null,
-  { drive, isNotFoundGone }: DriveLibraryFolder,
+  { drive, isOwn }: DriveLibraryFolder,
   folderIds: ReadonlySet<string>,
 ): Promise<AskedFile["whereabouts"]> {
   if (file === null) {
-    return isNotFoundGone ? "gone" : "unknown";
+    return isOwn ? "gone" : "unknown";
   }
   if (file.isTrashed) {
     return "gone";
@@ -150,7 +149,7 @@ async function findWhereabouts(
     return "there";
   }
   // Either its folder is in the library and only isn't listed yet, or it was moved out of the library
-  return !isNotFoundGone || (await isBelowFolders(file, drive, folderIds)) ? "unknown" : "gone";
+  return !isOwn || (await isBelowFolders(file, drive, folderIds)) ? "unknown" : "gone";
 }
 
 /** Returns true when something lies in one of the folders, or anywhere below them. */

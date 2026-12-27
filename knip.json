@@ -1,7 +1,12 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["src/main/index.ts", "src/preload/index.ts", "src/renderer/*-entry.tsx"],
-  "project": ["src/**/*.{ts,tsx}"],
+  "entry": [
+    "src/main/index.ts",
+    "src/preload/index.ts",
+    "src/renderer/*-entry.tsx",
+    "electron.vite.config.ts"
+  ],
+  "project": ["src/**/*.{ts,tsx}", "tools/*.mts"],
   "include": ["files", "exports", "types"],
   "ignore": ["src/renderer/components/ui/**"]
 }

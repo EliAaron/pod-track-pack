@@ -1,6 +1,6 @@
 # PodTrackPack - Specification
 
-Parts marked *(step 24)* are planned and not built yet: the number is the step of `PLAN.md` that builds them. The mark is removed once the step is done.
+Parts marked *(step …)* are planned and not built yet: the number is the step of `PLAN.md` that builds them. The mark is removed once the step is done. Nothing is marked now.
 
 ## 1. Purpose
 One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple Podcasts as tagged MP3 files for a simple MP3 player, replacing a mix of browser extensions and tagging by hand. One click on **What's new** shows what has come out on the user's channels; a second click downloads what was picked. For personal listening, on one Windows computer.
@@ -146,7 +146,7 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
   |---|---|---|
   | **Folder** | An MP3 player, a memory card, or a folder on the computer | Its folder |
   | **My Google Drive** | The user's own library in their Google Drive | Signing in to Google |
-  | **Shared with me** *(step 24)* | Someone else's library in Google Drive, to copy from only | The link they sent |
+  | **Shared with me** | Someone else's library in Google Drive, to copy from only | The link they sent |
 
 - **A channel says which libraries its files go to:** a **Send to** line in its editor has a tick for each library; at least one is ticked. A new channel starts with the first library ticked. When a library is added, the app asks once which channels go to it, in one list. In Settings each library's channels can be changed in such a list too; a channel that goes to no other library stays ticked there.
 - **Each library has its own page** on the MP3 library screen, which works as described above: its room, its To send, what is in it, Send, and Organize. Tabs at the screen's top choose the library. A tab shows the library's name, a light that is lit while it is connected (a cloud for one in Google Drive), how many files wait for it, and a warning sign when they don't all fit.
@@ -199,7 +199,7 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - **Sharing:** **Share** on the library's page, after a confirmation, turns on a link to the library's folder and copies it, to be sent to someone. Whoever has the link can see and download the library's files, also those that come later, without signing in to Google. They can't change anything, and see nothing else of the user's Google Drive; they do see the name and e-mail address of the Google account, which the confirmation says. From then on the page says that the library is shared, with **Copy link** and **Stop sharing**. Either way Google takes some seconds. Shared again, the library has the same link. A library that is removed from the app stays as it is in Google Drive, shared as before.
 - **Other people can use it too:** each signs in with their own Google account, and has their files in their own Google Drive. They need no registration: the app is registered with Google once, by its owner, and the registration is part of the installer. An app built without it doesn't offer Google Drive.
 
-### Shared with me *(step 24)*
+### Shared with me
 - A library that someone else shares from their Google Drive (Share, above). E.g. one person fetches a channel's episodes into their Google Drive, and a relative, whose network blocks that channel, copies them from there to an MP3 player.
 - **Adding it:** the user pastes the link they were sent, once. Nobody signs in to Google for it. The library gets the folder's name, which can be changed. Any Google Drive folder shared by a link will do, also one that this app didn't make: its MP3 files show under their folders' names.
 - **It is read-only.** Its tab has an icon of its own, and its page says **Read-only** and who shares it. The page shows its files by album; ticked files are copied to another library with **Copy to**. It has no To send, Send, Delete, Organize, or room, and it isn't among a channel's Send to ticks.
@@ -215,7 +215,7 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - Each file can be played or opened (in the computer's usual program for it), shown in its folder, removed from the list (the file stays; Undo is offered for a few seconds), or deleted (to the Recycle Bin). Ticked files can be removed from the list or deleted together.
 
 ## 10. Limits
-- Only what is public is fetched. The app signs in nowhere, except to YouTube with Firefox's sign-in, when that setting is on and YouTube asks for one, and to the user's own Google Drive, when they make it an MP3 library. A library shared by a link is read without signing in *(step 24)*. Videos that need an account (members only, age-restricted) and shows that exist only inside Apple's app can't be downloaded.
+- Only what is public is fetched. The app signs in nowhere, except to YouTube with Firefox's sign-in, when that setting is on and YouTube asks for one, and to the user's own Google Drive, when they make it an MP3 library. A library shared by a link is read without signing in. Videos that need an account (members only, age-restricted) and shows that exist only inside Apple's app can't be downloaded.
 - A file that its site gives only to signed-in users can't be downloaded by its link: the app doesn't have the browser's sign-ins.
 - YouTube may restrict an account that programs like the app's helper use, so the YouTube sign-in setting is off unless switched on, and a spare account is safer for it. Firefox may have to be closed for its sign-in to be read.
 - Everything is fetched through this computer's network filter, as a browser does. What the filter blocks fails with a plain message.
@@ -230,7 +230,7 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - The text on the screens is compact and professional: short labels and the usual terms.
 - Sizes are written as Windows writes them, so the two can be compared: three digits, cut off rather than rounded, e.g. `72.4 MB`, `131 MB`, `3.28 GB`.
 - Screens, as tabs in one window: What's new, Channels, Single link, Downloads, MP3 library, Saved files, Settings.
-- Settings, in categories down the screen's left side as in Breather (Downloads, MP3 library, Checking, Helper programs, Backup, About): the folder downloads wait in, the folders for audio, videos, and other files, the MP3 library's folder, the max bitrate, the bitrate of converted sound, loudness, the date's form in names, how many downloads run at a time, keeping the computer awake, the YouTube sign-in through Firefox, checking at start, the two sending choices, Organize's rules (8), and installing updates automatically. With several MP3 libraries, each has its own name, place, channels, and Send automatically there. The Google account is shown there too, with signing in and Disconnect. Planned: libraries that others share *(step 24)*.
+- Settings, in categories down the screen's left side as in Breather (Downloads, MP3 library, Checking, Helper programs, Backup, About): the folder downloads wait in, the folders for audio, videos, and other files, the MP3 library's folder, the max bitrate, the bitrate of converted sound, loudness, the date's form in names, how many downloads run at a time, keeping the computer awake, the YouTube sign-in through Firefox, checking at start, the two sending choices, Organize's rules (8), and installing updates automatically. With several MP3 libraries, each has its own name, place, channels, and Send automatically there. The Google account is shown there too, with signing in and Disconnect. A library that someone else shares has Copy automatically there instead of channels and Send automatically.
 - **Backup** (in Settings): the channels and the list of what was downloaded or hidden can be saved to a file and brought back. Bringing it back replaces the channels and adds to what is remembered. The settings are not part of it, and neither are the MP3 libraries: a channel brought back whose libraries aren't there goes to the first one.
 - Nothing else has to be installed: the app fetches the two helper programs it works with (yt-dlp and ffmpeg) by itself the first time they are needed, and keeps yt-dlp up to date.
 - **The installed app updates itself,** as Breather does: it looks for a newer version a minute after it starts and every 4 hours, downloads it in the background, and installs it when the app is closed, or at once on "Restart now" (the app then starts again).

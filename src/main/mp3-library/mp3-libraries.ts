@@ -5,8 +5,9 @@ import {
   changeChosenLibraryIds,
   type DestinationChoices,
 } from "@shared/mp3-library/library-destinations";
-import type { Mp3LibrariesStatus } from "@shared/mp3-library/mp3-library";
-import type { NewMp3Library } from "@shared/mp3-library/mp3-library-ipc";
+import { NO_AUTOMATIC_COPYING, type Mp3LibrariesStatus } from "@shared/mp3-library/mp3-library";
+import type { FoundLibraryPlace, NewMp3Library } from "@shared/mp3-library/mp3-library-ipc";
+import type { Mp3LibraryKindId } from "@shared/mp3-library/mp3-library-kinds";
 import {
   mp3LibraryOrganizingSettingsSection,
   mp3LibrarySendingSettingsSection,
@@ -86,7 +87,10 @@ export class Mp3Libraries {
 
   /** Returns the libraries' status as last read. */
   getStatus(): Mp3LibrariesStatus {
-    return { libraries: this.libraries.map((library) => library.getStatus()) };
+    return {
+      libraries: this.libraries.map((library) => library.getStatus()),
+      offeredKindIds: this.dependencies.kinds.listOffered(),
+    };
   }
 
   /** Calls the listener with the status whenever it changes. */
@@ -106,19 +110,39 @@ export class Mp3Libraries {
     return library;
   }
 
-  /** Returns what a file's libraries are found among: the channels, and the libraries there are. */
+  /**
+   * Returns what a file's libraries are found among: the channels, and the libraries that files can be
+   * sent to.
+   */
   getDestinationChoices(): DestinationChoices {
     return {
       channels: this.dependencies.channelStore.getChannels(),
-      libraryIds: this.libraries.map((library) => library.id),
+      libraryIds: this.libraries
+        .filter((library) => !library.isReadOnly)
+        .map((library) => library.id),
     };
+  }
+
+  /** Looks up the place of a library to add (see `LibraryKind.lookUpPlace`). */
+  async lookUpPlace(kindId: Mp3LibraryKindId, address: string): Promise<FoundLibraryPlace> {
+    const kind = this.dependencies.kinds.get(kindId);
+    if (kind.lookUpPlace === undefined) {
+      throw new Error(`The places of a library of the kind "${kindId}" aren't looked up.`);
+    }
+    return kind.lookUpPlace({ address, otherLibraries: await this.findOtherLibraries(null) });
   }
 
   /**
    * Adds a library: a place with a name, and the channels whose files go to it too from now on. Fails with a
    * plain reason when it can't be at that place, or another library has the name.
    */
-  async addLibrary({ name, kindId, address, channelIds }: NewMp3Library): Promise<void> {
+  async addLibrary({
+    name,
+    kindId,
+    address,
+    channelIds,
+    automaticCopying,
+  }: NewMp3Library): Promise<void> {
     const freeName = this.requireFreeName(name, null);
     const place = await this.dependencies.kinds.get(kindId).takePlace({
       address,
@@ -126,7 +150,9 @@ export class Mp3Libraries {
       locatorBefore: {},
       otherLibraries: await this.findOtherLibraries(null),
     });
-    const library = this.createLibrary(this.keptLibraries.add({ name: freeName, kindId }));
+    const library = this.createLibrary(
+      this.keptLibraries.add({ name: freeName, kindId, automaticCopying }),
+    );
     this.libraries = [...this.libraries, library];
     this.setLibraryChannels(library.id, channelIds);
     await library.usePlace(place);
@@ -158,15 +184,19 @@ export class Mp3Libraries {
 
   /**
    * Forgets a library; its files stay where they are. A channel that went to it alone goes to the first
-   * library from then on. Fails plainly for the last library, and while it is busy.
+   * library from then on. Fails plainly for the last library that files can be sent to, and while it is
+   * busy.
    */
   removeLibrary(libraryId: string): void {
     const library = this.getLibrary(libraryId);
     library.requireIdle();
-    if (this.libraries.length === 1) {
+    if (!library.isReadOnly && this.getDestinationChoices().libraryIds.length === 1) {
       throw new PlainFailure("The last MP3 library can't be removed.");
     }
     this.libraries = this.libraries.filter((otherLibrary) => otherLibrary !== library);
+    this.libraries
+      .filter((other) => other.getStatus().automaticCopying.targetLibraryId === libraryId)
+      .forEach((other) => other.setAutomaticCopying(NO_AUTOMATIC_COPYING));
     library.forgetPlace();
     this.keptLibraries.remove(libraryId);
     this.noteStatusChanged();

@@ -18,7 +18,7 @@ import {
   PermissionEnded,
   type GoogleAccess,
 } from "./google-permissions";
-import type { GoogleRegistration } from "./google-registration";
+import type { GoogleClientRegistration } from "./google-registration";
 import type { GoogleAuthorization } from "./google-requests";
 
 /** How long before its end an access is renewed, so that it doesn't end on the way to Google. */
@@ -40,7 +40,7 @@ const ABOUT_ANSWER_SCHEMA = z.object({ user: z.object({ emailAddress: z.string()
 interface GoogleAccountDependencies {
   settingsStore: SettingsStore;
   /** Null in an app that was built without it. */
-  registration: GoogleRegistration | null;
+  registration: GoogleClientRegistration | null;
   addresses: GoogleAddresses;
 }
 

@@ -32,6 +32,7 @@ import { CoverPictures } from "../pictures/cover-pictures";
 import { PictureCache } from "../pictures/picture-cache";
 import { Mp3Libraries } from "../mp3-library/mp3-libraries";
 import { SeenFiles, seenFileSchema } from "../mp3-library/seen-files";
+import { AutomaticCopier } from "../mp3-library-sync/automatic-copier";
 import { LibraryTransfers } from "../mp3-library-sync/library-transfers";
 import { NetworkTraffic } from "../network-traffic/network-traffic";
 import { SavedFileStore } from "../saved-files/saved-file-store";
@@ -97,6 +98,7 @@ interface EpisodeParts {
 /** The main process's long-lived parts, made once at start and handed to whatever needs them. */
 export interface AppServices extends DataStores, DownloadingParts, EpisodeParts {
   libraryTransfers: LibraryTransfers;
+  automaticCopier: AutomaticCopier;
   singleLink: SingleLink;
   backup: Backup;
   appUpdateController: AppUpdateController;
@@ -108,11 +110,13 @@ export function createAppServices(): AppServices {
   const stores = createDataStores(appDataPath);
   const downloading = createDownloadingParts(appDataPath, stores);
   const episodes = createEpisodeParts(stores, downloading);
+  const libraryTransfers = new LibraryTransfers(downloading.mp3Libraries);
   return {
     ...stores,
     ...downloading,
     ...episodes,
-    libraryTransfers: new LibraryTransfers(downloading.mp3Libraries),
+    libraryTransfers,
+    automaticCopier: new AutomaticCopier(downloading.mp3Libraries, libraryTransfers),
     singleLink: new SingleLink({
       sourceKinds: downloading.sourceKinds,
       getDownloadSettings: () => stores.settingsStore.loadSection(downloadSettingsSection),
@@ -189,7 +193,7 @@ function createDownloadingParts(appDataPath: string, stores: DataStores): Downlo
 function createGoogleAccount(settingsStore: SettingsStore): GoogleAccount {
   return new GoogleAccount({
     settingsStore,
-    registration: readGoogleRegistration(),
+    registration: readGoogleRegistration()?.client ?? null,
     addresses: readGoogleAddresses(),
   });
 }
@@ -210,6 +214,7 @@ function createMp3Libraries(
       ...stores,
       ...parts,
       tagReader,
+      googleApiKey: readGoogleRegistration()?.apiKey ?? null,
       knownDriveFilesPath: join(appDataPath, DATA_PLACES.knownDriveFilesFile),
     }),
     tagReader,
