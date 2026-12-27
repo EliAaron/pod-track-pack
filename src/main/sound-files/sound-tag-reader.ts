@@ -2,7 +2,7 @@ import { parseFile, type IAudioMetadata } from "music-metadata";
 import { PAGE_URL_TAG_NAME } from "../downloads/sound-tags";
 
 /** The tags of a sound file that the MP3 library screen shows and Organize goes by. */
-interface SoundFileTags {
+export interface SoundFileTags {
   /** The album it names; null when it names none (or the tags can't be made out). */
   albumTag: string | null;
   /** The title it gives; null when it gives none (or the tags can't be made out). */

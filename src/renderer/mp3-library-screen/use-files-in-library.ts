@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useDeletionQuestion, type DeletionQuestion } from "@/hooks/use-deletion-question";
 import { useMp3LibraryId } from "@/mp3-library/mp3-library-id";
 import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
+import { useIsMp3LibraryPageInSight } from "@/mp3-library/shown-mp3-library";
 import type { ListedFile } from "@/mp3-library-lists/listed-file";
 import type { ListedFiles } from "@/mp3-library-lists/listed-files";
 import { useListedLibrary } from "@/mp3-library-lists/use-listed-library";
@@ -11,13 +12,17 @@ import { useFileOrganizing } from "./use-file-organizing";
 
 /** What is in the MP3 library, with its ticks and what can be done with it. */
 export interface FilesInLibrary extends ListedFiles {
-  /** True once the MP3 library's folder was read, while it is connected. */
+  /** True once the MP3 library was read, while it is connected. */
   isRead: boolean;
+  /** False when a part of it couldn't be read. */
+  isWhole: boolean;
+  /** Reads it again. */
+  readAgain: () => void;
   /** Asks whether to delete files; the same function between redraws. */
   askToDelete: (files: readonly ListedFile[]) => void;
   /** True while files can't be deleted (e.g. another deletion runs). */
   isDeletionBlocked: boolean;
-  /** The question whether to delete files from the MP3 library, for good. */
+  /** The question whether to delete files from the MP3 library. */
   deletion: DeletionQuestion<ListedFile>;
   /** Makes the files' planned changes. */
   organizeFiles: () => void;
@@ -31,7 +36,10 @@ export interface FilesInLibrary extends ListedFiles {
 /** Returns what is in the MP3 library, kept up to date while it is connected (see `useListedLibrary`). */
 export function useFilesInLibrary(): FilesInLibrary {
   const libraryId = useMp3LibraryId();
-  const { reading, reload } = useMp3LibraryListing(libraryId);
+  const { reading, reload } = useMp3LibraryListing(libraryId, {
+    isInSight: useIsMp3LibraryPageInSight(libraryId),
+    isFollowedOutOfSight: true,
+  });
   const deletion = useFileDeletion(reload);
   const organizing = useFileOrganizing(reload);
   const { albums, leavingKeys, ticks, copying } = useListedLibrary(
@@ -54,6 +62,8 @@ export function useFilesInLibrary(): FilesInLibrary {
 
   return {
     isRead: reading !== null,
+    isWhole: reading?.isWhole ?? false,
+    readAgain: () => void reload(),
     albums,
     leavingKeys: allLeavingKeys,
     ticks,

@@ -1,6 +1,6 @@
 import type { Mp3LibraryFile } from "@shared/mp3-library/mp3-library";
 import type { Mp3LibraryOrganizingSettings } from "@shared/mp3-library/mp3-library-settings";
-import { splitRelativePath } from "../files/windows-names";
+import { splitRelativePath } from "../../files/windows-names";
 import { planFileChanges } from "./organizing-plan";
 
 /** A sound file found in an MP3 library's folder, with the album and title its tags give. */

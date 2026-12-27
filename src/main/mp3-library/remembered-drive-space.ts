@@ -1,6 +1,6 @@
 import type { RememberedDriveSpace } from "@shared/mp3-library/mp3-library";
-import type { DriveSpace } from "./drive-space";
 import type { KeptMp3LibraryRecord } from "./kept-mp3-libraries";
+import type { StorageSpace } from "./library-kind";
 
 /** How old what is kept may get while the MP3 library stays connected. */
 const KEPT_FOR_MILLISECONDS = 5 * 60 * 1000;
@@ -19,7 +19,7 @@ export class RememberedDriveSpaceRecord {
   constructor(private readonly keptLibrary: KeptMp3LibraryRecord) {}
 
   /** Notes the room as just read. */
-  note({ freeBytes, totalBytes }: DriveSpace): void {
+  note({ freeBytes, totalBytes }: StorageSpace): void {
     this.latestSpace = { freeBytes, totalBytes, readAtMilliseconds: Date.now() };
     const kept = this.read();
     if (
@@ -39,7 +39,7 @@ export class RememberedDriveSpaceRecord {
     }
   }
 
-  /** Forgets the room: the library got another folder. */
+  /** Forgets the room: the library got another place. */
   forget(): void {
     this.latestSpace = null;
     this.keptLibrary.change({ rememberedSpace: null });

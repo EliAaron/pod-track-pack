@@ -1,3 +1,4 @@
+import { MP3_LIBRARY_KINDS_MIGRATION } from "./mp3-library-kinds-migration";
 import { MP3_LIBRARY_NAMES_MIGRATION } from "./mp3-library-names-migration";
 import type { SettingsMigration } from "./settings-migration";
 import { SEVERAL_MP3_LIBRARIES_MIGRATION } from "./several-mp3-libraries-migration";
@@ -9,6 +10,7 @@ import { SEVERAL_MP3_LIBRARIES_MIGRATION } from "./several-mp3-libraries-migrati
 const SETTINGS_MIGRATIONS: readonly SettingsMigration[] = [
   MP3_LIBRARY_NAMES_MIGRATION,
   SEVERAL_MP3_LIBRARIES_MIGRATION,
+  MP3_LIBRARY_KINDS_MIGRATION,
 ];
 
 /** Version of the settings file layout: the one the last step leads to. */

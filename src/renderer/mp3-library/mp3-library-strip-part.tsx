@@ -6,7 +6,7 @@ import { WithTooltip } from "@/components/with-tooltip";
 import { formatSize } from "@/format/formats";
 import { showMainWindowScreen } from "@/main-window-state/main-window-screens";
 import { ConnectionLight } from "./connection-light";
-import { describeMissingRoom, describeWaitingFiles, findPresence } from "./library-descriptions";
+import { describeMissingRoom, describeWaitingFiles } from "./library-descriptions";
 import { useMissingRoomBytes } from "./library-room";
 import { MissingRoomSign } from "./missing-room-sign";
 import { useMp3LibraryOwnAction } from "./mp3-library-action";
@@ -118,11 +118,13 @@ function listTransferFailures(libraries: readonly Mp3LibraryStatus[]): string[] 
 /** Writes how the only MP3 library stands in a few words, with its free space while it is connected. */
 function describeOnlyLibrary(status: Mp3LibraryStatus): string {
   const name = isolateDirection(status.name);
-  switch (findPresence(status)) {
+  switch (status.presence) {
     case "notChosen":
       return "No MP3 library selected";
     case "disconnected":
-      return `${name} not connected`;
+      return status.absenceReason === null
+        ? `${name} not connected`
+        : `${name}: ${status.absenceReason}`;
     case "connected":
       return status.freeBytes === null
         ? `${name} connected`
@@ -135,7 +137,7 @@ function describeOnlyLibrary(status: Mp3LibraryStatus): string {
  * presence changes. A click shows the MP3 library screen.
  */
 function Mp3LibraryPresenceButton({ status }: { status: Mp3LibraryStatus }) {
-  const presence = findPresence(status);
+  const { presence } = status;
   const isConnected = presence === "connected";
   return (
     <WithTooltip text="Show MP3 library" side="top">
@@ -144,7 +146,7 @@ function Mp3LibraryPresenceButton({ status }: { status: Mp3LibraryStatus }) {
         onClick={() => showMainWindowScreen("mp3Library")}
         className="flex shrink-0 items-center gap-1.5 transition-colors hover:text-foreground"
       >
-        <ConnectionLight isConnected={isConnected} />
+        <ConnectionLight />
         <span
           key={presence}
           className={cn("animate-in duration-standard fade-in", isConnected && "text-foreground")}

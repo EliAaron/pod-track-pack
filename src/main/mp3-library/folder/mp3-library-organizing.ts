@@ -5,8 +5,8 @@ import type {
   PlannedFileChanges,
   Mp3LibraryFile,
 } from "@shared/mp3-library/mp3-library";
-import type { SoundTagChanges } from "../downloads/sound-tags";
-import { isSameName } from "../files/windows-names";
+import type { SoundTagChanges } from "../../downloads/sound-tags";
+import { isSameName } from "../../files/windows-names";
 import { removeEmptyFoldersAbove } from "./mp3-library-files";
 
 /** How many numbered names ("name (2).mp3" and on) are tried for a moved file before giving up. */

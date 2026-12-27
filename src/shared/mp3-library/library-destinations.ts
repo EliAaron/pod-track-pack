@@ -48,15 +48,15 @@ export function keepKnownLibraryIds(
 }
 
 /** Returns the albums of the channels whose files go to all of the given MP3 libraries, by `toAlbumKey`. */
-export function listSharedAlbumKeys(
-  sharingLibraryIds: readonly string[],
+export function listCommonAlbumKeys(
+  comparedLibraryIds: readonly string[],
   { channels, libraryIds }: DestinationChoices,
 ): ReadonlySet<string> {
-  const sharedChannels = channels.filter((channel) => {
+  const commonChannels = channels.filter((channel) => {
     const channelLibraryIds = keepKnownLibraryIds(channel.mp3LibraryIds, libraryIds);
-    return sharingLibraryIds.every((libraryId) => channelLibraryIds.includes(libraryId));
+    return comparedLibraryIds.every((libraryId) => channelLibraryIds.includes(libraryId));
   });
-  return new Set(sharedChannels.map((channel) => toAlbumKey(getChannelTagName(channel))));
+  return new Set(commonChannels.map((channel) => toAlbumKey(getChannelTagName(channel))));
 }
 
 /** One MP3 library to add to the chosen ones, or to take away from them. */

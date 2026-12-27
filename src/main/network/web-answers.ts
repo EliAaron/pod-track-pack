@@ -16,7 +16,11 @@ const STALLED_ANSWER_MILLISECONDS = 60_000;
 
 /** Options of a request. */
 export interface WebRequestOptions {
+  /** What is asked for, e.g. "POST"; "GET" when not given. */
+  method?: string;
   headers?: Record<string, string>;
+  /** What is sent with the request; nothing when not given. */
+  body?: string;
   /** Stops the request (it then fails with `StoppedOnRequest`). */
   signal?: AbortSignal;
   /** Answer statuses other than success that the caller handles itself, e.g. 304 (not changed). */
@@ -35,7 +39,8 @@ export async function requestAddress(url: string, options: WebRequestOptions): P
     ? AbortSignal.any([options.signal, answerWait.signal])
     : answerWait.signal;
   try {
-    return await net.fetch(url, { headers: options.headers, signal, redirect: "follow" });
+    const { method, headers, body } = options;
+    return await net.fetch(url, { method, headers, body, signal, redirect: "follow" });
   } catch (error) {
     if (answerWait.signal.aborted && !options.signal?.aborted) {
       throw new PlainFailure(`${describeHost(url)} didn't answer.`, { cause: error });

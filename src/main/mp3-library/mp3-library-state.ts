@@ -28,12 +28,17 @@ export class Mp3LibraryState {
     return this.currentStatus;
   }
 
+  /** True while the library is connected, as last read. */
+  get isConnected(): boolean {
+    return this.currentStatus.presence === "connected";
+  }
+
   /** What the library is busy with; null while with nothing. */
   get work(): LibraryWork | null {
     return this.currentWork;
   }
 
-  /** The `contentRevision` to show once what is in the library's folder has changed, or may have. */
+  /** The `contentRevision` to show once what is in the library has changed, or may have. */
   get nextContentRevision(): number {
     return this.currentStatus.contentRevision + 1;
   }
@@ -47,13 +52,14 @@ export class Mp3LibraryState {
     }
   }
 
-  /** Returns the library's folder where it is now. Fails plainly while the library isn't connected. */
-  requireFolderPath(): string {
-    const { folderPath } = this.currentStatus;
-    if (folderPath === null) {
-      throw new PlainFailure("MP3 library not connected.");
+  /** Fails plainly while the library isn't connected, as far as is known. */
+  requireConnected(): void {
+    if (!this.isConnected) {
+      const { absenceReason } = this.currentStatus;
+      throw new PlainFailure(
+        absenceReason === null ? "MP3 library not connected." : `${absenceReason}.`,
+      );
     }
-    return folderPath;
   }
 
   /** Fails plainly while the library is busy. */

@@ -1,11 +1,12 @@
 import type { Dirent, Stats } from "node:fs";
 import { rm, rmdir, stat } from "node:fs/promises";
-import { dirname, extname, join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import type { Mp3LibraryFile } from "@shared/mp3-library/mp3-library";
 import type { Mp3LibraryOrganizingSettings } from "@shared/mp3-library/mp3-library-settings";
-import { runLimited } from "../async/run-limited";
-import { isBelowFolder } from "../files/folder-relations";
-import { NO_SOUND_FILE_TAGS, type SoundTagReader } from "../sound-files/sound-tag-reader";
+import { runLimited } from "../../async/run-limited";
+import { isBelowFolder } from "../../files/folder-relations";
+import { isListedSoundFileName } from "../../sound-files/sound-file-names";
+import { NO_SOUND_FILE_TAGS, type SoundTagReader } from "../../sound-files/sound-tag-reader";
 import { describeMp3LibraryFile } from "./found-sound-file";
 import { findLibraryFiles } from "./library-file-search";
 import { MP3_LIBRARY_MARKER_FILE_NAME } from "./mp3-library-marker";
@@ -35,20 +36,6 @@ interface FileReading {
   isWhole: boolean;
 }
 
-/** The kinds of sound file players take, by extension: what the MP3 library screen lists. */
-const SOUND_FILE_EXTENSIONS: ReadonlySet<string> = new Set([
-  ".mp3",
-  ".m4a",
-  ".m4b",
-  ".aac",
-  ".wma",
-  ".wav",
-  ".flac",
-  ".ogg",
-  ".oga",
-  ".opus",
-]);
-
 /** How many files' tags are read at the same time. */
 const CONCURRENT_TAG_READS = 8;
 
@@ -72,11 +59,7 @@ export async function listMp3LibraryFiles(
 }
 
 function isListedSoundFile({ name }: Dirent): boolean {
-  return (
-    !name.startsWith(".") &&
-    name !== MP3_LIBRARY_MARKER_FILE_NAME &&
-    SOUND_FILE_EXTENSIONS.has(extname(name).toLowerCase())
-  );
+  return name !== MP3_LIBRARY_MARKER_FILE_NAME && isListedSoundFileName(name);
 }
 
 /** Reads one file's size and tags. */

@@ -17,6 +17,10 @@ export const mp3LibraryApi: Mp3LibraryApi = {
     requestOutcome(MP3_LIBRARY_CHANNELS.renameLibrary, libraryId, name),
   removeLibrary: (libraryId) => requestOutcome(MP3_LIBRARY_CHANNELS.removeLibrary, libraryId),
   chooseFolder: (libraryId) => requestOutcome(MP3_LIBRARY_CHANNELS.chooseFolder, libraryId),
+  makeFolder: (libraryId) => requestOutcome(MP3_LIBRARY_CHANNELS.makeFolder, libraryId),
+  shareLibrary: (libraryId) => requestOutcome<string>(MP3_LIBRARY_CHANNELS.shareLibrary, libraryId),
+  stopSharingLibrary: (libraryId) =>
+    requestOutcome(MP3_LIBRARY_CHANNELS.stopSharingLibrary, libraryId),
   setLibraryChannels: (libraryId, channelIds) =>
     ipcRenderer.invoke(
       MP3_LIBRARY_CHANNELS.setLibraryChannels,
@@ -40,14 +44,21 @@ export const mp3LibraryApi: Mp3LibraryApi = {
     ) as Promise<void>,
   deleteWaitingFiles: (libraryId, relativePaths) =>
     requestOutcome(MP3_LIBRARY_CHANNELS.deleteWaitingFiles, libraryId, relativePaths),
-  listContent: (libraryId) =>
-    ipcRenderer.invoke(MP3_LIBRARY_CHANNELS.listContent, libraryId) as Promise<Mp3LibraryListing>,
+  listContent: (libraryId, isReadAnew) =>
+    ipcRenderer.invoke(
+      MP3_LIBRARY_CHANNELS.listContent,
+      libraryId,
+      isReadAnew,
+    ) as Promise<Mp3LibraryListing>,
   deleteFiles: (libraryId, relativePaths) =>
     requestOutcome(MP3_LIBRARY_CHANNELS.deleteFiles, libraryId, relativePaths),
   organizeFiles: (libraryId) => requestOutcome(MP3_LIBRARY_CHANNELS.organizeFiles, libraryId),
 };
 
 /** Makes a request that ends well or fails with a plain reason. */
-function requestOutcome(channel: string, ...requestArguments: unknown[]): Promise<Outcome<void>> {
-  return ipcRenderer.invoke(channel, ...requestArguments) as Promise<Outcome<void>>;
+function requestOutcome<TValue = void>(
+  channel: string,
+  ...requestArguments: unknown[]
+): Promise<Outcome<TValue>> {
+  return ipcRenderer.invoke(channel, ...requestArguments) as Promise<Outcome<TValue>>;
 }

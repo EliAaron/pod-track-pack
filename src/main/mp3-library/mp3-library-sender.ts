@@ -15,14 +15,13 @@ import {
 } from "@shared/mp3-library/send-when-ready";
 import { isolateLeftToRight } from "@shared/text/text-direction";
 import { describeFailure, PlainFailure } from "../failures/plain-failure";
-import { areFoldersApart } from "../files/folder-relations";
+import { openLocalFile } from "../files/opened-file";
 import type { FilesToSend, FileToSend } from "../files-to-send/files-to-send";
 import { TimedProgress } from "../timing/timed-progress";
 import { writeFileCount } from "./file-count";
 import type { KeptMp3LibraryRecord } from "./kept-mp3-libraries";
 import type { Mp3LibraryContent } from "./mp3-library-content";
 import { CopyingStopped, type CopyingReport, type FileToCopy } from "./mp3-library-copying";
-import { WAITING_FOLDER_NOT_APART_REASON } from "./mp3-library-folder-choice";
 import type { Mp3LibraryState } from "./mp3-library-state";
 import type { SeenFiles } from "./seen-files";
 
@@ -35,14 +34,12 @@ type SentFile = FileToSend & FileToCopy;
 /** What the files that wait for an MP3 library are sent with. */
 interface Mp3LibrarySenderDependencies {
   state: Mp3LibraryState;
-  /** The library's folder, which the files are copied into. */
+  /** What is in the library, where the files are copied to. */
   content: Mp3LibraryContent;
   /** Where the marks are kept. */
   keptLibrary: KeptMp3LibraryRecord;
   filesToSend: FilesToSend;
   seenFiles: SeenFiles;
-  /** Returns the folder finished MP3 files wait in. */
-  getWaitingFolderPath: () => string;
   /** Reads the waiting files and every library's status afresh, after a change of this one. */
   refreshAll: () => Promise<void>;
 }
@@ -64,7 +61,7 @@ export class Mp3LibrarySender {
    */
   async sendFiles(relativePaths: readonly string[] | null): Promise<void> {
     const sentPaths = relativePaths ?? this.listWaitingFilePaths();
-    if (this.status.folderPath !== null && sentPaths.length > 0) {
+    if (this.dependencies.state.isConnected && sentPaths.length > 0) {
       await this.sendWaitingFiles(sentPaths, () => true);
     }
   }
@@ -135,7 +132,7 @@ export class Mp3LibrarySender {
   sendMarkedFilesIfReady(): void {
     const { state } = this.dependencies;
     const markedFiles = this.listMarkedWaitingFiles();
-    if (this.status.folderPath === null || markedFiles.length === 0) {
+    if (!state.isConnected || markedFiles.length === 0) {
       return;
     }
     if (state.work !== null) {
@@ -231,10 +228,7 @@ export class Mp3LibrarySender {
     relativePaths: readonly string[],
     isStillWanted: (relativePath: string) => boolean,
   ): Promise<string | null> {
-    const { state, content, filesToSend, getWaitingFolderPath } = this.dependencies;
-    if (!areFoldersApart(state.requireFolderPath(), getWaitingFolderPath())) {
-      return WAITING_FOLDER_NOT_APART_REASON;
-    }
+    const { state, content, filesToSend } = this.dependencies;
     const files = filesToSend
       .listFor(this.id, relativePaths)
       // In the library a file gets the path it has in the waiting folder
@@ -242,6 +236,8 @@ export class Mp3LibrarySender {
         ...file,
         sourceLibraryId: null,
         sourceRelativePath: file.relativePath,
+        tags: file.description,
+        open: () => openLocalFile(file.path),
       }));
     const timedProgress = new TimedProgress<CopyingReport>(
       readCopyingDoneFraction,
@@ -249,7 +245,7 @@ export class Mp3LibrarySender {
         state.changeStatus({
           sending,
           sendingFailureReason: null,
-          freeBytes: this.status.folderPath === null ? null : freeBytes,
+          freeBytes: state.isConnected ? freeBytes : null,
         }),
     );
     try {

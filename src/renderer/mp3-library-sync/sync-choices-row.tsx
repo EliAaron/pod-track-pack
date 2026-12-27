@@ -21,8 +21,8 @@ const DIRECTION_ICONS: Readonly<Record<SyncDirection, OptionIcon>> = {
 
 const SCOPE_OPTIONS: readonly SettingOption<SyncScope>[] = [
   {
-    value: "sharedChannels",
-    label: "Shared channels",
+    value: "channelsInBoth",
+    label: "Channels in both",
     description: "Channels that go to both libraries",
   },
   { value: "allFiles", label: "All files" },

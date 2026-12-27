@@ -44,7 +44,7 @@ export default defineConfig(
 
   // Code style rules for all TypeScript code
   {
-    files: ["**/*.{ts,tsx}"],
+    files: ["**/*.{ts,mts,tsx}"],
     rules: {
       "@typescript-eslint/naming-convention": namingConventionRule,
       "id-length": ["error", { min: 2, exceptions: ["x", "y", "_"], properties: "never" }],

@@ -7,6 +7,9 @@ const FORBIDDEN_CHARACTERS_PATTERN = /[<>:/\\|?*\p{Cc}]/gu;
 /** What may not end a name on Windows: dots and spaces. */
 const FORBIDDEN_ENDING_PATTERN = /[. ]+$/;
 
+/** The longest name Windows and FAT32 take, in the units they count (UTF-16). */
+const LONGEST_ALLOWED_NAME_LENGTH = 255;
+
 /** What a shortened name is left ending with when the cut falls after a separator. */
 const SEPARATOR_ENDING_PATTERN = /[ .,;\-–—]+$/;
 
@@ -43,6 +46,18 @@ export function makeSafeFileName(name: string, options: SafeFileNameOptions): st
     return options.fallbackName;
   }
   return isReservedName(safeName) ? `_${safeName}` : safeName;
+}
+
+/** Returns true for a name that Windows and FAT32 take as it is, for a file or a folder. */
+export function isAllowedFileName(name: string): boolean {
+  return (
+    name.length > 0 &&
+    name.length <= LONGEST_ALLOWED_NAME_LENGTH &&
+    !name.includes('"') &&
+    name.search(FORBIDDEN_CHARACTERS_PATTERN) === -1 &&
+    !FORBIDDEN_ENDING_PATTERN.test(name) &&
+    !isReservedName(name)
+  );
 }
 
 /**

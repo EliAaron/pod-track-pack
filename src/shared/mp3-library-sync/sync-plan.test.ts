@@ -21,7 +21,7 @@ const SHARED_ALBUM_KEYS: ReadonlySet<string> = new Set([toAlbumKey(HEALTH)]);
 
 const DEFAULT_CHOICES: SyncChoices = {
   direction: "both",
-  scope: "sharedChannels",
+  scope: "channelsInBoth",
   areDeletionsSynced: true,
 };
 

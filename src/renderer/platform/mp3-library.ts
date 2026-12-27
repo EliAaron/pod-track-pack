@@ -42,6 +42,29 @@ export function chooseMp3LibraryFolder(libraryId: string): Promise<Outcome<void>
 }
 
 /**
+ * Makes a folder for an MP3 library whose own isn't there any more. Fails with the reason it can't be made,
+ * in plain words.
+ */
+export function makeMp3LibraryFolder(libraryId: string): Promise<Outcome<void>> {
+  return getPreloadApi().mp3Library.makeFolder(libraryId);
+}
+
+/**
+ * Lets whoever has a link see and download an MP3 library's files, also those that come later; returns the
+ * link. Fails with the reason that can't be changed now, in plain words.
+ */
+export function shareMp3Library(libraryId: string): Promise<Outcome<string>> {
+  return getPreloadApi().mp3Library.shareLibrary(libraryId);
+}
+
+/**
+ * Takes back what `shareMp3Library` allows. Fails with the reason that can't be changed now, in plain words.
+ */
+export function stopSharingMp3Library(libraryId: string): Promise<Outcome<void>> {
+  return getPreloadApi().mp3Library.stopSharingLibrary(libraryId);
+}
+
+/**
  * Has the files of exactly the given channels go to an MP3 library from now on. A channel that goes to no
  * other library keeps going to it.
  */
@@ -93,9 +116,16 @@ export function deleteWaitingFiles(
   return getPreloadApi().mp3Library.deleteWaitingFiles(libraryId, relativePaths);
 }
 
-/** Returns what is in an MP3 library's folder, by album; nothing while the library isn't connected. */
-export function listMp3LibraryContent(libraryId: string): Promise<Mp3LibraryListing> {
-  return getPreloadApi().mp3Library.listContent(libraryId);
+/**
+ * Returns what is in an MP3 library, by album; nothing while the library isn't connected. With `isReadAnew`
+ * it is read now, as files may have been changed outside the app; without, a reading that runs already will
+ * do too.
+ */
+export function listMp3LibraryContent(
+  libraryId: string,
+  isReadAnew: boolean,
+): Promise<Mp3LibraryListing> {
+  return getPreloadApi().mp3Library.listContent(libraryId, isReadAnew);
 }
 
 /**

@@ -32,3 +32,7 @@ vite.config.ts.timestamp-*
 
 # PodTrackPack: development app data (see CLAUDE.md, Workflow)
 .dev-data/
+
+# PodTrackPack: what the app is registered with at Google (see docs/guides/google-drive-registration.md);
+# never in git, as the repository is public
+google-registration/

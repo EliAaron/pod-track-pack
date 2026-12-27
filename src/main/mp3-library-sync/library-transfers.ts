@@ -1,4 +1,4 @@
-import { listSharedAlbumKeys } from "@shared/mp3-library/library-destinations";
+import { listCommonAlbumKeys } from "@shared/mp3-library/library-destinations";
 import type { Mp3LibraryListing } from "@shared/mp3-library/mp3-library";
 import type {
   FileTransferRequest,
@@ -96,7 +96,7 @@ export class LibraryTransfers {
     return planSync(
       { left: describeSynced(left, listings.left), right: describeSynced(right, listings.right) },
       choices,
-      listSharedAlbumKeys([left.id, right.id], this.mp3Libraries.getDestinationChoices()),
+      listCommonAlbumKeys([left.id, right.id], this.mp3Libraries.getDestinationChoices()),
     );
   }
 }

@@ -1,5 +1,5 @@
 {
-  // Main process, preload script, shared code, and build config files (Node environment, no DOM).
+  // Main process, preload script, shared code, build config files, and tools (Node environment, no DOM).
   "compilerOptions": {
     "composite": true,
     "target": "ES2023",
@@ -23,6 +23,7 @@
   "include": [
     "electron.vite.config.ts",
     "vitest.config.ts",
+    "tools/**/*.mts",
     "src/main/**/*",
     "src/preload/**/*",
     "src/shared/**/*"

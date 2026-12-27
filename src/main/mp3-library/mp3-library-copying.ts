@@ -1,16 +1,8 @@
-import { createReadStream, createWriteStream } from "node:fs";
-import { mkdir, open, rename, rm, stat, utimes } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import { Transform } from "node:stream";
-import { pipeline } from "node:stream/promises";
 import type { CopyingFile, CopyingProgress } from "@shared/mp3-library/mp3-library";
 import { throttle } from "@shared/timing/throttle";
-import { readDriveSpace } from "./drive-space";
-import { readMp3LibraryMarkerId } from "./mp3-library-marker";
-import { UNFINISHED_FILE_SUFFIXES } from "./unfinished-files";
-
-/** How much of a file is copied at a time. */
-const COPY_CHUNK_BYTES = 1024 * 1024;
+import type { OpenedFile } from "../files/opened-file";
+import type { SoundFileTags } from "../sound-files/sound-tag-reader";
+import { NoRoomInStorage, type LibraryStorage } from "./library-kind";
 
 /** The shortest time between two reports of how far a file's copying is. */
 const PROGRESS_REPORT_INTERVAL_MILLISECONDS = 250;
@@ -18,7 +10,7 @@ const PROGRESS_REPORT_INTERVAL_MILLISECONDS = 250;
 /** How far a copying is, as it is told while it goes on. */
 export interface CopyingReport extends Omit<CopyingProgress, "times"> {
   /**
-   * The MP3 library's free space as far as the copying is; null when it can't be read. The drive's own
+   * The MP3 library's free space as far as the copying is; null when it can't be read. The storage's own
    * count runs ahead of the copying, so what is still to be copied would count twice.
    */
   freeBytes: number | null;
@@ -26,8 +18,9 @@ export interface CopyingReport extends Omit<CopyingProgress, "times"> {
 
 /** A file to copy into an MP3 library. */
 export interface FileToCopy extends Omit<CopyingFile, "copiedBytes"> {
-  /** Its full path. */
-  path: string;
+  tags: SoundFileTags;
+  /** Opens it to be read; returns null when it is gone. */
+  open: () => Promise<OpenedFile | null>;
 }
 
 /** How files are copied, and who hears of it. */
@@ -68,20 +61,17 @@ export class CopyingStopped extends Error {
   }
 }
 
-/** Thrown when a file is larger than the MP3 library's free space. */
-class NoRoomInMp3Library extends Error {}
-
 /** Thrown when the files to copy are out of reach. */
 class SourceDisconnected extends Error {}
 
 /**
- * Copies files into the MP3 library's folder, one at a time and in order. Stops at the first file that can't
+ * Copies files into an MP3 library's storage, one at a time and in order. Stops at the first file that can't
  * be copied, failing with a `CopyingStopped`; the files before it stay copied. A file that isn't wanted any
  * more when its turn comes, or is gone (e.g. deleted by hand), is left out.
  */
 export async function copyFilesIntoMp3Library<TFile extends FileToCopy>(
   files: readonly TFile[],
-  mp3LibraryFolderPath: string,
+  storage: LibraryStorage,
   options: CopyingOptions<TFile>,
 ): Promise<void> {
   const totalBytes = files.reduce((sum, file) => sum + file.sizeBytes, 0);
@@ -89,7 +79,7 @@ export async function copyFilesIntoMp3Library<TFile extends FileToCopy>(
     options.onProgress({ ...progress, totalCount: files.length, totalBytes });
   let finishedBytes = 0;
   // As read before the file that is copied now: its copying is counted from there
-  let freeBytes = await readFreeBytes(mp3LibraryFolderPath);
+  let freeBytes = await readFreeBytes(storage);
   for (const [index, file] of files.entries()) {
     if (options.isStillWanted?.(file) ?? true) {
       const tellFileProgress = (copiedBytes: number) =>
@@ -103,16 +93,16 @@ export async function copyFilesIntoMp3Library<TFile extends FileToCopy>(
       options.onFileStarted?.(file);
       tellFileProgress(0);
       try {
-        if (await isFileStillThere(file, options.isSourceConnected)) {
-          requireRoomFor(file, freeBytes);
-          const targetPath = join(mp3LibraryFolderPath, file.relativePath);
+        const openedFile = await openFile(file, options.isSourceConnected);
+        if (openedFile !== null) {
+          requireRoomFor(openedFile, freeBytes);
           const onCopiedBytes = throttle(tellFileProgress, PROGRESS_REPORT_INTERVAL_MILLISECONDS);
-          await copyChecked(file.path, targetPath, onCopiedBytes);
-          freeBytes = await readFreeBytes(mp3LibraryFolderPath);
+          await storage.putFile(file, openedFile, onCopiedBytes);
+          freeBytes = await readFreeBytes(storage);
           await options.onFileCopied(file);
         }
       } catch (error) {
-        const obstacle = await findObstacle(error, mp3LibraryFolderPath, options.isSourceConnected);
+        const obstacle = await findObstacle(error, storage, options.isSourceConnected);
         const notCopiedCount = files.length - index;
         throw new CopyingStopped(obstacle, file.name, readErrorDetail(error), notCopiedCount, {
           cause: error,
@@ -146,115 +136,50 @@ function describeCopyingFile(
   };
 }
 
-/** Returns false for a file that is gone. Fails when everything it was among is out of reach. */
-async function isFileStillThere(
+/** Opens a file; returns null for one that is gone. Fails when everything it was among is out of reach. */
+async function openFile(
   file: FileToCopy,
   isSourceConnected: CopyingOptions<FileToCopy>["isSourceConnected"],
-): Promise<boolean> {
-  const isThere = await stat(file.path).then(
-    () => true,
-    () => false,
-  );
-  if (!isThere && !((await isSourceConnected?.()) ?? true)) {
+): Promise<OpenedFile | null> {
+  const openedFile = await file.open();
+  if (openedFile === null && !((await isSourceConnected?.()) ?? true)) {
     throw new SourceDisconnected();
   }
-  return isThere;
+  return openedFile;
 }
 
-async function readFreeBytes(folderPath: string): Promise<number | null> {
-  const space = await readDriveSpace(folderPath);
+async function readFreeBytes(storage: LibraryStorage): Promise<number | null> {
+  const space = await storage.readSpace();
   return space?.freeBytes ?? null;
 }
 
-function requireRoomFor(file: FileToCopy, freeBytes: number | null): void {
-  if (freeBytes !== null && freeBytes < file.sizeBytes) {
-    throw new NoRoomInMp3Library();
-  }
-}
-
-/**
- * Copies a file under a temporary name (into a folder that is made where it isn't there), makes sure the
- * copy has reached the drive and is as large as the file, and only then gives it its name (replacing a file
- * of that name). A copy that fails leaves no file behind; one that is cut off is removed when the library
- * is next found (see `removeUnfinishedFiles`).
- */
-async function copyChecked(
-  sourcePath: string,
-  targetPath: string,
-  onCopiedBytes: (copiedBytes: number) => void,
-): Promise<void> {
-  const unfinishedCopyPath = `${targetPath}${UNFINISHED_FILE_SUFFIXES.copy}`;
-  await mkdir(dirname(targetPath), { recursive: true });
-  try {
-    await copyTellingProgress(sourcePath, unfinishedCopyPath, onCopiedBytes);
-    await writeThroughToDrive(unfinishedCopyPath);
-    const [source, copy] = await Promise.all([stat(sourcePath), stat(unfinishedCopyPath)]);
-    if (copy.size !== source.size) {
-      throw new Error(`The copy has ${copy.size} bytes of ${source.size}.`);
-    }
-    await rename(unfinishedCopyPath, targetPath);
-  } catch (error) {
-    await rm(unfinishedCopyPath, { force: true }).catch(() => undefined);
-    throw error;
-  }
-}
-
-/**
- * Copies a file part by part (replacing a file of the copy's name), telling how much is copied as it goes.
- * The copy keeps the file's times, as Windows' own copying does.
- */
-async function copyTellingProgress(
-  sourcePath: string,
-  targetPath: string,
-  onCopiedBytes: (copiedBytes: number) => void,
-): Promise<void> {
-  let copiedBytes = 0;
-  const progressCounter = new Transform({
-    transform(chunk: Buffer, _encoding, passOn) {
-      copiedBytes += chunk.length;
-      onCopiedBytes(copiedBytes);
-      passOn(null, chunk);
-    },
-  });
-  await pipeline(
-    createReadStream(sourcePath, { highWaterMark: COPY_CHUNK_BYTES }),
-    progressCounter,
-    createWriteStream(targetPath),
-  );
-  const { atime, mtime } = await stat(sourcePath);
-  await utimes(targetPath, atime, mtime);
-}
-
-/** Waits until Windows has written a file out to its drive, so unplugging right after can't lose it. */
-async function writeThroughToDrive(filePath: string): Promise<void> {
-  const file = await open(filePath, "r+");
-  try {
-    await file.sync();
-  } finally {
-    await file.close();
+function requireRoomFor({ sizeBytes }: OpenedFile, freeBytes: number | null): void {
+  if (freeBytes !== null && freeBytes < sizeBytes) {
+    throw new NoRoomInStorage();
   }
 }
 
 /** Finds out what stopped the copying, from the error a file's copying ended with. */
 async function findObstacle(
   error: unknown,
-  mp3LibraryFolderPath: string,
+  storage: LibraryStorage,
   isSourceConnected: CopyingOptions<FileToCopy>["isSourceConnected"],
 ): Promise<CopyingObstacle> {
-  if (error instanceof NoRoomInMp3Library || readErrorCode(error) === "ENOSPC") {
+  if (error instanceof NoRoomInStorage) {
     return "noRoom";
   }
-  if ((await readMp3LibraryMarkerId(mp3LibraryFolderPath)) === null) {
+  if (!(await storage.isConnected())) {
     return "targetDisconnected";
   }
   return ((await isSourceConnected?.()) ?? true) ? "fileFailed" : "sourceDisconnected";
 }
 
-/** Returns Windows' code of an error of the file system, e.g. "EIO"; undefined for any other error. */
-function readErrorCode(error: unknown): string | undefined {
-  return (error as NodeJS.ErrnoException | undefined)?.code;
-}
-
+/**
+ * Returns what went wrong, to be written inside a line: Windows' code of an error of the file system, e.g.
+ * "EIO", or its message.
+ */
 function readErrorDetail(error: unknown): string {
-  return readErrorCode(error) ?? (error instanceof Error ? error.message : String(error));
+  const code = (error as NodeJS.ErrnoException | undefined)?.code;
+  const message = error instanceof Error ? error.message : String(error);
+  return code ?? message.replace(/\.$/, "");
 }

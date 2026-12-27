@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { listSharedAlbumKeys } from "@shared/mp3-library/library-destinations";
+import { listCommonAlbumKeys } from "@shared/mp3-library/library-destinations";
 import {
   planSync,
   type OfBothLibraries,
@@ -49,15 +49,15 @@ export interface LibrarySync extends OfBothLibraries<SyncSide> {
 export function useLibrarySync(pair: SyncedPair, choices: SyncChoices): LibrarySync {
   const left = useSyncedLibrary(pair.left);
   const right = useSyncedLibrary(pair.right);
-  const sharedAlbumKeys = useSharedAlbumKeys(pair);
+  const commonAlbumKeys = useCommonAlbumKeys(pair);
   const unclearReason = findUnclearReason([left, right]);
   const isClear = unclearReason === null;
   const plan = useMemo(
     () =>
       isClear
-        ? planSync({ left: left.synced, right: right.synced }, choices, sharedAlbumKeys)
+        ? planSync({ left: left.synced, right: right.synced }, choices, commonAlbumKeys)
         : NO_PLAN,
-    [isClear, left.synced, right.synced, choices, sharedAlbumKeys],
+    [isClear, left.synced, right.synced, choices, commonAlbumKeys],
   );
   const leftWork = listSyncWork(left.files.albums, plan.left);
   const rightWork = listSyncWork(right.files.albums, plan.right);
@@ -72,10 +72,10 @@ export function useLibrarySync(pair: SyncedPair, choices: SyncChoices): LibraryS
 }
 
 /** Returns the albums of the channels that go to both libraries, by `toAlbumKey`. */
-function useSharedAlbumKeys({ left, right }: SyncedPair): ReadonlySet<string> {
+function useCommonAlbumKeys({ left, right }: SyncedPair): ReadonlySet<string> {
   const destinationChoices = useDestinationChoices();
   return useMemo(
-    () => listSharedAlbumKeys([left, right], destinationChoices),
+    () => listCommonAlbumKeys([left, right], destinationChoices),
     [left, right, destinationChoices],
   );
 }

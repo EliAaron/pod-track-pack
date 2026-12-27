@@ -61,7 +61,7 @@ function Mp3LibraryTab({ isShown, onShow }: Mp3LibraryTabProps) {
   const missingBytes = useMissingRoomBytes();
   return (
     <Tab isShown={isShown} onShow={onShow} tooltip={describeLibrary(status, missingBytes)}>
-      <ConnectionLight isConnected={status.folderPath !== null} />
+      <ConnectionLight />
       <bdi className="ml-2 max-w-48 truncate">{status.name}</bdi>
       <WaitingCountMark count={status.waitingFiles.count} />
       <OpeningPart isOpen={missingBytes > 0}>

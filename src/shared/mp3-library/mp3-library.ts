@@ -1,6 +1,12 @@
 import type { WorkTimes } from "@shared/timing/work-times";
 import type { GoneFile } from "./gone-files";
 import {
+  NO_MP3_LIBRARY_PLACE,
+  type Mp3LibraryAbilities,
+  type Mp3LibraryKindId,
+  type Mp3LibraryPlace,
+} from "./mp3-library-kinds";
+import {
   createSendWhenReadyMarks,
   type DownloadedFile,
   type SendWhenReadyMarks,
@@ -20,7 +26,7 @@ interface FileComingIn {
   sourceLibraryId: string | null;
   /** Its path below the folder it is copied from: that library's, or the waiting folder. */
   sourceRelativePath: string;
-  /** The path it gets below the MP3 library's folder. */
+  /** The path it gets in the MP3 library, below its folder. */
   relativePath: string;
   /** Its file name. */
   name: string;
@@ -106,22 +112,17 @@ export interface RememberedDriveSpace {
 }
 
 /** An MP3 library as the pages show it. */
-export interface Mp3LibraryStatus {
+export interface Mp3LibraryStatus extends Mp3LibraryPlace {
   id: string;
   /** The name the user gave it. */
   name: string;
+  kindId: Mp3LibraryKindId;
+  abilities: Mp3LibraryAbilities;
   /**
-   * True once the MP3 library was looked for; until then the rest says nothing yet (e.g. "no folder chosen"
-   * may only not be read yet).
+   * True once the MP3 library was looked for; until then the rest says nothing yet (e.g. that it isn't
+   * connected may only not be read yet).
    */
   isKnown: boolean;
-  /**
-   * The chosen folder's path below its drive, e.g. "Podcasts" (empty for the drive itself); null while no
-   * folder was chosen.
-   */
-  chosenPathBelowDrive: string | null;
-  /** The MP3 library's folder where it is now, e.g. "F:\Podcasts"; null while it isn't connected. */
-  folderPath: string | null;
   /**
    * The MP3 library's free space, while files are copied into it as far as the copying is; null while it
    * isn't connected.
@@ -163,8 +164,8 @@ export interface Mp3LibraryStatus {
    */
   transferFailureReason: string | null;
   /**
-   * Counts up whenever what is in the MP3 library's folder may have changed, what is known of the files
-   * that aren't, or what Organize would do with them, so its list is read again.
+   * Counts up whenever what is in the MP3 library may have changed, what is known of the files that aren't,
+   * or what Organize would do with them, so its list is read again.
    */
   contentRevision: number;
 }
@@ -219,7 +220,7 @@ export interface Mp3LibraryAlbum {
   files: Mp3LibraryFile[];
 }
 
-/** What a reading of an MP3 library's folder found. */
+/** What a reading of an MP3 library found. */
 export interface Mp3LibraryListing {
   albums: Mp3LibraryAlbum[];
   /**
@@ -242,9 +243,15 @@ export const UNREAD_MP3_LIBRARY_LISTING: Mp3LibraryListing = {
 export const UNKNOWN_MP3_LIBRARY_STATUS: Mp3LibraryStatus = {
   id: "",
   name: "",
+  kindId: "folder",
+  abilities: {
+    canChooseFolder: false,
+    canBeOrganized: false,
+    canBeShared: false,
+    trashName: null,
+  },
   isKnown: false,
-  chosenPathBelowDrive: null,
-  folderPath: null,
+  ...NO_MP3_LIBRARY_PLACE,
   freeBytes: null,
   totalBytes: null,
   rememberedSpace: null,

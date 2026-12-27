@@ -1,7 +1,8 @@
 import { useCallback } from "react";
-import { Headphones, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { DeleteFilesDialog } from "@/components/delete-files-dialog";
 import { SelectionBarButton } from "@/components/selection-bar";
+import { MP3_LIBRARY_KIND_LOOKS } from "@/mp3-library/mp3-library-kind-looks";
 import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
 import { FileListSection } from "@/mp3-library-lists/file-list-section";
 import type { FileRowState } from "@/mp3-library-lists/file-row-state";
@@ -19,11 +20,12 @@ interface FilesInLibrarySectionProps {
 
 /**
  * What is in the MP3 library, in the height the screen's other parts leave, with the button that organizes
- * its files (so folders and file names match the tags), or Delete while files are ticked, and Delete for
- * every file on its row. Each album says how many of the waiting files will join it.
+ * its files (so folders and file names match the tags) where it can be organized, or Delete while files are
+ * ticked, and Delete for every file on its row. Each album says how many of the waiting files will join it.
  */
 export function FilesInLibrarySection({ files }: FilesInLibrarySectionProps) {
   const libraryName = useMp3LibraryStatus((status) => status.name);
+  const kindId = useMp3LibraryStatus((status) => status.kindId);
   const toSendCounts = useToSendCounts();
   const showsLabels = useHasRoomForButtonWords();
   const { askToDelete, isDeletionBlocked } = files;
@@ -42,18 +44,11 @@ export function FilesInLibrarySection({ files }: FilesInLibrarySectionProps) {
       <FileListSection
         title="In"
         libraryName={libraryName}
-        icon={Headphones}
+        icon={MP3_LIBRARY_KIND_LOOKS[kindId].icon}
         files={files}
         height="rest"
         toSendCounts={toSendCounts}
-        actions={
-          <OrganizeFilesButton
-            fileCount={countFilesToOrganize(files.albums)}
-            isOrganizing={files.isOrganizing}
-            isBlocked={files.isOrganizingBlocked}
-            onOrganize={files.organizeFiles}
-          />
-        }
+        actions={<OrganizeAction files={files} />}
         renderFileRow={renderFileRow}
         selectionActions={
           <SelectionBarButton
@@ -66,13 +61,38 @@ export function FilesInLibrarySection({ files }: FilesInLibrarySectionProps) {
           </SelectionBarButton>
         }
       />
-      <DeleteFilesDialog
-        files={files.deletion.askedEntries}
-        consequence="Permanently deleted from the MP3 library."
-        onClose={files.deletion.close}
-        onConfirm={files.deletion.confirm}
-      />
+      <DeletionQuestion files={files} />
     </>
+  );
+}
+
+/** The button that organizes the MP3 library's files; nothing where it can't be organized. */
+function OrganizeAction({ files }: FilesInLibrarySectionProps) {
+  const isOffered = useMp3LibraryStatus((status) => status.abilities.canBeOrganized);
+  return (
+    isOffered && (
+      <OrganizeFilesButton
+        fileCount={countFilesToOrganize(files.albums)}
+        isOrganizing={files.isOrganizing}
+        isBlocked={files.isOrganizingBlocked}
+        onOrganize={files.organizeFiles}
+      />
+    )
+  );
+}
+
+/** Asks before files are deleted from the MP3 library, with what becomes of them. */
+function DeletionQuestion({ files: { deletion } }: FilesInLibrarySectionProps) {
+  const trashName = useMp3LibraryStatus((status) => status.abilities.trashName);
+  return (
+    <DeleteFilesDialog
+      files={deletion.askedEntries}
+      consequence={
+        trashName === null ? "Permanently deleted from the MP3 library." : `Moved to ${trashName}.`
+      }
+      onClose={deletion.close}
+      onConfirm={deletion.confirm}
+    />
   );
 }
 

@@ -7,6 +7,7 @@ import { registerChannelsIpcHandlers } from "../channels/channels-ipc-handlers";
 import { registerDownloadsIpcHandlers } from "../downloads/downloads-ipc-handlers";
 import { registerEpisodesIpcHandlers } from "../episodes/episodes-ipc-handlers";
 import { registerFoldersIpcHandlers } from "../folders/folders-ipc-handlers";
+import { registerGoogleAccountIpcHandlers } from "../google-drive/google-account-ipc-handlers";
 import { registerHelperProgramsIpcHandlers } from "../helper-programs/helper-programs-ipc-handlers";
 import { handlePictureRequests } from "../pictures/picture-protocol";
 import { registerMp3LibraryIpcHandlers } from "../mp3-library/mp3-library-ipc-handlers";
@@ -34,6 +35,7 @@ export function registerIpcHandlers(services: AppServices): void {
   registerDownloadsIpcHandlers(services.downloadQueue);
   registerNetworkTrafficIpcHandlers(services.networkTraffic);
   registerSavedFilesIpcHandlers(services.savedFiles);
+  registerGoogleAccountIpcHandlers(services.googleAccount);
   registerMp3LibraryIpcHandlers(services.mp3Libraries);
   registerMp3LibrarySyncIpcHandlers(services.libraryTransfers);
   registerSingleLinkIpcHandlers(services.singleLink);

@@ -1,21 +1,24 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { UNKNOWN_MP3_LIBRARY_STATUS } from "@shared/mp3-library/mp3-library";
+import { isolateDirection } from "@shared/text/text-direction";
 import { SettingNote } from "@/components/setting-note";
 import { Button } from "@/components/ui/button";
+import { useGoogleAccountStatus } from "@/google-account/google-account-status";
 import { Mp3LibraryIdContext } from "@/mp3-library/mp3-library-id";
 import { useMp3LibraryIds, useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
 import { AddMp3LibraryDialog } from "./add-mp3-library-dialog";
-import { Mp3LibraryFolderSetting } from "./mp3-library-folder-setting";
+import { GoogleAccountGroup } from "./google-account-group";
 import { Mp3LibraryOrganizingRules } from "./mp3-library-organizing-settings";
+import { Mp3LibraryPlaceSetting } from "./mp3-library-place-setting";
 import { LocalCopySetting, SendAutomaticallySetting } from "./mp3-library-sending-settings";
 import { Mp3LibrarySettingsGroup } from "./mp3-library-settings-group";
 import { SettingsGroup, SettingsPage } from "./settings-page";
 
 /**
- * The MP3 library page: the MP3 library's folder, how finished downloads are sent to it, and what the
- * MP3 library screen's Organize button does. More libraries can be added; each then has its own settings,
- * and what is the same for all of them follows.
+ * The MP3 library page: where the MP3 library is, how finished downloads are sent to it, the Google account
+ * for libraries in Google Drive, and what the MP3 library screen's Organize button does. More libraries can
+ * be added; each then has its own settings, and what is the same for all of them follows.
  */
 export function Mp3LibrarySettingsPage() {
   const [isAddingLibrary, setIsAddingLibrary] = useState(false);
@@ -30,6 +33,7 @@ export function Mp3LibrarySettingsPage() {
           <OnlyLibraryGroups onAddLibrary={addLibrary} />
         </Mp3LibraryIdContext>
       )}
+      <GoogleAccountGroup />
       <SettingsGroup title="Organize">
         <Mp3LibraryOrganizingRules />
       </SettingsGroup>
@@ -43,18 +47,24 @@ interface OnlyLibraryGroupsProps {
   onAddLibrary: () => void;
 }
 
-/** The settings of the only MP3 library: its folder, and how files are sent to it. */
+/** The settings of the only MP3 library: where it is, and how files are sent to it. */
 function OnlyLibraryGroups({ onAddLibrary }: OnlyLibraryGroupsProps) {
-  const hasFolder = useMp3LibraryStatus((status) => status.chosenPathBelowDrive !== null);
+  const name = useMp3LibraryStatus((status) => status.name);
+  const hasPlace = useMp3LibraryStatus((status) => status.presence !== "notChosen");
+  const canChooseFolder = useMp3LibraryStatus((status) => status.abilities.canChooseFolder);
+  // Where the only kind of library is a folder, the first one is chosen before there is a second
+  const { isOffered: isGoogleDriveOffered } = useGoogleAccountStatus();
   return (
     <>
-      <SettingsGroup title="Location">
-        <Mp3LibraryFolderSetting />
-        <SettingNote>
-          Any folder: on an MP3 player, a memory card, or this PC. A small marker file in it lets
-          the app find it under any drive letter.
-        </SettingNote>
-        {hasFolder && <AddLibraryButton onClick={onAddLibrary} />}
+      <SettingsGroup title={canChooseFolder ? "Location" : isolateDirection(name)}>
+        <Mp3LibraryPlaceSetting />
+        {canChooseFolder && (
+          <SettingNote>
+            Any folder: on an MP3 player, a memory card, or this PC. A small marker file in it lets
+            the app find it under any drive letter.
+          </SettingNote>
+        )}
+        {(hasPlace || isGoogleDriveOffered) && <AddLibraryButton onClick={onAddLibrary} />}
       </SettingsGroup>
       <SettingsGroup title="Sending">
         <SendAutomaticallySetting />

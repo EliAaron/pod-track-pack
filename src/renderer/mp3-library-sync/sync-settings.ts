@@ -17,7 +17,7 @@ export const MP3_LIBRARY_SYNC_SETTINGS = defineSettingsSection(
     /** The id of the library at the right; empty until one was chosen. */
     rightLibraryId: z.string().catch(""),
     direction: oneOfSetting<SyncDirection>(SYNC_DIRECTIONS, "both"),
-    scope: oneOfSetting<SyncScope>(SYNC_SCOPES, "sharedChannels"),
+    scope: oneOfSetting<SyncScope>(SYNC_SCOPES, "channelsInBoth"),
     areDeletionsSynced: z.boolean().catch(false),
   }),
 );

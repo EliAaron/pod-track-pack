@@ -5,10 +5,10 @@ import type { Mp3LibraryStatus } from "@shared/mp3-library/mp3-library";
  * done with its files (a sending, an organizing, or a copying between it and another library).
  */
 export function canSendToMp3Library({
-  folderPath,
+  presence,
   sending,
   organizing,
   transfer,
-}: Pick<Mp3LibraryStatus, "folderPath" | "sending" | "organizing" | "transfer">): boolean {
-  return folderPath !== null && sending === null && organizing === null && transfer === null;
+}: Pick<Mp3LibraryStatus, "presence" | "sending" | "organizing" | "transfer">): boolean {
+  return presence === "connected" && sending === null && organizing === null && transfer === null;
 }

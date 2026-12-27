@@ -14,13 +14,12 @@ import {
 import { Listeners } from "../events/listeners";
 import { PlainFailure } from "../failures/plain-failure";
 import { FilesToSend } from "../files-to-send/files-to-send";
-import type { HelperProgramProvider } from "../helper-programs/helper-program-provider";
 import type { SettingsStore } from "../settings/settings-store";
-import { SoundTagReader } from "../sound-files/sound-tag-reader";
+import type { SoundTagReader } from "../sound-files/sound-tag-reader";
 import type { ChannelStore } from "../stores/channel-store";
 import { KeptMp3Libraries, type KeptMp3LibraryRecord } from "./kept-mp3-libraries";
+import type { LibraryKindLookup, OtherLibrary } from "./library-kind";
 import { Mp3Library } from "./mp3-library";
-import { takeMp3LibraryFolder, type TakenMp3LibraryFolder } from "./mp3-library-folder-choice";
 import type { SeenFiles } from "./seen-files";
 
 /** How often the MP3 libraries are looked for and their status read again. */
@@ -32,10 +31,11 @@ interface Mp3LibrariesDependencies {
   /** The channels, which say what libraries their files go to. */
   channelStore: ChannelStore;
   seenFiles: SeenFiles;
+  /** The kinds of library, which know where a library's files are. */
+  kinds: LibraryKindLookup;
+  tagReader: SoundTagReader;
   /** Returns the folder finished MP3 files wait in. */
   getWaitingFolderPath: () => string;
-  /** Gives ffmpeg, which changes files' tags when they are organized. */
-  helperPrograms: HelperProgramProvider;
   /**
    * The downloads: one for the MP3 libraries can be marked before its file is there, and its finished file
    * joins the waiting files.
@@ -53,7 +53,6 @@ interface Mp3LibrariesDependencies {
 export class Mp3Libraries {
   private readonly statusListeners = new Listeners<Mp3LibrariesStatus>();
   private readonly keptLibraries: KeptMp3Libraries;
-  private readonly tagReader = new SoundTagReader();
   private readonly filesToSend: FilesToSend;
   private libraries: readonly Mp3Library[];
   /** The reading of the status that runs now, if one does. */
@@ -66,7 +65,6 @@ export class Mp3Libraries {
     this.keptLibraries = new KeptMp3Libraries(settingsStore);
     this.filesToSend = new FilesToSend({
       ...dependencies,
-      tagReader: this.tagReader,
       getDestinationChoices: () => this.getDestinationChoices(),
       getDownloads: () => downloads.getStatus().downloads,
       isComputerCopyRemoved: () =>
@@ -117,16 +115,21 @@ export class Mp3Libraries {
   }
 
   /**
-   * Adds a library: a folder with a name, and the channels whose files go to it too from now on. Fails
-   * with a plain reason when the folder can't be an MP3 library's, or another library has the name.
+   * Adds a library: a place with a name, and the channels whose files go to it too from now on. Fails with a
+   * plain reason when it can't be at that place, or another library has the name.
    */
-  async addLibrary({ name, folderPath, channelIds }: NewMp3Library): Promise<void> {
+  async addLibrary({ name, kindId, address, channelIds }: NewMp3Library): Promise<void> {
     const freeName = this.requireFreeName(name, null);
-    const folder = await this.takeFolder(folderPath, null);
-    const library = this.createLibrary(this.keptLibraries.add(freeName));
+    const place = await this.dependencies.kinds.get(kindId).takePlace({
+      address,
+      libraryName: freeName,
+      locatorBefore: {},
+      otherLibraries: await this.findOtherLibraries(null),
+    });
+    const library = this.createLibrary(this.keptLibraries.add({ name: freeName, kindId }));
     this.libraries = [...this.libraries, library];
     this.setLibraryChannels(library.id, channelIds);
-    await library.useFolder(folder);
+    await library.usePlace(place);
   }
 
   /**
@@ -158,58 +161,45 @@ export class Mp3Libraries {
    * library from then on. Fails plainly for the last library, and while it is busy.
    */
   removeLibrary(libraryId: string): void {
-    this.getLibrary(libraryId).requireIdle();
+    const library = this.getLibrary(libraryId);
+    library.requireIdle();
     if (this.libraries.length === 1) {
       throw new PlainFailure("The last MP3 library can't be removed.");
     }
-    this.libraries = this.libraries.filter(({ id }) => id !== libraryId);
+    this.libraries = this.libraries.filter((otherLibrary) => otherLibrary !== library);
+    library.forgetPlace();
     this.keptLibraries.remove(libraryId);
-    this.dependencies.seenFiles.forgetLibrary(libraryId);
     this.noteStatusChanged();
     this.noteDestinationsChanged();
   }
 
-  /**
-   * Gives a library another folder: marks the folder and remembers it. Fails with a plain reason when it
-   * can't be an MP3 library's, and while the library is busy.
-   */
-  async chooseFolder(libraryId: string, folderPath: string): Promise<void> {
+  /** Looks for the libraries now: something changed that they may be connected or disconnected by. */
+  lookAgain(): Promise<void> {
+    return this.refreshAfterChange();
+  }
+
+  /** Gives a library another place (see `Mp3Library.choosePlace`). */
+  async choosePlace(libraryId: string, address: string): Promise<void> {
     const library = this.getLibrary(libraryId);
-    library.requireIdle();
-    const folder = await this.takeFolder(folderPath, library);
-    // Files may be sent to it by themselves since
-    library.requireIdle();
-    await library.useFolder(folder);
+    await library.choosePlace(address, await this.findOtherLibraries(library));
   }
 
   private createLibrary(record: KeptMp3LibraryRecord): Mp3Library {
-    const { settingsStore, ...dependencies } = this.dependencies;
     return new Mp3Library(record, {
-      ...dependencies,
+      ...this.dependencies,
       filesToSend: this.filesToSend,
-      tagReader: this.tagReader,
-      getOrganizingSettings: () => settingsStore.loadSection(mp3LibraryOrganizingSettingsSection),
       refreshAll: () => this.refreshAfterChange(),
       onStatusChanged: () => this.noteStatusChanged(),
     });
   }
 
-  /** Marks a folder for a library (null for a new one), apart from the folders in use. */
-  private async takeFolder(
-    folderPath: string,
-    library: Mp3Library | null,
-  ): Promise<TakenMp3LibraryFolder> {
+  /** Returns the other libraries than the one that gets a place (null for a new one), as they are now. */
+  private async findOtherLibraries(library: Mp3Library | null): Promise<OtherLibrary[]> {
     // Looked for now: one that was connected a moment ago counts too
     await this.refreshAfterChange();
-    return takeMp3LibraryFolder(folderPath, {
-      waitingFolderPath: this.dependencies.getWaitingFolderPath(),
-      otherLibraries: this.libraries
-        .filter((otherLibrary) => otherLibrary !== library)
-        .map((otherLibrary) => ({
-          ...otherLibrary.getStatus(),
-          markerId: otherLibrary.getMarkerId(),
-        })),
-    });
+    return this.libraries
+      .filter((otherLibrary) => otherLibrary !== library)
+      .map((otherLibrary) => otherLibrary.describeToOthers());
   }
 
   /** Returns a library's new name, tidied. Fails plainly for an empty one, and one another library has. */

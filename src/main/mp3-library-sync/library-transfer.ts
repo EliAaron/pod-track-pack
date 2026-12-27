@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import {
   readCopyingDoneFraction,
   type TransferKind,
@@ -147,7 +146,7 @@ class LibraryTransfer {
     }
   }
 
-  /** Deletes files from a library, named by their paths below its folder. */
+  /** Deletes files from a library, named by their paths in it. */
   async deleteFiles(library: Mp3Library, relativePaths: readonly string[]): Promise<void> {
     if (relativePaths.length === 0) {
       return;
@@ -194,22 +193,22 @@ class LibraryTransfer {
     if (copies.length === 0) {
       return;
     }
-    const sourceFolderPath = source.getStatus().folderPath;
-    if (sourceFolderPath === null) {
+    if (!(await source.content.isConnected())) {
       this.failureReasons.push(describeDisconnected(source, copies.length));
       return;
     }
     const files = copies.map(({ file, targetRelativePath }) => ({
       ...file,
-      path: join(sourceFolderPath, file.relativePath),
       sourceLibraryId: source.id,
       sourceRelativePath: file.relativePath,
       relativePath: targetRelativePath,
+      tags: file,
+      open: () => source.content.openFile(file.relativePath),
       original: file,
     }));
     try {
       await target.content.copyFilesIn(files, {
-        isSourceConnected: () => source.content.isConnected(sourceFolderPath),
+        isSourceConnected: () => source.content.isConnected(),
         onProgress,
         onFileCopied: async (file) => {
           target.content.noteFileArrived(file);

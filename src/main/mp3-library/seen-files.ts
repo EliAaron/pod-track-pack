@@ -108,7 +108,7 @@ export class SeenFiles {
     );
   }
 
-  /** Forgets what was seen in a library: it was removed, or got another folder. */
+  /** Forgets what was seen in a library: it was removed, or got another place. */
   forgetLibrary(libraryId: string): void {
     this.keep(
       [...this.filesByKey.values()].map((file) => ({

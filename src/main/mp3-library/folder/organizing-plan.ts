@@ -1,8 +1,8 @@
 import type { PlannedFileChanges } from "@shared/mp3-library/mp3-library";
 import type { Mp3LibraryOrganizingSettings } from "@shared/mp3-library/mp3-library-settings";
-import { createAlbumFolderName, LONGEST_FILE_STEM_LENGTH } from "../downloads/episode-file-name";
-import { makeSafeFileName } from "../downloads/safe-file-name";
-import { isSameName, splitRelativePath } from "../files/windows-names";
+import { createAlbumFolderName, LONGEST_FILE_STEM_LENGTH } from "../../downloads/episode-file-name";
+import { makeSafeFileName } from "../../downloads/safe-file-name";
+import { isSameName, splitRelativePath } from "../../files/windows-names";
 
 /** The kind of sound file whose tags Organize changes, by its extension. */
 const TAGGABLE_FILE_EXTENSION = ".mp3";

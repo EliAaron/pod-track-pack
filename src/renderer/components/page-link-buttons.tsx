@@ -1,11 +1,7 @@
-import { useEffect, useState } from "react";
 import { Check, ExternalLink, Link } from "lucide-react";
 import { IconButton, type IconButtonSize } from "@/components/icon-button";
+import { useTextCopying } from "@/hooks/use-text-copying";
 import { openLinkInBrowser } from "@/platform/browser";
-import { copyText } from "@/platform/clipboard";
-
-/** How long the copy button says that the link was copied. */
-const COPIED_NOTE_MILLISECONDS = 1500;
 
 /** Props of `PageLinkButtons`. */
 interface PageLinkButtonsProps {
@@ -56,22 +52,9 @@ function OpenLinkButton({ url, size }: LinkButtonProps) {
 
 /** Copies the link to the clipboard, and says so for a moment. */
 function CopyLinkButton({ url, size }: LinkButtonProps) {
-  const [isCopied, setIsCopied] = useState(false);
-  useEffect(() => {
-    if (!isCopied) {
-      return undefined;
-    }
-    const timer = setTimeout(() => setIsCopied(false), COPIED_NOTE_MILLISECONDS);
-    return () => clearTimeout(timer);
-  }, [isCopied]);
-
-  const copy = () => {
-    copyText(url)
-      .then(() => setIsCopied(true))
-      .catch((error: unknown) => console.error("Could not copy the link.", error));
-  };
+  const { copy, isCopied } = useTextCopying();
   return (
-    <IconButton label={isCopied ? "Copied" : "Copy link"} size={size} onClick={copy}>
+    <IconButton label={isCopied ? "Copied" : "Copy link"} size={size} onClick={() => copy(url)}>
       {isCopied ? (
         <Check className="animate-in text-emerald-300 duration-quick fade-in" />
       ) : (

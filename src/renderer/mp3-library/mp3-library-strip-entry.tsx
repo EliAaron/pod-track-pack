@@ -24,7 +24,7 @@ export function Mp3LibraryStripEntry() {
   const action = useMp3LibraryOwnAction(status.id);
   const lastAction = useLastPresent(action);
   const missingBytes = useMissingRoomBytes();
-  const isConnected = status.folderPath !== null;
+  const isConnected = status.presence === "connected";
   return (
     <span className="flex items-center">
       <Mp3LibraryTransferStripEntry />
@@ -34,7 +34,7 @@ export function Mp3LibraryStripEntry() {
           onClick={() => showMp3LibraryPage(status.id)}
           className="flex items-center transition-colors hover:text-foreground"
         >
-          <ConnectionLight isConnected={isConnected} />
+          <ConnectionLight />
           <bdi
             className={cn(
               "ml-1.5 max-w-32 truncate transition-colors duration-standard",

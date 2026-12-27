@@ -7,5 +7,10 @@ export function splitRelativePath(relativePath: string): string[] {
 
 /** Returns true when two names (or paths) are the same to Windows, which doesn't tell letter case apart. */
 export function isSameName(first: string, second: string): boolean {
-  return first.normalize("NFC").toLowerCase() === second.normalize("NFC").toLowerCase();
+  return toNameKey(first) === toNameKey(second);
+}
+
+/** Returns one text for all names (or paths) that are the same to Windows. */
+export function toNameKey(name: string): string {
+  return name.normalize("NFC").toLowerCase();
 }

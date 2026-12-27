@@ -1,6 +1,7 @@
 import type { Outcome } from "@shared/ipc/outcome";
 import type { Unsubscribe } from "@shared/ipc/subscription";
 import type { Mp3LibrariesStatus, Mp3LibraryListing } from "./mp3-library";
+import type { Mp3LibraryKindId } from "./mp3-library-kinds";
 import type { FilesToSendSelection } from "./send-when-ready";
 
 /** IPC channel names for the MP3 library feature. */
@@ -11,6 +12,9 @@ export const MP3_LIBRARY_CHANNELS = {
   renameLibrary: "mp3-library:rename-library",
   removeLibrary: "mp3-library:remove-library",
   chooseFolder: "mp3-library:choose-folder",
+  makeFolder: "mp3-library:make-folder",
+  shareLibrary: "mp3-library:share-library",
+  stopSharingLibrary: "mp3-library:stop-sharing-library",
   setLibraryChannels: "mp3-library:set-library-channels",
   setSentAutomatically: "mp3-library:set-sent-automatically",
   sendFiles: "mp3-library:send-files",
@@ -24,7 +28,9 @@ export const MP3_LIBRARY_CHANNELS = {
 /** An MP3 library to add. */
 export interface NewMp3Library {
   name: string;
-  folderPath: string;
+  kindId: Mp3LibraryKindId;
+  /** What the user chose it by: a folder's path; empty for a kind that needs nothing more. */
+  address: string;
   /** The channels whose files go to it too from now on, by their ids. */
   channelIds: string[];
 }
@@ -38,7 +44,7 @@ export interface Mp3LibraryApi {
   subscribeToStatus(listener: (status: Mp3LibrariesStatus) => void): Unsubscribe;
 
   /**
-   * Adds an MP3 library. Fails with a plain reason when its folder can't be an MP3 library's, or another
+   * Adds an MP3 library. Fails with a plain reason when it can't be where it was chosen to be, or another
    * library has its name.
    */
   addLibrary(library: NewMp3Library): Promise<Outcome<void>>;
@@ -53,11 +59,26 @@ export interface Mp3LibraryApi {
   removeLibrary(libraryId: string): Promise<Outcome<void>>;
 
   /**
-   * Lets the user pick an MP3 library's folder in a folder dialog; the app then knows the library by a
-   * small file it puts there. Fails with a plain reason when the picked folder can't be an MP3 library's;
+   * Lets the user pick the folder of an MP3 library of that kind in a folder dialog; the app then knows the
+   * library by a small file it puts there. Fails with a plain reason when the picked folder can't be an MP3 library's;
    * closing the dialog without picking is no failure.
    */
   chooseFolder(libraryId: string): Promise<Outcome<void>>;
+
+  /**
+   * Makes a folder for an MP3 library whose own isn't there any more (see `AbsenceRemedy`). Fails with a
+   * plain reason when it can't be made.
+   */
+  makeFolder(libraryId: string): Promise<Outcome<void>>;
+
+  /**
+   * Lets whoever has a link see and download an MP3 library's files, also those that come later; returns the
+   * link. Fails with a plain reason when that can't be changed now.
+   */
+  shareLibrary(libraryId: string): Promise<Outcome<string>>;
+
+  /** Takes back what `shareLibrary` allows. Fails with a plain reason when that can't be changed now. */
+  stopSharingLibrary(libraryId: string): Promise<Outcome<void>>;
 
   /**
    * Has the files of exactly the given channels (named by their ids) go to an MP3 library from now on. A
@@ -97,8 +118,13 @@ export interface Mp3LibraryApi {
    */
   deleteWaitingFiles(libraryId: string, relativePaths: string[]): Promise<Outcome<void>>;
 
-  /** Returns what is in an MP3 library's folder, by album; nothing while the library isn't connected. */
-  listContent(libraryId: string): Promise<Mp3LibraryListing>;
+  /**
+   * Returns what is in an MP3 library, by album; nothing while it isn't connected.
+   *
+   * @param isReadAnew True reads it now, as files may have been changed outside the app. False also takes a
+   *   reading that runs already, unless the app changed something since that began.
+   */
+  listContent(libraryId: string, isReadAnew: boolean): Promise<Mp3LibraryListing>;
 
   /**
    * Deletes files from an MP3 library, named by their paths below its folder (`Mp3LibraryFile.relativePath`).

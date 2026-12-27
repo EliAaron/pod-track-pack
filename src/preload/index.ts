@@ -9,6 +9,7 @@ import { clipboardApi } from "./clipboard-api";
 import { downloadsApi } from "./downloads-api";
 import { episodesApi } from "./episodes-api";
 import { foldersApi } from "./folders-api";
+import { googleAccountApi } from "./google-account-api";
 import { helperProgramsApi } from "./helper-programs-api";
 import { mp3LibraryApi } from "./mp3-library-api";
 import { mp3LibrarySyncApi } from "./mp3-library-sync-api";
@@ -30,6 +31,7 @@ const preloadApi: PreloadApi = {
   downloads: downloadsApi,
   episodes: episodesApi,
   folders: foldersApi,
+  googleAccount: googleAccountApi,
   helperPrograms: helperProgramsApi,
   mp3Library: mp3LibraryApi,
   mp3LibrarySync: mp3LibrarySyncApi,

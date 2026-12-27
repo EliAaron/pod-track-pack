@@ -37,14 +37,13 @@ export function Mp3LibraryFolderSetting() {
 }
 
 /** Writes where the MP3 library's folder is, or why that can't be said. */
-function describeMp3LibraryFolder(status: Mp3LibraryStatus): string {
-  if (status.chosenPathBelowDrive === null) {
-    return "Not selected";
+function describeMp3LibraryFolder({ presence, location }: Mp3LibraryStatus): string {
+  switch (presence) {
+    case "notChosen":
+      return "Not selected";
+    case "disconnected":
+      return location === "" ? "Not connected" : `Not connected (${location})`;
+    case "connected":
+      return location;
   }
-  if (status.folderPath !== null) {
-    return status.folderPath;
-  }
-  return status.chosenPathBelowDrive === ""
-    ? "Not connected"
-    : `Not connected (${status.chosenPathBelowDrive})`;
 }

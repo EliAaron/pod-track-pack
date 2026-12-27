@@ -7,6 +7,7 @@ import type { ClipboardApi } from "@shared/clipboard/clipboard-ipc";
 import type { DownloadsApi } from "@shared/downloads/downloads-ipc";
 import type { EpisodesApi } from "@shared/episodes/episodes-ipc";
 import type { FoldersApi } from "@shared/folders/folders-ipc";
+import type { GoogleAccountApi } from "@shared/google-account/google-account-ipc";
 import type { HelperProgramsApi } from "@shared/helper-programs/helper-programs-ipc";
 import type { Mp3LibraryApi } from "@shared/mp3-library/mp3-library-ipc";
 import type { Mp3LibrarySyncApi } from "@shared/mp3-library-sync/mp3-library-sync-ipc";
@@ -32,6 +33,7 @@ export interface PreloadApi {
   downloads: DownloadsApi;
   episodes: EpisodesApi;
   folders: FoldersApi;
+  googleAccount: GoogleAccountApi;
   helperPrograms: HelperProgramsApi;
   mp3Library: Mp3LibraryApi;
   mp3LibrarySync: Mp3LibrarySyncApi;

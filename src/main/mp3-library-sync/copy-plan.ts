@@ -1,6 +1,7 @@
 import { toFileKey, type FileIdentity } from "@shared/mp3-library/file-key";
 import type { Mp3LibraryAlbum, Mp3LibraryFile } from "@shared/mp3-library/mp3-library";
 import { createAlbumFolderName } from "../downloads/episode-file-name";
+import { toNameKey } from "../files/windows-names";
 
 /** A file in an MP3 library, with the album it counts in. */
 export type AlbumFile = Mp3LibraryFile & FileIdentity;
@@ -38,14 +39,14 @@ export function planCopies(
   targetFiles: readonly AlbumFile[],
 ): CopyPlan {
   const targetFilesByKey = new Map(targetFiles.map((file) => [toFileKey(file), file]));
-  const takenPathKeys = new Set(targetFiles.map((file) => toPathKey(file.relativePath)));
+  const takenPathKeys = new Set(targetFiles.map((file) => toNameKey(file.relativePath)));
   const plannedKeys = new Set<string>();
   const plan: CopyPlan = { copies: [], filesThere: [], filesLeftOut: [] };
   for (const file of files) {
     const key = toFileKey(file);
     const fileThere = targetFilesByKey.get(key);
     const targetRelativePath = fileThere?.relativePath ?? createTargetPath(file);
-    const pathKey = toPathKey(targetRelativePath);
+    const pathKey = toNameKey(targetRelativePath);
     const isPlaceTaken = fileThere === undefined && takenPathKeys.has(pathKey);
     if (plannedKeys.has(key) || isPlaceTaken) {
       plan.filesLeftOut.push(file);
@@ -69,9 +70,4 @@ function createTargetPath({ albumName, albumTag, name }: AlbumFile): string {
     return name;
   }
   return `${albumTag === null ? albumName : createAlbumFolderName(albumName)}\\${name}`;
-}
-
-/** Returns one text for a path in any letter case, as Windows takes them for the same. */
-function toPathKey(relativePath: string): string {
-  return relativePath.normalize("NFC").toLowerCase();
 }

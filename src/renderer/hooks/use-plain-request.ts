@@ -3,8 +3,8 @@ import type { Outcome } from "@shared/ipc/outcome";
 
 /** A request to the main process that may fail for a plain reason, and how it stands. */
 interface PlainRequest {
-  /** Follows a request that was just made; `onSuccess` is called when it ended well. */
-  follow: (request: Promise<Outcome<void>>, onSuccess?: () => void) => void;
+  /** Follows a request that was just made; `onSuccess` is called with what it gave when it ended well. */
+  follow: <TValue>(request: Promise<Outcome<TValue>>, onSuccess?: (value: TValue) => void) => void;
   isRunning: boolean;
   /** Why the last request failed, in plain words; null when it didn't. */
   failureReason: string | null;
@@ -21,13 +21,16 @@ export function usePlainRequest(unexpectedFailureReason: string): PlainRequest {
   const [isRunning, setIsRunning] = useState(false);
   const [failureReason, setFailureReason] = useState<string | null>(null);
 
-  const follow = (request: Promise<Outcome<void>>, onSuccess?: () => void) => {
+  const follow = <TValue>(
+    request: Promise<Outcome<TValue>>,
+    onSuccess?: (value: TValue) => void,
+  ) => {
     setIsRunning(true);
     request
       .then((outcome) => {
         setFailureReason(outcome.isSuccess ? null : outcome.failureReason);
         if (outcome.isSuccess) {
-          onSuccess?.();
+          onSuccess?.(outcome.value);
         }
       })
       .catch((error: unknown) => {

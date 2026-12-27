@@ -61,7 +61,7 @@ function StackedLists({ filesToSend, filesInLibrary }: Mp3LibraryFileListProps) 
   const hasFilesToSend = filesToSend.albums.length > 0;
   const hasFilesInLibrary = filesInLibrary.albums.length > 0;
   if (!hasFilesToSend && !hasFilesInLibrary) {
-    return <LibraryPlaceNote isRead={filesInLibrary.isRead} isCompact={false} />;
+    return <FilesPlaceNote files={filesInLibrary} isCompact={false} />;
   }
   return (
     <div className="flex min-h-0 flex-1 animate-in flex-col duration-standard fade-in">
@@ -72,9 +72,28 @@ function StackedLists({ filesToSend, filesInLibrary }: Mp3LibraryFileListProps) 
       {hasFilesInLibrary ? (
         <FilesInLibrarySection files={filesInLibrary} />
       ) : (
-        <LibraryPlaceNote isRead={filesInLibrary.isRead} isCompact />
+        <FilesPlaceNote files={filesInLibrary} isCompact />
       )}
     </div>
+  );
+}
+
+/** Props of `FilesPlaceNote`. */
+interface FilesPlaceNoteProps {
+  files: FilesInLibrary;
+  isCompact: boolean;
+}
+
+/** What stands in the place of the MP3 library's files while there are none to show. */
+function FilesPlaceNote({ files, isCompact }: FilesPlaceNoteProps) {
+  const { isRead, isWhole, readAgain } = files;
+  return (
+    <LibraryPlaceNote
+      isRead={isRead}
+      isWhole={isWhole}
+      onReadAgain={readAgain}
+      isCompact={isCompact}
+    />
   );
 }
 

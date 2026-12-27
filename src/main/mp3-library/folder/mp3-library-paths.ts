@@ -1,5 +1,5 @@
 import { win32 } from "node:path";
-import { isBelowFolder } from "../files/folder-relations";
+import { isBelowFolder } from "../../files/folder-relations";
 
 // Windows paths as the MP3 library feature reads them (Windows' own rules, wherever the code runs).
 

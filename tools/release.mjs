@@ -11,13 +11,15 @@
 //   it goes on from where it stopped). Without --notes, the notes are asked for (several lines, ending
 //   with an empty line).
 // Needs GH_TOKEN: a GitHub access token that may write the repository's contents (a fine-grained token
-// with Contents: Read and write on this repository).
+// with Contents: Read and write on this repository). Needs the google-registration folder too, which the
+// app is built with (docs/guides/google-drive-registration.md).
 import { spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
+import { readRegistrationFiles } from "./google-registration.mts";
 
 /** The repository the releases go to, as in electron-builder.yml (`publish`). */
 const RELEASES_REPOSITORY = "EliAaron/pod-track-pack";
@@ -78,17 +80,36 @@ function readOptions(argumentsGiven) {
   return options;
 }
 
-/** Stops unless the access token is set and every change is committed (a release is a commit's build). */
+/**
+ * Stops unless the access token is set, the app's registration with Google is there, and every change is
+ * committed (a release is a commit's build).
+ */
 function checkReadyToRelease() {
   if (!process.env.GH_TOKEN) {
     stop(
       "GH_TOKEN isn't set: a GitHub access token that may write this repository's contents (it publishes the release).",
     );
   }
+  checkGoogleRegistration();
   const status = run("git", ["status", "--porcelain"], { captures: true });
   if (status.trim()) {
     stop(
       `Commit (or put aside) these changes first, so the release is exactly a commit:\n${status}`,
+    );
+  }
+}
+
+/** Stops if the app would be built without its registration with Google: it couldn't use Google Drive then. */
+function checkGoogleRegistration() {
+  let registration;
+  try {
+    registration = readRegistrationFiles(projectPath);
+  } catch (error) {
+    stop(error.message);
+  }
+  if (registration === null) {
+    stop(
+      "The google-registration folder is missing: without it the app can't use Google Drive (docs/guides/google-drive-registration.md, step 7).",
     );
   }
 }

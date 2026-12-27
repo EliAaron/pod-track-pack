@@ -2,7 +2,7 @@
 
 import type { SyncDirection } from "@shared/mp3-library-sync/sync-plan";
 import { formatCount, formatSize } from "@/format/formats";
-import type { LibrarySync } from "./use-library-sync";
+import type { LibrarySync, SyncSide } from "./use-library-sync";
 
 /** Writes which way changes go between the two libraries, e.g. "One way: MP3 player to Backup". */
 export function describeSyncDirection(
@@ -42,11 +42,24 @@ export function describeSyncShortage({ left, right }: LibrarySync): string {
     .join(" and ");
 }
 
-/** Writes from which library a Sync deletes files, and how many from each where it does from both. */
+/**
+ * Writes from which library a Sync deletes files, how many from each where it does from both, and what becomes
+ * of them, e.g. "Permanently deleted from MP3 player."
+ */
 export function describeSyncDeletions({ left, right }: LibrarySync): string {
   const sides = [left, right].filter(({ work }) => work.deletedFiles.length > 0);
-  const parts = sides.map(({ name, work }) =>
-    sides.length === 1 ? name : `${name} (${formatCount(work.deletedFiles.length, "file")})`,
-  );
-  return `Permanently deleted from ${parts.join(" and ")}.`;
+  const describeSide = ({ name, work }: SyncSide) =>
+    sides.length === 1 ? name : `${name} (${formatCount(work.deletedFiles.length, "file")})`;
+  const trashNames = [...new Set(sides.map(({ trashName }) => trashName))];
+  return trashNames
+    .map((trashName) => {
+      const names = sides
+        .filter((side) => side.trashName === trashName)
+        .map(describeSide)
+        .join(" and ");
+      return trashName === null
+        ? `Permanently deleted from ${names}.`
+        : `Moved from ${names} to ${trashName}.`;
+    })
+    .join(" ");
 }

@@ -1,4 +1,4 @@
-import type { ChosenMp3LibraryFolder } from "./kept-mp3-libraries";
+import type { ChosenFolder } from "./chosen-folder";
 import { readMp3LibraryMarkerId } from "./mp3-library-marker";
 import { joinDrivePath, splitDrivePath } from "./mp3-library-paths";
 
@@ -25,10 +25,7 @@ export class Mp3LibraryFinder {
    *
    * @param lastFolderPath Where it was found last time (asked first, and alone when it is still there).
    */
-  async find(
-    chosenFolder: ChosenMp3LibraryFolder,
-    lastFolderPath: string | null,
-  ): Promise<string | null> {
+  async find(chosenFolder: ChosenFolder, lastFolderPath: string | null): Promise<string | null> {
     const lastDriveLetter =
       lastFolderPath === null ? undefined : splitDrivePath(lastFolderPath)?.driveLetter;
     if (lastDriveLetter !== undefined) {
@@ -47,10 +44,7 @@ export class Mp3LibraryFinder {
   }
 
   /** Returns the chosen folder's path on a drive when the drive has it, otherwise null. */
-  private async askDrive(
-    driveLetter: string,
-    chosenFolder: ChosenMp3LibraryFolder,
-  ): Promise<string | null> {
+  private async askDrive(driveLetter: string, chosenFolder: ChosenFolder): Promise<string | null> {
     if (this.unansweredDriveLetters.has(driveLetter)) {
       return null;
     }

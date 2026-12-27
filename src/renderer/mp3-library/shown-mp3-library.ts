@@ -40,6 +40,12 @@ export function useIsMp3LibrarySyncShown(): boolean {
   return useMp3LibraryIds().length > 1 && isSyncShown;
 }
 
+/** Returns true while an MP3 library's page is in sight: the MP3 library screen shows it, and is itself shown. */
+export function useIsMp3LibraryPageInSight(libraryId: string): boolean {
+  const activeScreen = useActiveMainWindowScreen();
+  return useShownMp3LibraryId() === libraryId && activeScreen === "mp3Library";
+}
+
 /** Returns true while the Sync page is in sight: the MP3 library screen shows it, and is itself shown. */
 export function useIsMp3LibrarySyncInSight(): boolean {
   const activeScreen = useActiveMainWindowScreen();

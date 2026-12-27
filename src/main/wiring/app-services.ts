@@ -24,6 +24,9 @@ import { RememberedEpisodeStore } from "../stores/remembered-episode-store";
 import { SourceListStore } from "../stores/source-list-store";
 import { createWhatsNewStatus } from "../episodes/whats-new-status";
 import { AppFolders } from "../folders/app-folders";
+import { GoogleAccount } from "../google-drive/google-account";
+import { readGoogleAddresses } from "../google-drive/google-addresses";
+import { readGoogleRegistration } from "../google-drive/google-registration";
 import { HelperPrograms } from "../helper-programs/helper-programs";
 import { CoverPictures } from "../pictures/cover-pictures";
 import { PictureCache } from "../pictures/picture-cache";
@@ -35,9 +38,11 @@ import { SavedFileStore } from "../saved-files/saved-file-store";
 import { SavedFiles } from "../saved-files/saved-files";
 import { SETTINGS_FILE_NAME, SettingsStore } from "../settings/settings-store";
 import { SingleLink } from "../single-link/single-link";
+import { SoundTagReader } from "../sound-files/sound-tag-reader";
 import type { SourceKinds } from "../sources/source-kinds";
 import type { DerivedStatus } from "../status/derived-status";
 import { JsonListFile } from "../storage/json-list-file";
+import { createMp3LibraryKinds } from "./mp3-library-kinds";
 import { createSourceKinds } from "./source-kinds";
 
 /** Where the app's own data lies inside its data folder (the settings file apart). */
@@ -53,6 +58,8 @@ const DATA_PLACES = {
   savedFilesFile: "saved-files.json",
   /** What was seen in each MP3 library. */
   seenFilesFile: "mp3-library-seen-files.json",
+  /** The files known to be in the MP3 libraries in Google Drive. */
+  knownDriveFilesFile: "google-drive-files.json",
 } as const;
 
 /** What the app keeps in files. */
@@ -72,6 +79,7 @@ interface DownloadingParts {
   networkTraffic: NetworkTraffic;
   downloadQueue: DownloadQueue;
   savedFiles: SavedFiles;
+  googleAccount: GoogleAccount;
   mp3Libraries: Mp3Libraries;
 }
 
@@ -158,15 +166,18 @@ function createDownloadingParts(appDataPath: string, stores: DataStores): Downlo
       return [audioFolderPath, videosFolderPath];
     },
   });
+  const googleAccount = createGoogleAccount(settingsStore);
   return {
     appFolders,
     helperPrograms,
     pictureCache,
     sourceKinds,
+    googleAccount,
     mp3Libraries: createMp3Libraries(appDataPath, stores, {
       appFolders,
       helperPrograms,
       downloadQueue,
+      googleAccount,
     }),
     networkTraffic,
     downloadQueue,
@@ -174,14 +185,34 @@ function createDownloadingParts(appDataPath: string, stores: DataStores): Downlo
   };
 }
 
+/** Creates the user's Google account, with what Google knows the app by. */
+function createGoogleAccount(settingsStore: SettingsStore): GoogleAccount {
+  return new GoogleAccount({
+    settingsStore,
+    registration: readGoogleRegistration(),
+    addresses: readGoogleAddresses(),
+  });
+}
+
 /** Creates the MP3 libraries, with the record of what was seen in each. */
 function createMp3Libraries(
   appDataPath: string,
   stores: DataStores,
-  parts: Pick<DownloadingParts, "appFolders" | "helperPrograms" | "downloadQueue">,
+  parts: Pick<
+    DownloadingParts,
+    "appFolders" | "helperPrograms" | "downloadQueue" | "googleAccount"
+  >,
 ): Mp3Libraries {
-  return new Mp3Libraries({
+  const tagReader = new SoundTagReader();
+  const mp3Libraries = new Mp3Libraries({
     ...stores,
+    kinds: createMp3LibraryKinds({
+      ...stores,
+      ...parts,
+      tagReader,
+      knownDriveFilesPath: join(appDataPath, DATA_PLACES.knownDriveFilesFile),
+    }),
+    tagReader,
     seenFiles: new SeenFiles(
       new JsonListFile(
         join(appDataPath, DATA_PLACES.seenFilesFile),
@@ -190,9 +221,10 @@ function createMp3Libraries(
       ),
     ),
     getWaitingFolderPath: () => parts.appFolders.getWaitingFolderPath(),
-    helperPrograms: parts.helperPrograms,
     downloads: parts.downloadQueue,
   });
+  parts.googleAccount.subscribeToStatus(() => void mp3Libraries.lookAgain());
+  return mp3Libraries;
 }
 
 /**
@@ -202,7 +234,7 @@ function createMp3Libraries(
 function createDownloadQueue(
   appDataPath: string,
   stores: DataStores,
-  parts: Omit<DownloadingParts, "downloadQueue" | "savedFiles" | "mp3Libraries">,
+  parts: Omit<DownloadingParts, "downloadQueue" | "savedFiles" | "googleAccount" | "mp3Libraries">,
 ): DownloadQueue {
   const { appFolders, helperPrograms, sourceKinds, networkTraffic } = parts;
   const getSettings = () => stores.settingsStore.loadSection(downloadSettingsSection);

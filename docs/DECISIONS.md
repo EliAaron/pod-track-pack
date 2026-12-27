@@ -273,3 +273,11 @@ Newest at the bottom. Each entry: the decision and why. If a decision is reverse
     - **A missing file counts as deleted only on Google's word.** A folder whose link was turned off, or turned on a moment ago, looks empty instead of unreadable (tested), and Sync deletions would have emptied the player.
     - **Copy automatically is a switch, off at first (owner),** and never deletes. The agent's name for it follows Send automatically.
     - The agent's own choices, open to the owner: several libraries in one Google Drive, so that one can be made just for sharing, with its own channels; any Google Drive folder shared by a link can be added, also one the app didn't make; Sync takes all of a shared library's files; and Sync's choice Shared channels is renamed Channels in both, as "shared" now means by a link.
+102. **My Google Drive as built (plan step 23, 2026-12-27; changes 98).** The agent's own choices, open to the owner:
+    - **One Google account at a time,** for all libraries in Google Drive. Settings shows it, with Disconnect. Signed in to another account, the app doesn't find the libraries' folders; signed in to the first one again, it does.
+    - **Add library shows before the first library has its folder** where Google Drive is offered, as a library in Google Drive may be the only one somebody wants.
+    - **A folder the app made before is used again** when a library of its name is added. Removing a library and adding it again doesn't end in two folders of one name.
+    - **An upload that is cut off is tried again** until nothing more got through for about a minute. Then the sending stops as when a player is unplugged, and the rest stays in To send.
+    - **Names that Google Drive allows and Windows doesn't** (a "/", two files of one name in a folder) show as Windows would have them, the second one with (2), so the files can be copied to a player.
+    - **Google is asked every 5 minutes how a library's folder stands,** and every 30 seconds while it can't be reached. What the app itself does there it knows at once, and what was deleted in the browser shows as soon as the app's window is used again.
+    - **To try it without Google,** the development app can be pointed to a program that answers in Google's place. The installed app can't.

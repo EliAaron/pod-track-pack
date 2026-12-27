@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import type { SyncedLibrary } from "@shared/mp3-library-sync/sync-plan";
 import { isolateDirection } from "@shared/text/text-direction";
-import { useWindowFocus } from "@/hooks/use-window-focus";
 import { useMp3LibraryStatusOf } from "@/mp3-library/mp3-library-status";
 import { useIsMp3LibrarySyncInSight } from "@/mp3-library/shown-mp3-library";
 import { getRowKey, type ListedAlbum, type ListedFile } from "@/mp3-library-lists/listed-file";
@@ -15,29 +14,34 @@ export interface ShownLibrary {
   /** Its name, kept apart from the words around it (it may be Hebrew). */
   name: string;
   isConnected: boolean;
-  /** True once its folder was read, while it is connected. */
+  /** True once it was read, while it is connected. */
   isRead: boolean;
-  /** False when a part of its folder couldn't be read. */
+  /** False when a part of it couldn't be read. */
   isWhole: boolean;
+  /** Reads it again. */
+  readAgain: () => void;
   /** Its free space; null while that isn't known. */
   freeBytes: number | null;
+  /** Where a file deleted from it goes; null where it is deleted for good. */
+  trashName: string | null;
   /** What is in it, as its list shows it. */
   files: ListedLibrary;
   /** What is in it, as a Sync takes it. */
   synced: SyncedLibrary;
 }
 
-/**
- * Returns an MP3 library as the Sync page shows it, kept up to date while the page is in sight. It is read
- * again whenever the window gets the focus: files may have been deleted in another program meanwhile.
- */
+/** Returns an MP3 library as the Sync page shows it, kept up to date while the page is in sight. */
 export function useSyncedLibrary(libraryId: string): ShownLibrary {
   const isInSight = useIsMp3LibrarySyncInSight();
   const name = useMp3LibraryStatusOf(libraryId, (status) => status.name);
-  const isConnected = useMp3LibraryStatusOf(libraryId, (status) => status.folderPath !== null);
+  const isConnected = useMp3LibraryStatusOf(libraryId, (status) => status.presence === "connected");
   const freeBytes = useMp3LibraryStatusOf(libraryId, (status) => status.freeBytes);
+  const trashName = useMp3LibraryStatusOf(libraryId, (status) => status.abilities.trashName);
   const waitingAlbums = useMp3LibraryStatusOf(libraryId, (status) => status.waitingFiles.albums);
-  const { reading, reload } = useMp3LibraryListing(libraryId, { isFollowed: isInSight });
+  const { reading, reload } = useMp3LibraryListing(libraryId, {
+    isInSight,
+    isFollowedOutOfSight: false,
+  });
   const files = useListedLibrary(libraryId, reading);
   const syncedAlbums = useAlbumsWithoutUnarrived(files);
   const { goneFiles } = files;
@@ -46,21 +50,15 @@ export function useSyncedLibrary(libraryId: string): ShownLibrary {
     [syncedAlbums, goneFiles, waitingAlbums],
   );
 
-  useWindowFocus(() => {
-    if (isInSight && isConnected) {
-      reload().catch((error: unknown) =>
-        console.error("Could not read what is in an MP3 library.", error),
-      );
-    }
-  });
-
   return {
     libraryId,
     name: isolateDirection(name),
     isConnected,
     isRead: reading !== null,
     isWhole: reading?.isWhole ?? false,
+    readAgain: () => void reload(),
     freeBytes,
+    trashName,
     files,
     synced,
   };

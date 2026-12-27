@@ -13,7 +13,7 @@ export const SYNC_DIRECTIONS = ["toRight", "both", "toLeft"] as const;
 export type SyncDirection = (typeof SYNC_DIRECTIONS)[number];
 
 /** Which files a Sync is about: those of the channels that go to both MP3 libraries, or all of them. */
-export const SYNC_SCOPES = ["sharedChannels", "allFiles"] as const;
+export const SYNC_SCOPES = ["channelsInBoth", "allFiles"] as const;
 
 /** One of the scopes of a Sync. */
 export type SyncScope = (typeof SYNC_SCOPES)[number];
@@ -70,17 +70,17 @@ interface OwnFileRules {
  * Plans a Sync of two MP3 libraries: what it does with each file that only one of them has. Two files are
  * the same when their album and name are.
  *
- * @param sharedAlbumKeys The albums of the channels that go to both libraries, by `toAlbumKey`.
+ * @param commonAlbumKeys The albums of the channels that go to both libraries, by `toAlbumKey`.
  */
 export function planSync(
   { left, right }: OfBothLibraries<SyncedLibrary>,
   { direction, scope, areDeletionsSynced }: SyncChoices,
-  sharedAlbumKeys: ReadonlySet<string>,
+  commonAlbumKeys: ReadonlySet<string>,
 ): SyncPlan {
   const areLeftChangesCarried = direction !== "toLeft";
   const areRightChangesCarried = direction !== "toRight";
   const isAlbumSynced = (albumName: string) =>
-    scope === "allFiles" || sharedAlbumKeys.has(toAlbumKey(albumName));
+    scope === "allFiles" || commonAlbumKeys.has(toAlbumKey(albumName));
   return {
     left: planOwnFiles(left, right, {
       areNewFilesCopied: areLeftChangesCarried,

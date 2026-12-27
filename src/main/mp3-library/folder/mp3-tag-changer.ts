@@ -1,12 +1,15 @@
 import { appendFile, open, rename, rm, type FileHandle } from "node:fs/promises";
-import { CONVERSION_PROGRESS_ARGUMENTS, readWrittenBytes } from "../downloads/conversion-progress";
+import {
+  CONVERSION_PROGRESS_ARGUMENTS,
+  readWrittenBytes,
+} from "../../downloads/conversion-progress";
 import {
   createTagChangeArguments,
   tidyTagChanges,
   type SoundTagChanges,
-} from "../downloads/sound-tags";
-import { PlainFailure } from "../failures/plain-failure";
-import { runFfmpeg } from "../helper-programs/ffmpeg-runs";
+} from "../../downloads/sound-tags";
+import { PlainFailure } from "../../failures/plain-failure";
+import { runFfmpeg } from "../../helper-programs/ffmpeg-runs";
 import {
   ALBUM_FRAME_ID,
   ID3V1_TAG_BYTES,

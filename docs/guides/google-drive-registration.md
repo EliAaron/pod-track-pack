@@ -29,7 +29,7 @@ Do them in this order, signed in with the Google account that should own the reg
 6. **Get the file:** open <https://console.cloud.google.com/auth/clients> and press **Create client**.
    - **Application type:** **Desktop app**. **Name:** `PodTrackPack`. Leave "Use this client for an AI-powered agent" off. Press **Create**.
    - Download the JSON file from the window that opens, before you close it. Google shows the key in it only this once.
-7. **Put the file** in the project's folder `.dev-data\google-drive-test\`, under any name, and keep a second copy somewhere safe. That folder isn't in git. Never put the file in a folder that is: the repository is public.
+7. **Put the file** in the project's folder `google-registration\`, under any name, and keep a second copy somewhere safe. That folder isn't in git. Never put the file in a folder that is: the repository is public.
 8. **Make the key for shared libraries:** open <https://console.cloud.google.com/apis/credentials>, press **Create credentials**, and choose **API key**.
    - **Name:** `PodTrackPack shared folders`. In the list of APIs tick only **Google Drive API**. Leave **Application restrictions** on **None**, and press **Create**.
    - Save the key in a text file named `api-key.txt` in the same folder as the file of step 7.
@@ -37,14 +37,14 @@ Do them in this order, signed in with the Google account that should own the reg
 
 ## What comes next
 
-Tell the agent that the file is there. The agent then runs a test: your browser opens on Google's sign-in page, where you agree that the app may use the files it puts in your Drive. The test uploads a file of 100 MB through the network filter, checks it, and deletes it again. If that works, the rest of the step is built.
+The files are taken into the app whenever it is built. From then on **Add library** in Settings offers My Google Drive. An app built without them works all the same, but doesn't offer Google Drive.
 
 ## Good to know
 
 - **What the app can reach:** only files it put in a person's Drive itself. Neither you nor the app sees anyone's password, and nobody sees another person's files.
 - **What people see:** in testing mode Google warns that it hasn't verified the app; **Continue** goes on. Once published, its page shows an app's name only after a check of the app's own web site.
 - **How many people:** up to 100 in testing mode. For strangers, Google's rules ask for a home page and a privacy policy on a web address you own.
-- **The key goes into the installer,** as with other desktop apps, so somebody could take it out. It opens nobody's Drive, but it would let another program present itself to Google as PodTrackPack. It can be replaced with **Add secret** on the page of step 6; the app then needs a new version.
+- **The key goes into the installer,** as with other desktop apps, so somebody could take it out. It opens nobody's Drive, but it would let another program present itself to Google as PodTrackPack. It can be replaced with **Add secret** on the page of step 6; the app then needs a new version. Keep the client itself: with another one, the app may no longer reach the files it has put in people's Drives.
 - **The key for shared libraries is in the installer too.** Somebody who takes it out can read no more than what is shared by a link anyway, but uses up the app's share of requests. It is replaced by making another one and deleting the old one, which also needs a new version of the app.
 - **Taking the permission back:** each person can, at any time, at <https://myaccount.google.com/permissions>.
 - **A registration that nobody uses for six months is deleted.** Google writes to you 30 days before.

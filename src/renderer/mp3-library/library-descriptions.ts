@@ -3,19 +3,6 @@
 import type { Mp3LibraryStatus, WaitingFiles } from "@shared/mp3-library/mp3-library";
 import { formatCount, formatSize } from "@/format/formats";
 
-/** How an MP3 library stands: no folder chosen for it yet, not connected, or connected. */
-type Mp3LibraryPresence = "notChosen" | "disconnected" | "connected";
-
-/** Returns how an MP3 library stands. */
-export function findPresence(
-  status: Pick<Mp3LibraryStatus, "chosenPathBelowDrive" | "folderPath">,
-): Mp3LibraryPresence {
-  if (status.chosenPathBelowDrive === null) {
-    return "notChosen";
-  }
-  return status.folderPath === null ? "disconnected" : "connected";
-}
-
 /** Writes how many files wait and how much they take, e.g. "3 files to send · 210 MB". */
 export function describeWaitingFiles({ count, sizeBytes }: WaitingFiles): string {
   return count === 0
@@ -38,11 +25,11 @@ export function describeLibrary(status: Mp3LibraryStatus, missingBytes: number):
 }
 
 function describePresence(status: Mp3LibraryStatus): string {
-  switch (findPresence(status)) {
+  switch (status.presence) {
     case "notChosen":
       return "No folder selected";
     case "disconnected":
-      return "Not connected";
+      return status.absenceReason ?? "Not connected";
     case "connected":
       return status.freeBytes === null
         ? "Connected"

@@ -1,8 +1,8 @@
 import { useCallback } from "react";
-import { Headphones } from "lucide-react";
 import { cn } from "cn";
 import type { OfBothLibraries } from "@shared/mp3-library-sync/sync-plan";
 import { Mp3LibraryIdContext } from "@/mp3-library/mp3-library-id";
+import { MP3_LIBRARY_KIND_LOOKS } from "@/mp3-library/mp3-library-kind-looks";
 import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
 import { FileListSection } from "@/mp3-library-lists/file-list-section";
 import type { FileRowState } from "@/mp3-library-lists/file-row-state";
@@ -25,7 +25,7 @@ interface SyncedLibrarySectionProps {
  * above the other (see `SyncedLists`) keep room for a few rows each.
  */
 export function SyncedLibrarySection({ sync, side }: SyncedLibrarySectionProps) {
-  const { libraryId, files, isRead } = sync[side];
+  const { libraryId, files, isRead, isWhole, readAgain } = sync[side];
   const isBesideOther = useIsNarrowList();
   return (
     <Mp3LibraryIdContext value={libraryId}>
@@ -34,7 +34,12 @@ export function SyncedLibrarySection({ sync, side }: SyncedLibrarySectionProps) 
           <SyncedFileList sync={sync} side={side} />
         ) : (
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-lg border border-white/10">
-            <LibraryPlaceNote isRead={isRead} isCompact={false} />
+            <LibraryPlaceNote
+              isRead={isRead}
+              isWhole={isWhole}
+              onReadAgain={readAgain}
+              isCompact={false}
+            />
           </div>
         )}
       </div>
@@ -50,6 +55,7 @@ function SyncedFileList({ sync, side }: SyncedLibrarySectionProps) {
   const otherSide = side === "left" ? "right" : "left";
   const library = sync[side];
   const libraryName = useMp3LibraryStatus((status) => status.name);
+  const kindId = useMp3LibraryStatus((status) => status.kindId);
   const toSendCounts = useToSendCounts();
   const { actions } = library;
   const renderFileRow = useCallback(
@@ -62,7 +68,7 @@ function SyncedFileList({ sync, side }: SyncedLibrarySectionProps) {
     <FileListSection
       title="In"
       libraryName={libraryName}
-      icon={Headphones}
+      icon={MP3_LIBRARY_KIND_LOOKS[kindId].icon}
       files={library.files}
       height="rest"
       toSendCounts={toSendCounts}
