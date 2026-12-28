@@ -121,6 +121,27 @@ describe("buildChannelEpisodeRows", () => {
     expect(rows.map((row) => row.episode.key).sort()).toEqual(["podcast:a", "podcast:d"]);
   });
 
+  it("joins entries of the same id under different titles", () => {
+    const kolel = createSource("kolel", "kolel");
+    const atDay = (day: number) => ({ publishedAt: `2026-12-${day}T12:00:00.000Z` });
+    const rows = buildRows(createChannel([youtube, kolel]), {
+      youtube: [
+        createEpisode("video-1", { title: "Why modern life is hard", ...atDay(10) }),
+        createEpisode("video-2", { title: "The new book", ...atDay(13) }),
+      ],
+      kolel: [
+        createEpisode("video-1", { title: "Is it more fun?", ...atDay(10) }),
+        createEpisode("kolel-7", { title: "Only here", lengthSeconds: 900, ...atDay(16) }),
+      ],
+    });
+    expect(rows.map((row) => [row.episode.key, row.episode.sourceIds])).toEqual([
+      ["youtube:kolel-7", ["kolel"]],
+      ["youtube:video-2", ["youtube"]],
+      ["youtube:video-1", ["youtube", "kolel"]],
+    ]);
+    expect(rows[2]?.episode.title).toBe("Why modern life is hard");
+  });
+
   it("shows an episode found on two sources once, taken from the first source in the order", () => {
     const feedEpisode = createEpisode("guid-1", {
       title: "The Big Interview",

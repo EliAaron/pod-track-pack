@@ -89,6 +89,7 @@ function groupEntriesByEpisode(
     const pairs = pairSameEpisodes(
       groups.map((group) => group.profile),
       newGroups.map((group) => group.profile),
+      pairGroupsByKey(groups, newGroups),
     );
     newGroups.forEach((newGroup, index) => {
       const pairedGroup = groups[pairs.get(index) ?? -1];
@@ -99,6 +100,29 @@ function groupEntriesByEpisode(
     groups.push(...newGroups.filter((_, index) => !pairs.has(index)));
   }
   return groups;
+}
+
+/**
+ * Pairs the groups that have an entry of the same key: the same episode, whatever its titles say (e.g. a
+ * YouTube video and its copy on Kolel, which knows its YouTube id).
+ *
+ * @returns For each paired new group (by its place), the place of its partner in the groups.
+ */
+function pairGroupsByKey(
+  groups: readonly EntryGroup[],
+  newGroups: readonly EntryGroup[],
+): Map<number, number> {
+  const groupIndexByKey = new Map(
+    groups.flatMap((group, index) => group.entries.map((entry) => [entry.key, index] as const)),
+  );
+  return new Map(
+    newGroups.flatMap((newGroup, newIndex) => {
+      const partnerIndex = newGroup.entries
+        .map((entry) => groupIndexByKey.get(entry.key))
+        .find((index) => index !== undefined);
+      return partnerIndex === undefined ? [] : [[newIndex, partnerIndex] as const];
+    }),
+  );
 }
 
 /** Returns a source's entries that pass its own filters and the channel's length filter. */

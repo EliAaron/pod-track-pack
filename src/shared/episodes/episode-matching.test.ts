@@ -255,6 +255,20 @@ describe("pairSameEpisodes", () => {
     expect(pairs.size).toBe(0);
   });
 
+  it("keeps the pairs known already, and counts them among the shared episodes", () => {
+    const first = ISRAEL_UPDATE_FEED.map((entry) => profile(entry));
+    const second = ISRAEL_UPDATE_YOUTUBE.map((entry) => profile({ ...entry, title: "Untitled" }));
+    expect(pairSameEpisodes(first, second).size).toBe(0);
+    const knownPairs = new Map([
+      [0, 0],
+      [1, 1],
+      [3, 3],
+    ]);
+    const pairs = pairSameEpisodes(first, second, knownPairs);
+    expect(pairs.get(3)).toBe(3);
+    expect(pairs.get(2)).toBe(2);
+  });
+
   it("leaves an episode that only one source has without a partner", () => {
     const pairs = pairSameEpisodes(
       SHOMER_SAF_FEED.slice(1).map((entry) => profile(entry)),

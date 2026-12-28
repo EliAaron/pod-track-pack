@@ -3,7 +3,7 @@
 Parts marked *(step …)* are planned and not built yet: the number is the step of `PLAN.md` that builds them. The mark is removed once the step is done. Nothing is marked now.
 
 ## 1. Purpose
-One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple Podcasts as tagged MP3 files for a simple MP3 player, replacing a mix of browser extensions and tagging by hand. One click on **What's new** shows what has come out on the user's channels; a second click downloads what was picked. For personal listening, on one Windows computer.
+One place to gather new podcast episodes from YouTube, Podcast Addict, Apple Podcasts, and Kolel as tagged MP3 files for a simple MP3 player, replacing a mix of browser extensions and tagging by hand. One click on **What's new** shows what has come out on the user's channels; a second click downloads what was picked. For personal listening, on one Windows computer.
 
 ## 2. Channels and sources
 - A **channel** is the user's own named group, e.g. "News" or "Health". It has:
@@ -18,15 +18,16 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
   - a YouTube channel or playlist
   - a Podcast Addict show
   - an Apple Podcasts show
+  - a Kolel channel (kolel.org, a site of Torah lessons on video)
   - a podcast feed address (RSS)
-- The link of a single episode or video works too: it adds the show or YouTube channel it belongs to.
+- The link of a single episode or video works too: it adds the show or channel it belongs to.
 - Before a source is added, the app shows its name, picture, and latest episodes, so the user can see it is the right one. A new channel left without a name takes its first source's name.
 - Each source has its own **filters**:
   - **Title**: contains any of the given words, and none of the words to leave out (to pick one show out of a source that carries several). Each of the two lists is looked for anywhere in the title or only at its start (e.g. "Ep." at the start takes a show's numbered episodes and leaves another show's "... Ep. 8" out). Upper and lower case don't matter; any language.
   - **Length** on this source: at least and at most a number of minutes, besides the channel's length filter (e.g. a show's full episodes among the short clips of the same YouTube channel).
   - YouTube only: Shorts (left out unless switched on) and finished live broadcasts (included unless switched off). A broadcast still running or only scheduled is listed once it has ended.
 - While filters are being edited, the source's list shows at once which episodes pass and which don't.
-- **An episode found on several sources of a channel shows once.** Two entries are the same episode when their titles are nearly the same, they came out within a few days of each other, and their lengths are close (where both are known). The episode's row names every source that has it, and it is downloaded from the first of them in the channel's order.
+- **An episode found on several sources of a channel shows once.** Two entries are the same episode when their titles are nearly the same, they came out within a few days of each other, and their lengths are close (where both are known). A YouTube video and its copy on Kolel are matched by the video's YouTube id, whatever their titles say. The episode's row names every source that has it, and it is downloaded from the first of them in the channel's order.
 - **Hebrew** is fully supported, as is any other language: Hebrew names and titles show right to left in the app, the title filters take Hebrew words, and tags and file names keep the Hebrew as it is.
 - A channel may also group different shows under one album (e.g. three health shows in "Health"); their episodes don't match each other, so all of them show.
 
@@ -72,13 +73,13 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - On the player, an album's episodes should be in the order they came out. Open: the files carry no track number, and names that start with the day and month are in date order only within a month. The tag test on the real player (plan, step 3) settles how the order is written.
 
 ## 7. Single link
-- For downloading one item without adding a source: the user pastes the link of one YouTube video, or of one episode on Apple Podcasts or Podcast Addict (either form of Podcast Addict's episode links: the one its site shows in the address bar, and the one copied from an episode's link).
-- The app shows its title, length, and estimated size. The user saves it as **Audio** or, for a YouTube video, as **Video**.
+- For downloading one item without adding a source: the user pastes the link of one YouTube or Kolel video, or of one episode on Apple Podcasts or Podcast Addict (either form of Podcast Addict's episode links: the one its site shows in the address bar, and the one copied from an episode's link).
+- The app shows its title, length, and estimated size. The user saves it as **Audio** or, for a YouTube or Kolel video, as **Video**.
 - Audio is saved in one of three ways:
   - **For MP3 library:** the user chooses the album it is tagged with: the show's name as found, one of the channels' tag names, or a name typed in. It is then downloaded, converted, tagged, and sent to the MP3 library as any other episode (6, 8), and remembered as downloaded. With several MP3 libraries, ticks choose which of them it goes to; they start as those of the channel whose album is chosen, otherwise with the first library alone. Ticks set by hand stay when another album is chosen.
   - **MP3 file:** an MP3 with the tags the user fills in: title (which also names the file), artist, album, date, and whether the item's picture is stored as its cover.
-  - **Original audio:** the source's own sound as it comes, without converting or new tags. For YouTube the user picks one of the forms it offers (e.g. Opus or M4A, at their qualities), each with its estimated size; for a podcast it is the show's own file.
-- **Video** is saved as an MP4 file in the quality chosen from the ones YouTube offers for it (e.g. 360p, 720p, 1080p), each with its estimated size.
+  - **Original audio:** the source's own sound as it comes, without converting or new tags. For YouTube the user picks one of the forms it offers (e.g. Opus or M4A, at their qualities), each with its estimated size; for a podcast it is the show's own file. Kolel has no sound apart from its videos, so there it isn't offered.
+- **Video** is saved as an MP4 file in the quality chosen from the ones YouTube offers for it (e.g. 360p, 720p, 1080p), each with its estimated size. Kolel has each video in one quality, its original file.
 - The MP3 file and the original audio are saved in an audio folder on the computer, and a video in a videos folder; both folders are chosen in Settings. These files are named by their titles, aren't sent to the MP3 library or remembered as downloaded, and never replace a file that is there already. The audio folder can't be inside the folder where files wait for the MP3 library.
 - **Any other file:** the link of a file of any type, e.g. a ZIP or an installer, downloads the file as it is.
   - The app shows the file's name, type, and size, as its server states them, before it is downloaded. A name the server doesn't state is taken from the link.
@@ -221,6 +222,8 @@ One place to gather new podcast episodes from YouTube, Podcast Addict, and Apple
 - Everything is fetched through this computer's network filter, as a browser does. What the filter blocks fails with a plain message.
 - YouTube videos are fetched as a browser opens them: the app reads the video's plain page first, so the filter sees the same requests as a browser's. A video the filter blocks fails with a plain message.
 - YouTube's lists give an older video's date only roughly ("3 weeks ago"); the exact date is known for a channel's latest videos and for anything downloaded.
+- Kolel gives only whole videos, so an episode's download there is about 3 to 4 times as large as YouTube's sound of it, and a file that few have fetched comes slowly (about 1 MB a second). It lacks some of the videos of the YouTube channels it copies, doesn't tell Shorts from other videos (the length filter leaves them out), and gives a copied video's day without the hour. Videos that Kolel shows only to signed-in users aren't listed.
+- When Kolel's site changes so that the app can't read it, the source says so and its last list stays.
 - YouTube changes its site often. The app keeps the helper program it downloads with up to date by itself, and says so plainly when YouTube downloads are broken until the next update.
 - An MP3 player used as the MP3 library must show in Windows as a drive with a letter (the owner's does).
 - Whether Hebrew shows correctly on the player's own screen depends on the player, not on the app.

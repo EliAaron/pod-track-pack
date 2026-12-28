@@ -140,8 +140,7 @@ export interface SourceKindLookup {
 }
 
 /**
- * One kind of source (a podcast feed, Apple Podcasts, Podcast Addict, YouTube) behind the interface the
- * rest of the app uses. Every method that goes to the network fails with a `PlainFailure` whose reason
+ * One kind of source (e.g. YouTube, a podcast feed) behind the interface the rest of the app uses. Every method that goes to the network fails with a `PlainFailure` whose reason
  * the user can read, or with `StoppedOnRequest` when its signal stopped it.
  */
 export interface SourceKind {

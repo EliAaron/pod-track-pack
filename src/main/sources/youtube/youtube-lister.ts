@@ -1,5 +1,6 @@
 import type { ListedEpisode } from "@shared/sources/listed-episode";
 import { PlainFailure } from "../../failures/plain-failure";
+import { sortLatestFirst } from "../episode-order";
 import type { EpisodeListing, EpisodeListRequest, SourceDescription } from "../source-kind";
 import { readListEntry, type ListFacts } from "./youtube-entries";
 import {
@@ -7,7 +8,7 @@ import {
   OlderEpisodeCollector,
   WholeListCollector,
 } from "./youtube-entry-collecting";
-import { applyExactTimes, sortLatestFirst } from "./youtube-episode-dates";
+import { applyExactTimes } from "./youtube-episode-dates";
 import { fetchExactTimes } from "./youtube-exact-times";
 import type { YoutubeListReader } from "./youtube-list-reader";
 import {

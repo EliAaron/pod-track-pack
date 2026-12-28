@@ -2,6 +2,7 @@ import { XMLParser } from "fast-xml-parser";
 import type { ListedEpisode } from "@shared/sources/listed-episode";
 import { isPlainObject } from "@shared/json/plain-object";
 import { PlainFailure } from "../../failures/plain-failure";
+import { sortLatestFirst } from "../episode-order";
 import { createFeedEpisodeId } from "./feed-episode-id";
 import { readFeedDate, readFeedLengthSeconds, tidyFeedText } from "./feed-values";
 
@@ -147,11 +148,4 @@ function removeRepeatedIds(episodes: ListedEpisode[]): ListedEpisode[] {
     seenIds.add(episode.id);
     return !isRepeated;
   });
-}
-
-/** Orders episodes latest first, those without a time last, otherwise keeping the feed's order. */
-function sortLatestFirst(episodes: ListedEpisode[]): ListedEpisode[] {
-  const toSortValue = (episode: ListedEpisode) =>
-    episode.publishedAt === null ? -Infinity : Date.parse(episode.publishedAt);
-  return [...episodes].sort((first, second) => toSortValue(second) - toSortValue(first));
 }

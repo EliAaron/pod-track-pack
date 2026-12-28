@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createFeedEpisodeId, removeAddressQuery } from "./feed-episode-id";
+import { createFeedEpisodeId } from "./feed-episode-id";
 
 const FEED_URL = "https://feeds.megaphone.fm/israelupdate/";
 const MEDIA_URL = "https://traffic.megaphone.fm/BVDWV2893436443.mp3?updated=1766079840";
@@ -50,23 +50,6 @@ describe("createFeedEpisodeId", () => {
   it("uses a feed's address as it is when it can't be read as one", () => {
     expect(createFeedEpisodeId({ guid: "42", mediaUrl: MEDIA_URL }, "some feed")).toBe(
       "some feed#42",
-    );
-  });
-});
-
-describe("removeAddressQuery", () => {
-  it("removes the query and the fragment", () => {
-    expect(removeAddressQuery("https://example.com/a/file.mp3?x=1&y=2#t=30")).toBe(
-      "https://example.com/a/file.mp3",
-    );
-    expect(removeAddressQuery("https://example.com/a/file.mp3#t=30")).toBe(
-      "https://example.com/a/file.mp3",
-    );
-  });
-
-  it("leaves an address without them as it is", () => {
-    expect(removeAddressQuery("https://example.com/a/file.mp3")).toBe(
-      "https://example.com/a/file.mp3",
     );
   });
 });

@@ -6,3 +6,8 @@ export function decodeAddressText(text: string): string {
     return text;
   }
 }
+
+/** Returns an address without its query and fragment, e.g. without the tracking values after "?". */
+export function removeAddressQuery(address: string): string {
+  return address.replace(/[?#].*$/, "");
+}

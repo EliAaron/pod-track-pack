@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { EPISODE_FORMS, type ListedEpisode } from "@shared/sources/listed-episode";
-import type { EpisodeFamily } from "@shared/sources/source-kinds";
+import type { EpisodeFamily } from "@shared/sources/source-kind-description";
 
 /** An episode as the app keeps it in a source's list. */
 export interface SourceEpisode extends ListedEpisode {

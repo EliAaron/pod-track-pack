@@ -1,9 +1,6 @@
 import type { EpisodeForm } from "@shared/sources/listed-episode";
-import {
-  isSourceOptionOn,
-  YOUTUBE_OPTION_IDS,
-  type SourceKindId,
-} from "@shared/sources/source-kinds";
+import { isSourceOptionOn, type SourceKindId } from "@shared/sources/source-kinds";
+import { YOUTUBE_OPTION_IDS } from "@shared/sources/youtube-kind-description";
 import { PlainFailure } from "../../failures/plain-failure";
 import type { ListedSource } from "../source-kind";
 import {

@@ -1,3 +1,5 @@
+import { removeAddressQuery } from "../../network/address-text";
+
 /**
  * The shortest id a feed gives its entries that is taken as it is. A shorter one (e.g. "42") could be the
  * id of another feed's entry too, so it gets the feed's own address in front.
@@ -25,11 +27,6 @@ export function createFeedEpisodeId(entry: FeedEntryIdentity, feedUrl: string): 
   return guid.length >= SHORTEST_ID_KEPT_AS_IS_CHARACTERS
     ? guid
     : `${describeFeedPlace(feedUrl)}#${guid}`;
-}
-
-/** Returns an address without its query and fragment, e.g. without the tracking values after "?". */
-export function removeAddressQuery(address: string): string {
-  return address.replace(/[?#].*$/, "");
 }
 
 /** Returns a feed's host and path, e.g. "feeds.megaphone.fm/israelupdate". */

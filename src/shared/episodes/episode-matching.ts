@@ -129,13 +129,16 @@ export function areSameEpisode(first: EpisodeProfile, second: EpisodeProfile): b
  * one show), an entry left without a partner is also paired by time and nearly equal length alone, when
  * exactly one such partner is left: the same episode under another title.
  *
+ * @param knownPairs The entries known to be the same episodes already, in the form this returns (e.g.
+ *   by their ids). They stay paired, and count among the episodes the lists share.
  * @returns For each paired entry of the second list (by its place), the place of its partner in the first.
  */
 export function pairSameEpisodes(
   firstList: readonly EpisodeProfile[],
   secondList: readonly EpisodeProfile[],
+  knownPairs: ReadonlyMap<number, number> = new Map(),
 ): Map<number, number> {
-  const pairs = pairAlikeEpisodes(firstList, secondList);
+  const pairs = pairAlikeEpisodes(firstList, secondList, knownPairs);
   if (pairs.size >= SAME_SHOW_SHARED_EPISODES) {
     pairTwinsLeft(firstList, secondList, pairs);
   }
@@ -147,11 +150,13 @@ export function pairSameEpisodes(
  * one of the other list, the closest in time first (so of a daily show's equally titled episodes, each
  * finds its own day's).
  *
+ * @param knownPairs The entries known to be the same episodes already (see `pairSameEpisodes`).
  * @returns For each paired entry of the second list (by its place), the place of its partner in the first.
  */
 export function pairAlikeEpisodes(
   firstList: readonly EpisodeProfile[],
   secondList: readonly EpisodeProfile[],
+  knownPairs: ReadonlyMap<number, number> = new Map(),
 ): Map<number, number> {
   const candidates: { firstIndex: number; secondIndex: number; distance: number }[] = [];
   secondList.forEach((second, secondIndex) => {
@@ -162,8 +167,8 @@ export function pairAlikeEpisodes(
     });
   });
   candidates.sort((one, other) => one.distance - other.distance);
-  const pairs = new Map<number, number>();
-  const pairedFirstIndexes = new Set<number>();
+  const pairs = new Map(knownPairs);
+  const pairedFirstIndexes = new Set(knownPairs.values());
   for (const { firstIndex, secondIndex } of candidates) {
     if (!pairs.has(secondIndex) && !pairedFirstIndexes.has(firstIndex)) {
       pairs.set(secondIndex, firstIndex);

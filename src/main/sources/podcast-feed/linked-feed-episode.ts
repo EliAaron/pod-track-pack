@@ -1,5 +1,6 @@
 import type { ListedEpisode } from "@shared/sources/listed-episode";
-import { createFeedEpisodeId, removeAddressQuery } from "./feed-episode-id";
+import { removeAddressQuery } from "../../network/address-text";
+import { createFeedEpisodeId } from "./feed-episode-id";
 import { tidyFeedText } from "./feed-values";
 
 /** What a show's page says of the one episode a link is of, to find it in the show's feed by. */

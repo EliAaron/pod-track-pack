@@ -25,6 +25,8 @@ export interface WebRequestOptions {
   signal?: AbortSignal;
   /** Answer statuses other than success that the caller handles itself, e.g. 304 (not changed). */
   acceptedStatuses?: readonly number[];
+  /** The plain reasons of failures whose statuses mean something particular to the caller, e.g. of 404. */
+  statusReasons?: Readonly<Record<number, string>>;
 }
 
 /**
@@ -58,7 +60,10 @@ export function requireAcceptedStatus(
   options: WebRequestOptions,
 ): void {
   if (!response.ok && !options.acceptedStatuses?.includes(response.status)) {
-    throw createStatusFailure(response.status, url);
+    const reason = options.statusReasons?.[response.status];
+    throw reason === undefined
+      ? createStatusFailure(response.status, url)
+      : new PlainFailure(reason);
   }
 }
 

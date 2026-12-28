@@ -1,4 +1,5 @@
 import type { LinkTarget } from "@shared/single-link/link-target";
+import { nameItemLinks } from "@shared/sources/link-names";
 import { LinkLookupBox } from "@/components/link-lookup-box";
 import { ScreenPage } from "@/components/screen-page";
 import { useLinkLookup } from "@/hooks/use-link-lookup";
@@ -23,7 +24,7 @@ export function SingleLinkScreen() {
         <LinkLookupBox
           lookup={lookup}
           label="Episode, video, or file link"
-          placeholder="Paste a YouTube, Apple Podcasts, or Podcast Addict link, or a file's link"
+          placeholder={`Paste a link: ${nameItemLinks()}`}
         />
       </div>
       {lookup.state.step === "found" && <LinkTargetCard target={lookup.state.found} />}

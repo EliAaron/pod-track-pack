@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { HelperProgramProvider } from "../helper-programs/helper-program-provider";
 import { createApplePodcastsKind } from "../sources/apple-podcasts/apple-podcasts-kind";
+import { createKolelKind } from "../sources/kolel/kolel-kind";
 import { createPodcastAddictKind } from "../sources/podcast-addict/podcast-addict-kind";
 import { createPodcastFeedKind } from "../sources/podcast-feed/podcast-feed-kind";
 import { SourceKinds } from "../sources/source-kinds";
@@ -20,8 +21,9 @@ interface SourceKindsDependencies {
 }
 
 /**
- * Creates every kind of source, in the order they are asked about a pasted link: YouTube, Apple Podcasts,
- * Podcast Addict, and last any podcast feed (which takes every address). A new kind is added here.
+ * Creates every kind of source, in the order they are asked about a pasted link: those that know their own
+ * links, and last the podcast feed, which takes every address. A new kind is added here, and to
+ * `SOURCE_KINDS`, which says what the pages know about it.
  */
 export function createSourceKinds(dependencies: SourceKindsDependencies): SourceKinds {
   return new SourceKinds([
@@ -32,6 +34,7 @@ export function createSourceKinds(dependencies: SourceKindsDependencies): Source
     }),
     createApplePodcastsKind(),
     createPodcastAddictKind(),
+    createKolelKind(),
     createPodcastFeedKind(),
   ]);
 }

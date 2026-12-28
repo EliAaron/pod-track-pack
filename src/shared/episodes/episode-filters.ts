@@ -1,6 +1,7 @@
 import type { Channel, Source, TitleFilter, TitleTermsPlace } from "@shared/channels/channel";
 import type { ListedEpisode } from "@shared/sources/listed-episode";
-import { isSourceOptionOn, YOUTUBE_OPTION_IDS } from "@shared/sources/source-kinds";
+import { isSourceOptionOn } from "@shared/sources/source-kinds";
+import { YOUTUBE_OPTION_IDS } from "@shared/sources/youtube-kind-description";
 import { toComparableText } from "@shared/text/comparable-text";
 
 const SECONDS_PER_MINUTE = 60;

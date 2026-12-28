@@ -1,82 +1,26 @@
-/** The ids of the kinds of source the app reads episodes from. */
-export const SOURCE_KIND_IDS = [
-  "podcastFeed",
-  "applePodcasts",
-  "podcastAddict",
-  "youtube",
-] as const;
-
-/** The id of a kind of source. */
-export type SourceKindId = (typeof SOURCE_KIND_IDS)[number];
+import { APPLE_PODCASTS_KIND } from "./apple-podcasts-kind-description";
+import { KOLEL_KIND } from "./kolel-kind-description";
+import { PODCAST_ADDICT_KIND } from "./podcast-addict-kind-description";
+import { PODCAST_FEED_KIND } from "./podcast-feed-kind-description";
+import { YOUTUBE_KIND } from "./youtube-kind-description";
 
 /**
- * A group of kinds whose episodes carry the same ids: every podcast kind ends up reading a podcast feed,
- * so an episode is the same one whichever of them listed it.
+ * Every kind of source the app reads episodes from, by its id, in the order the pages name them. A new
+ * kind is added here, and to `createSourceKinds` in the main process.
  */
-export type EpisodeFamily = "podcast" | "youtube";
-
-/** An on/off choice that a kind of source offers for each of its sources. */
-interface SourceOptionDescriptor {
-  id: string;
-  label: string;
-  /** What switching it on does, in a line. */
-  description: string;
-  isOnByDefault: boolean;
-}
-
-/** What the pages know about a kind of source. */
-interface SourceKindDescriptor {
-  /** The kind's name, e.g. "Apple Podcasts". */
-  label: string;
-  episodeFamily: EpisodeFamily;
-  /** True when the kind's sound is converted to MP3 (a podcast's own MP3 is kept as it is). */
-  isSoundConverted: boolean;
-  options: readonly SourceOptionDescriptor[];
-}
-
-/** The ids of the YouTube kind's options. */
-export const YOUTUBE_OPTION_IDS = { shorts: "shorts", liveBroadcasts: "liveBroadcasts" } as const;
-
-/** Every kind of source, by id. */
-export const SOURCE_KINDS: Readonly<Record<SourceKindId, SourceKindDescriptor>> = {
-  podcastFeed: {
-    label: "Podcast feed",
-    episodeFamily: "podcast",
-    isSoundConverted: false,
-    options: [],
-  },
-  applePodcasts: {
-    label: "Apple Podcasts",
-    episodeFamily: "podcast",
-    isSoundConverted: false,
-    options: [],
-  },
-  podcastAddict: {
-    label: "Podcast Addict",
-    episodeFamily: "podcast",
-    isSoundConverted: false,
-    options: [],
-  },
-  youtube: {
-    label: "YouTube",
-    episodeFamily: "youtube",
-    isSoundConverted: true,
-    options: [
-      {
-        id: YOUTUBE_OPTION_IDS.shorts,
-        label: "Shorts",
-        description: "Include the channel's Shorts.",
-        isOnByDefault: false,
-      },
-      {
-        id: YOUTUBE_OPTION_IDS.liveBroadcasts,
-        label: "Finished live broadcasts",
-        description: "Include live broadcasts once they have ended.",
-        isOnByDefault: true,
-      },
-    ],
-  },
+export const SOURCE_KINDS = {
+  youtube: YOUTUBE_KIND,
+  applePodcasts: APPLE_PODCASTS_KIND,
+  podcastAddict: PODCAST_ADDICT_KIND,
+  kolel: KOLEL_KIND,
+  podcastFeed: PODCAST_FEED_KIND,
 };
+
+/** The id of a kind of source. It is kept with the user's sources, so it never changes. */
+export type SourceKindId = keyof typeof SOURCE_KINDS;
+
+/** The ids of the kinds of source. (Cast: `Object.keys` gives plain texts.) */
+export const SOURCE_KIND_IDS = Object.keys(SOURCE_KINDS) as SourceKindId[];
 
 /** Returns whether one of a source's options is on: as stored with the source, otherwise its default. */
 export function isSourceOptionOn(

@@ -1,6 +1,7 @@
 import type { ListedEpisode } from "@shared/sources/listed-episode";
 import type { SourceKindId } from "@shared/sources/source-kinds";
 import { isStoppedOnRequest, PlainFailure } from "../../failures/plain-failure";
+import { fetchEpisodeSoundFile } from "../episode-files/episode-sound-file";
 import type {
   EpisodeListing,
   EpisodeListRequest,
@@ -13,7 +14,7 @@ import type {
 } from "../source-kind";
 import type { FeedListState } from "./feed-conditions";
 import { readPodcastFeed, type FeedReading } from "./feed-reader";
-import { describeFeedSoundFormat, fetchFeedEpisodeSound } from "./feed-sound";
+import { describeFeedSoundFormat } from "./feed-sound";
 import { findLinkedFeedEpisode, type LinkedEpisodeHint } from "./linked-feed-episode";
 
 /** The key of a feed's address in a source's locator. */
@@ -128,7 +129,7 @@ class FeedBackedKind implements SourceKind {
   }
 
   fetchSound(request: SoundFetchRequest): Promise<FetchedSound> {
-    return fetchFeedEpisodeSound(request);
+    return fetchEpisodeSoundFile(request);
   }
 
   async describeItem(link: RecognizedLink, signal: AbortSignal): Promise<LinkedItemDescription> {

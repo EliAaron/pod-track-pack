@@ -1,5 +1,6 @@
 import type { Source } from "@shared/channels/channel";
 import type { SourcePreview } from "@shared/channels/channels-ipc";
+import { nameSourceLinks } from "@shared/sources/link-names";
 import { LinkLookupBox } from "@/components/link-lookup-box";
 import { useLinkLookup } from "@/hooks/use-link-lookup";
 import { previewSource } from "@/platform/channels";
@@ -26,7 +27,7 @@ export function AddSourcePanel({ existingSources, onAdd }: AddSourcePanelProps) 
       <LinkLookupBox
         lookup={lookup}
         label="Source link"
-        placeholder="Paste a YouTube, Apple Podcasts, Podcast Addict, or podcast feed link"
+        placeholder={`Paste a link: ${nameSourceLinks()}`}
       />
       {foundPreview && (
         <FoundSourceCard

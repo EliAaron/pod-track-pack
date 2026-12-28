@@ -35,6 +35,7 @@ A step is done when its items are ticked, the checks pass (see Testing in `CLAUD
 | 22 | Sync, Copy, and Move between two libraries |
 | 23 | My Google Drive: an MP3 library in Google Drive, which can be shared by a link |
 | 24 | Shared with me: someone else's library, copied from by its link |
+| 25 | Kolel channels, and kinds of source that are easier to add |
 
 From step 2 on the app is usable for what is built so far, with files copied to the player by hand until step 8.
 
@@ -513,7 +514,31 @@ Tried with the owner's real Google Drive (2026-12-27), by a second copy of the a
 
 Not tried: another computer and network, a first copy so large that Google refuses more for a while, and the real player.
 
+## Step 25 - Kolel, and easier kinds of source
+**What it adds:** a channel on Kolel (kolel.org) as a source, and a video there in Single link; adding a further kind of source touches fewer places.
+
+**Depends on:** steps 7 and 9.
+
+**What is known** (tested 2026-12-28 on this computer, through the network filter):
+- Kolel's own site reads its data from `api.kolel.org`, open to everyone: a channel by its number or name, its videos in parts, and one video. It isn't a published interface, so it can change without notice.
+- Kolel keeps the videos itself, as MP4 files with their index at the start, so they are converted as they arrive. It has no sound apart from them.
+- Most videos are copies from YouTube, with their YouTube ids. Of the 278 videos of the first channel tried, Kolel lacks 91: nearly all of May to December 2025, and of late April to mid-September 2026.
+- A file comes at about 1 MB a second the first time and at 8 to 13 once Kolel's delivery servers have it. Neither the app nor the kind of connection makes a difference.
+- yt-dlp doesn't know Kolel's channels.
+
+- [x] **Tidying:** what the pages know of a kind is in a file of its own (`src/shared/sources/<kind>-kind-description.ts`). A new kind is a folder in `src/main/sources`, that file, and a line in each of two lists (`source-kinds.ts` in `src/shared/sources` and in `src/main/wiring`). The hints in the link boxes are made from the list. Parts that several kinds need moved out of the single kinds' folders.
+- [x] **The Kolel kind of source:** links of a channel (by number or name) and of a video; name and picture; the latest 300 videos, older ones on request; sound and video.
+- [x] **One episode, one row:** entries of the same id on two sources are the same episode, whatever their titles.
+- [x] **A changed site is said plainly:** an answer that can't be read, or an empty one, fails with the reason, and the known list stays.
+
+**Try it:** a channel with the rabbi's YouTube channel and his Kolel channel as its sources; an episode downloaded from each.
+
+Tried in the test copy (2026-12-28): links by number, by name, and of a video, and ones that don't exist; the first channel from both places (31 of the 61 YouTube videos read are on Kolel too, each shown once); a channel of 3,137 videos loaded to its end, without the 72 that Kolel hides; an hour-long episode, a short MP3 file, and a video file downloaded. The changed site was tried in the unit tests only.
+
+**State:** waits for the owner's try.
+
 ## Open points for the owner
+- **English titles from YouTube** (step 25): YouTube gives the titles of some Hebrew channels translated into English. Whether the app should ask for the original ones.
 - **Publishing the registration with Google** (step 23): whether to put up the home page and the privacy policy it asks for. It ends the sign-in every 7 days, and lets others use a Google Drive of their own. Shared with me works without it.
 - **Links that were slow in the browser** (step 20): one or two of them, to measure whether fetching over several connections at once helps. Without them the step is built with one connection, and measured later.
 - **The tag test on the real player** (step 3): the test files wait in `.dev-data/player-tag-test/`.
