@@ -54,6 +54,8 @@ export const mp3LibraryApi: Mp3LibraryApi = {
       files,
       isSentWhenReady,
     ) as Promise<void>,
+  stopCopying: (libraryId) =>
+    ipcRenderer.invoke(MP3_LIBRARY_CHANNELS.stopCopying, libraryId) as Promise<void>,
   deleteWaitingFiles: (libraryId, relativePaths) =>
     requestOutcome(MP3_LIBRARY_CHANNELS.deleteWaitingFiles, libraryId, relativePaths),
   listContent: (libraryId, isReadAnew) =>

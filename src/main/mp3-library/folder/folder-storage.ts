@@ -14,6 +14,7 @@ import {
   type StorageListing,
   type StorageLook,
   type StorageSpace,
+  type StoringOptions,
 } from "../library-kind";
 import { writeFileChecked } from "./checked-file-writing";
 import type { ChosenFolder } from "./chosen-folder";
@@ -103,11 +104,11 @@ export class FolderStorage implements LibraryStorage {
   async putFile(
     { relativePath }: FileToStore,
     source: OpenedFile,
-    onStoredBytes: (storedBytes: number) => void,
+    { onStoredBytes, stopSignal }: StoringOptions,
   ): Promise<void> {
     try {
       const targetPath = join(this.requireFolderPath(), relativePath);
-      await writeFileChecked(source, targetPath, onStoredBytes);
+      await writeFileChecked(source, targetPath, { onWrittenBytes: onStoredBytes, stopSignal });
     } catch (error) {
       const isDriveFull = (error as NodeJS.ErrnoException | undefined)?.code === "ENOSPC";
       throw isDriveFull ? new NoRoomInStorage(undefined, { cause: error }) : error;

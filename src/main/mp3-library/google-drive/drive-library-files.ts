@@ -52,21 +52,25 @@ export class DriveLibraryFiles {
     return files.find((file) => isAtPath(file, relativePath))?.item ?? null;
   }
 
-  /** Opens the file at a path to be read; returns null when it is gone. */
-  async open(relativePath: string): Promise<OpenedFile | null> {
+  /**
+   * Opens the file at a path to be read; returns null when it is gone.
+   *
+   * @param stopSignal Ends the waiting for the connection early: the opening then fails.
+   */
+  async open(relativePath: string, stopSignal?: AbortSignal): Promise<OpenedFile | null> {
     const { drive } = this.folder;
     const file = await waitOutBreaks(async () => {
       const listedFile = await this.find(relativePath);
       // It may have been changed or deleted since it was listed
       return listedFile && drive.findItem(listedFile.id);
-    });
+    }, stopSignal);
     return file === null || file.isTrashed
       ? null
       : {
           sizeBytes: file.sizeBytes,
           modifiedAtMilliseconds: file.modifiedAtMilliseconds,
           md5: file.md5,
-          read: () => drive.readContent(file),
+          read: (readingStopSignal) => drive.readContent(file, readingStopSignal),
         };
   }
 

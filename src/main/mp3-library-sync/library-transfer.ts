@@ -20,6 +20,9 @@ interface CopyingPart {
   onFileCopied?: (file: AlbumFile) => Promise<void>;
 }
 
+/** How a transfer ended: it did what it could, or the user stopped it before. */
+export type TransferEnd = "finished" | "stoppedByUser";
+
 /** How far a transfer is, without its times. */
 interface TransferReport extends Omit<TransferProgress, "times"> {
   /** The free space of the library that is copied to; undefined while nothing is copied yet. */
@@ -28,18 +31,19 @@ interface TransferReport extends Omit<TransferProgress, "times"> {
 
 /**
  * Runs a transfer between two MP3 libraries, with both kept for it: nothing else changes their files
- * meanwhile. When one can't be kept, nothing is done. What couldn't be done shows in both at the end.
+ * meanwhile. When one can't be kept, nothing is done. What couldn't be done shows in both at the end, also
+ * that the user stopped it (see `Mp3Library.stopCopying`): what was done until then stays.
  */
 export async function runLibraryTransfer(
   kind: TransferKind,
   libraries: readonly [Mp3Library, Mp3Library],
   work: (transfer: LibraryTransfer) => Promise<void>,
-): Promise<void> {
+): Promise<TransferEnd> {
   const transfer = new LibraryTransfer(kind, libraries);
   const keptLibraries: Mp3Library[] = [];
   try {
     for (const library of libraries) {
-      keepForTransfer(library);
+      transfer.stopWith(keepForTransfer(library));
       keptLibraries.push(library);
     }
     transfer.showStart();
@@ -50,12 +54,16 @@ export async function runLibraryTransfer(
   transfer.stopShowing();
   libraries.forEach((library) => library.showTransferFailure(transfer.failureReason));
   await Promise.all(keptLibraries.map((library) => library.endTransfer()));
+  return transfer.isStopped ? "stoppedByUser" : "finished";
 }
 
-/** Keeps a library for a transfer. Fails with a plain reason that names it when it can't be. */
-function keepForTransfer(library: Mp3Library): void {
+/**
+ * Keeps a library for a transfer; returns the signal that fires when the user stops the copying in it. Fails
+ * with a plain reason that names the library when it can't be kept.
+ */
+function keepForTransfer(library: Mp3Library): AbortSignal {
   try {
-    library.startTransfer();
+    return library.startTransfer();
   } catch (error) {
     throw new PlainFailure(`${writeName(library)}: ${describeFailure(error)}`, { cause: error });
   }
@@ -63,11 +71,15 @@ function keepForTransfer(library: Mp3Library): void {
 
 /**
  * A transfer between two MP3 libraries while it runs: copies and deletes files, shows in both libraries how
- * far it is, and gathers what couldn't be done.
+ * far it is, and gathers what couldn't be done. Once the user stopped it, it copies and deletes nothing more.
  */
 class LibraryTransfer {
   private readonly failureReasons: string[] = [];
   private readonly progress: TimedProgress<TransferReport>;
+  /** The signals that the user stops the transfer by: one of each library that is kept for it. */
+  private readonly stopSignals: AbortSignal[] = [];
+  /** How many files weren't copied as the user stopped the transfer. */
+  private notCopiedAfterStopCount = 0;
 
   constructor(
     private readonly kind: TransferKind,
@@ -82,6 +94,16 @@ class LibraryTransfer {
         }
       },
     );
+  }
+
+  /** Has the transfer stop when a signal fires. */
+  stopWith(stopSignal: AbortSignal): void {
+    this.stopSignals.push(stopSignal);
+  }
+
+  /** True once the user stopped the transfer. */
+  get isStopped(): boolean {
+    return this.stopSignals.some((stopSignal) => stopSignal.aborted);
   }
 
   /** Shows that the transfer runs, before it is known what there is to copy. */
@@ -105,9 +127,12 @@ class LibraryTransfer {
     this.progress.stop();
   }
 
-  /** What couldn't be done, in plain words; null when all was done. */
+  /** What couldn't be done, in plain words, first that the user stopped it; null when all was done. */
   get failureReason(): string | null {
-    return this.failureReasons.length > 0 ? this.failureReasons.join(" ") : null;
+    const reasons = this.isStopped
+      ? [describeStop(this.notCopiedAfterStopCount), ...this.failureReasons]
+      : this.failureReasons;
+    return reasons.length > 0 ? reasons.join(" ") : null;
   }
 
   /** Notes what a part of the transfer failed with. */
@@ -128,6 +153,10 @@ class LibraryTransfer {
     let countBefore = 0;
     let bytesBefore = 0;
     for (const part of parts) {
+      if (this.isStopped) {
+        this.notCopiedAfterStopCount += part.copies.length;
+        continue;
+      }
       const partStart = { countBefore, bytesBefore };
       await this.copyPart(part, ({ freeBytes, ...copying }) =>
         this.progress.note({
@@ -148,7 +177,7 @@ class LibraryTransfer {
 
   /** Deletes files from a library, named by their paths in it. */
   async deleteFiles(library: Mp3Library, relativePaths: readonly string[]): Promise<void> {
-    if (relativePaths.length === 0) {
+    if (relativePaths.length === 0 || this.isStopped) {
       return;
     }
     try {
@@ -203,12 +232,13 @@ class LibraryTransfer {
       sourceRelativePath: file.relativePath,
       relativePath: targetRelativePath,
       tags: file,
-      open: () => source.content.openFile(file.relativePath),
+      open: (stopSignal?: AbortSignal) => source.content.openFile(file.relativePath, stopSignal),
       original: file,
     }));
     try {
       await target.content.copyFilesIn(files, {
         isSourceConnected: () => source.content.isConnected(),
+        stopSignal: AbortSignal.any(this.stopSignals),
         onProgress,
         onFileCopied: async (file) => {
           target.content.noteFileArrived(file);
@@ -216,11 +246,20 @@ class LibraryTransfer {
         },
       });
     } catch (error) {
-      this.noteFailure(
-        error instanceof CopyingStopped ? describeStoppedCopying(error, source, target) : error,
-      );
+      if (error instanceof CopyingStopped && error.obstacle === "stoppedByUser") {
+        this.notCopiedAfterStopCount += error.notCopiedCount;
+      } else {
+        this.noteFailure(
+          error instanceof CopyingStopped ? describeStoppedCopying(error, source, target) : error,
+        );
+      }
     }
   }
+}
+
+/** Says that the user stopped a transfer, and how many files weren't copied for that. */
+function describeStop(notCopiedCount: number): string {
+  return notCopiedCount > 0 ? `Stopped: ${writeFileCount(notCopiedCount)} not copied.` : "Stopped.";
 }
 
 function sumSizes(copies: readonly PlannedCopy[]): number {
@@ -235,6 +274,8 @@ function describeStoppedCopying(
 ): PlainFailure {
   const notCopied = `${writeFileCount(notCopiedCount)} not copied`;
   switch (obstacle) {
+    case "stoppedByUser":
+      return new PlainFailure(describeStop(notCopiedCount));
     case "noRoom":
       return new PlainFailure(`Not enough free space in ${writeName(target)}: ${notCopied}.`);
     case "targetDisconnected":

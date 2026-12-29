@@ -20,17 +20,20 @@ const PARTIAL_CONTENT_STATUS = 206;
  * goes on from where it was; it fails plainly when it can't for about a minute.
  *
  * @param driveAddress The address of Google Drive's interface.
+ * @param stopSignal Ends the reading early: it then fails.
  */
 export async function* readDriveFile(
   file: Pick<DriveItem, "id" | "sizeBytes">,
   requests: GoogleRequests,
   driveAddress: string,
+  stopSignal?: AbortSignal,
 ): AsyncGenerator<Buffer> {
   const url = `${driveAddress}/files/${encodeURIComponent(file.id)}?alt=media`;
-  const patience = new Patience();
+  const patience = new Patience(stopSignal);
   let readBytes = 0;
   while (readBytes < file.sizeBytes) {
-    const stallWatch = createStallWatch(undefined);
+    stopSignal?.throwIfAborted();
+    const stallWatch = createStallWatch(stopSignal);
     try {
       const range = { firstByte: readBytes, totalBytes: file.sizeBytes };
       const content = await openContent(url, range, requests, stallWatch.signal);

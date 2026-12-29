@@ -108,9 +108,13 @@ export class Mp3LibraryContent {
     return this.dependencies.getStorage().isConnected();
   }
 
-  /** Opens one of the library's files to be read, by its path; returns null when the file is gone. */
-  openFile(relativePath: string): Promise<OpenedFile | null> {
-    return this.dependencies.getStorage().openFile(relativePath);
+  /**
+   * Opens one of the library's files to be read, by its path; returns null when the file is gone.
+   *
+   * @param stopSignal Fires when the user stops the copying it is opened for (see `LibraryStorage.openFile`).
+   */
+  openFile(relativePath: string, stopSignal?: AbortSignal): Promise<OpenedFile | null> {
+    return this.dependencies.getStorage().openFile(relativePath, stopSignal);
   }
 
   /**
@@ -198,12 +202,10 @@ export class Mp3LibraryContent {
   ): Promise<void> {
     const { state, getStorage } = this.dependencies;
     state.requireConnected();
-    const storage = getStorage();
-    await storage.prepareForFiles?.();
     state.changeStatus({ arrivedFiles: [] });
     this.areFilesComingIn = true;
     try {
-      await copyFilesIntoMp3Library(files, storage, options);
+      await copyFilesIntoMp3Library(files, getStorage(), options);
     } finally {
       this.areFilesComingIn = false;
     }

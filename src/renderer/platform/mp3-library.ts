@@ -125,6 +125,14 @@ export function setFilesSentAutomatically(
 }
 
 /**
+ * Stops the copying an MP3 library is busy with: a sending to it, or a copying between it and another one.
+ * The file that is being copied is given up, and what was copied stays.
+ */
+export function stopMp3LibraryCopying(libraryId: string): Promise<void> {
+  return getPreloadApi().mp3Library.stopCopying(libraryId);
+}
+
+/**
  * Takes files off an MP3 library's To send list without sending them, named by their paths below the
  * waiting folder; one that no other library waits for goes to the Recycle Bin. Fails with the reason some
  * couldn't be moved there, in plain words.

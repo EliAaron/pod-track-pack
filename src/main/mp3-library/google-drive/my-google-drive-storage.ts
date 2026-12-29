@@ -17,6 +17,7 @@ import {
   type StorageListing,
   type StorageLook,
   type StorageSpace,
+  type StoringOptions,
 } from "../library-kind";
 import { replaceTagEntries } from "./drive-file-tags";
 import { DriveLibraryFiles } from "./drive-library-files";
@@ -103,19 +104,19 @@ export class MyGoogleDriveStorage implements LibraryStorage {
     }
   }
 
-  openFile(relativePath: string): Promise<OpenedFile | null> {
-    return this.files.open(relativePath);
+  openFile(relativePath: string, stopSignal?: AbortSignal): Promise<OpenedFile | null> {
+    return this.files.open(relativePath, stopSignal);
   }
 
   /** Reads what is there now, by which a file finds its folder, and the one it replaces. */
-  async prepareForFiles(): Promise<void> {
-    await waitOutBreaks(() => this.files.read());
+  async prepareForFiles(stopSignal?: AbortSignal): Promise<void> {
+    await waitOutBreaks(() => this.files.read(), stopSignal);
   }
 
   async putFile(
     { relativePath, tags }: FileToStore,
     source: OpenedFile,
-    onStoredBytes: (storedBytes: number) => void,
+    { onStoredBytes, stopSignal }: StoringOptions,
   ): Promise<void> {
     const name = splitRelativePath(relativePath).at(-1) ?? relativePath;
     const replacedFile = await this.files.find(relativePath);
@@ -127,9 +128,10 @@ export class MyGoogleDriveStorage implements LibraryStorage {
         properties: replaceTagEntries(replacedFile?.properties ?? {}, tags),
         target:
           replacedFile === null
-            ? { folderId: await waitOutBreaks(() => this.files.requireFolderOf(relativePath)) }
+            ? { folderId: await this.requireFolderOf(relativePath, stopSignal) }
             : { replacedFileId: replacedFile.id },
         onSentBytes: onStoredBytes,
+        stopSignal,
       })
       .catch((error: unknown) => {
         const isNoRoom = error instanceof GoogleRefusal && error.isNoRoom;
@@ -173,6 +175,11 @@ export class MyGoogleDriveStorage implements LibraryStorage {
 
   forget(): void {
     this.files.forget();
+  }
+
+  /** Returns the id of the folder that a file of the given path goes into, made where it isn't there. */
+  private requireFolderOf(relativePath: string, stopSignal?: AbortSignal): Promise<string> {
+    return waitOutBreaks(() => this.files.requireFolderOf(relativePath), stopSignal);
   }
 
   /** Returns how the folder last stood in the account's Google Drive; null while that isn't known yet. */

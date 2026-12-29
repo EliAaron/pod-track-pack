@@ -145,8 +145,8 @@ export class GoogleDriveClient {
   }
 
   /** Reads a file's content (see `readDriveFile`). */
-  readContent(file: DriveItem): AsyncIterable<Buffer> {
-    return readDriveFile(file, this.requests, this.addresses.drive);
+  readContent(file: DriveItem, stopSignal?: AbortSignal): AsyncIterable<Buffer> {
+    return readDriveFile(file, this.requests, this.addresses.drive, stopSignal);
   }
 
   async createFolder({ name, parentId, appProperties }: NewDriveFolder): Promise<DriveItem> {

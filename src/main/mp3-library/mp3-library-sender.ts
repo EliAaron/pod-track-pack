@@ -33,6 +33,9 @@ import type { SeenFiles } from "./seen-files";
 /** What is said when the marked files aren't sent by themselves because they don't all fit. */
 const TOO_MUCH_TO_SEND_REASON = "Not sent automatically: not enough free space.";
 
+/** What is added to why a sending stopped, while files that are sent by themselves wait for the user. */
+const HELD_SENDING_NOTE = "Send automatically is paused until Send or a reconnect.";
+
 /** A waiting file that is being sent. */
 type SentFile = FileToSend & FileToCopy;
 
@@ -56,6 +59,11 @@ interface Mp3LibrarySenderDependencies {
 export class Mp3LibrarySender {
   /** True when files were to be sent while the library was busy: they are sent after it. */
   private isSendingWantedAgain = false;
+  /**
+   * True from when the user stopped a sending until they ask for one again, or the library is connected
+   * anew: nothing is sent by itself meanwhile.
+   */
+  private isAutomaticSendingHeld = false;
 
   constructor(private readonly dependencies: Mp3LibrarySenderDependencies) {}
 
@@ -65,10 +73,23 @@ export class Mp3LibrarySender {
    * connected, or is busy. How it goes and how it ended show in the status.
    */
   async sendFiles(relativePaths: readonly string[] | null): Promise<void> {
+    if (this.isAutomaticSendingHeld) {
+      this.isAutomaticSendingHeld = false;
+      // What was held back is sent after the files that are asked for now
+      this.isSendingWantedAgain = true;
+    }
     const sentPaths = relativePaths ?? this.listWaitingFilePaths();
     if (this.dependencies.state.isConnected && sentPaths.length > 0) {
       await this.sendWaitingFiles(sentPaths, () => true);
     }
+  }
+
+  /**
+   * Takes in that the library was connected anew: what was held back since the user stopped a sending is
+   * sent by itself again.
+   */
+  noteConnectedAnew(): void {
+    this.isAutomaticSendingHeld = false;
   }
 
   /**
@@ -80,6 +101,7 @@ export class Mp3LibrarySender {
     const namedFiles = this.resolveFilesToSend(files);
     this.changeMarks((marks) => markFiles(marks, namedFiles, isSentWhenReady));
     if (isSentWhenReady) {
+      this.isAutomaticSendingHeld = false;
       this.sendMarkedFilesIfReady();
     }
   }
@@ -87,6 +109,7 @@ export class Mp3LibrarySender {
   /** Switches the library's `Send automatically`: marks every file to send to it, or none. */
   setSentAutomatically(isSentAutomatically: boolean): void {
     this.changeMarks(() => createSendWhenReadyMarks(isSentAutomatically));
+    this.isAutomaticSendingHeld = false;
     this.sendMarkedFilesIfReady();
   }
 
@@ -132,12 +155,13 @@ export class Mp3LibrarySender {
 
   /**
    * Sends the waiting files that are marked "Send when ready", without being asked, while the library is
-   * connected and they all fit; when they don't fit, says so instead of sending a part.
+   * connected and they all fit; when they don't fit, says so instead of sending a part. Nothing is sent
+   * after the user stopped a sending, until they ask for one again or the library is connected anew.
    */
   sendMarkedFilesIfReady(): void {
     const { state } = this.dependencies;
     const markedFiles = this.listMarkedWaitingFiles();
-    if (!state.isConnected || markedFiles.length === 0) {
+    if (!state.isConnected || markedFiles.length === 0 || this.isAutomaticSendingHeld) {
       return;
     }
     if (state.work !== null) {
@@ -208,10 +232,10 @@ export class Mp3LibrarySender {
     if (state.work !== null) {
       return;
     }
-    state.startWork("sending");
+    const stopSignal = state.startWork("sending");
     let failureReason: string | null;
     try {
-      failureReason = await this.runSending(relativePaths, isStillWanted);
+      failureReason = await this.runSending(relativePaths, { isStillWanted, stopSignal });
     } finally {
       state.endWork();
     }
@@ -231,7 +255,7 @@ export class Mp3LibrarySender {
   /** Sends the named waiting files; returns why not everything was sent, in plain words, or null when it was. */
   private async runSending(
     relativePaths: readonly string[],
-    isStillWanted: (relativePath: string) => boolean,
+    { isStillWanted, stopSignal }: SendingWatch,
   ): Promise<string | null> {
     const { state, content, filesToSend } = this.dependencies;
     const files = filesToSend
@@ -259,17 +283,28 @@ export class Mp3LibrarySender {
       await content.copyFilesIn(files, {
         isStillWanted: (file) =>
           filesToSend.isWaitingFor(this.id, file) && isStillWanted(file.relativePath),
+        stopSignal,
         onFileStarted: (file) => filesToSend.noteCopying(this.id, file),
         onProgress: (sending) => timedProgress.note(sending),
         onFileCopied: (file) => this.noteFileSent(file),
       });
       return null;
     } catch (error) {
-      return describeFailedSending(error);
+      return isStoppedByUser(error) ? this.holdAfterStop(error) : describeFailedSending(error);
     } finally {
       timedProgress.stop();
       filesToSend.noteCopying(this.id, null);
     }
+  }
+
+  /**
+   * Holds back what is sent by itself, as the user stopped a sending; returns what the pages say of it: how
+   * many files weren't sent, and that the ones that are sent by themselves wait.
+   */
+  private holdAfterStop({ notCopiedCount }: CopyingStopped): string {
+    this.isAutomaticSendingHeld = true;
+    const stopped = `Stopped: ${writeFileCount(notCopiedCount)} not sent.`;
+    return this.listMarkedWaitingFiles().length > 0 ? `${stopped} ${HELD_SENDING_NOTE}` : stopped;
   }
 
   /**
@@ -353,6 +388,19 @@ export class Mp3LibrarySender {
   }
 }
 
+/** What a sending watches while it runs. */
+interface SendingWatch {
+  /** Asked before each file is sent, by its path: false leaves the file out. */
+  isStillWanted: (relativePath: string) => boolean;
+  /** Fires when the user stops the sending. */
+  stopSignal: AbortSignal;
+}
+
+/** Returns true for the failure of a copying that the user stopped. */
+function isStoppedByUser(error: unknown): error is CopyingStopped {
+  return error instanceof CopyingStopped && error.obstacle === "stoppedByUser";
+}
+
 /** Says in plain words why a sending stopped, and how many files were not sent. */
 function describeFailedSending(error: unknown): string {
   if (!(error instanceof CopyingStopped)) {
@@ -363,6 +411,8 @@ function describeFailedSending(error: unknown): string {
   }
   const notSent = `${writeFileCount(error.notCopiedCount)} not sent`;
   switch (error.obstacle) {
+    case "stoppedByUser":
+      return `Stopped: ${notSent}.`;
     case "noRoom":
       return `Not enough free space: ${notSent}.`;
     case "targetDisconnected":

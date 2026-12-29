@@ -35,6 +35,9 @@ A step is done when its items are ticked, the checks pass (see Testing in `CLAUD
 | 22 | Sync, Copy, and Move between two libraries |
 | 23 | My Google Drive: an MP3 library in Google Drive, which can be shared by a link |
 | 24 | Shared with me: someone else's library, copied from by its link |
+| 25 | Stop for a sending, a Sync, and a copy or move |
+| 26 | A library's folder in Google Drive named apart from the library |
+| 27 | Libraries added and set where they are shown |
 
 From step 2 on the app is usable for what is built so far, with files copied to the player by hand until step 8.
 
@@ -512,6 +515,45 @@ Tried in the test copy (2026-12-27; decision 103), with two copies of the app an
 Tried with the owner's real Google Drive (2026-12-27), by a second copy of the app that isn't signed in to Google: a library added by its link; its 19 files copied in 41 seconds, cut off on the way, each the same as it was sent; a new file that came by itself with Copy automatically; a file deleted by the library's owner, told as deleted; and the link turned off, after which nothing else counted as deleted.
 
 Not tried: another computer and network, a first copy so large that Google refuses more for a while, and the real player.
+
+## Step 25 - Stop
+**What it adds:** a **Stop** button in the panel that shows a sending, a Sync, or a copy or move between libraries (`SPEC.md` 8). Steps 25 to 27 came from the owner's own try of steps 21 to 24 (2026-12-28).
+
+**Depends on:** steps 22 to 24.
+
+- [x] **A stop that reaches the file in the middle:** the copying of the file being written, read, uploaded, or downloaded ends at once, and so does a wait for the connection to come back. What was copied of that file is removed; in Google Drive no part of it is left.
+- [x] **What was done stays:** files copied before the stop stay, the rest wait, and the page says how many weren't sent or copied. A stopped Sync or Move deletes nothing more; a moved file's original is deleted only after its copy was checked, as before.
+- [x] **Send automatically is held after Stop** (the owner's word, 2026-12-28): nothing is sent to that library by itself until a Send is pressed for it, or it is connected again. The page says so.
+- [x] **Copy automatically is held in the same way** after a copying that began by itself was stopped: until files are copied between the two libraries by hand, or one of them is connected again.
+- [x] **The button:** in the panel, off once pressed until the copying has ended. Organize has none.
+
+**State (2026-12-28):** built and tried in test copies of the app, with folders standing in for the player and a second library, and the stand-in for Google of step 23:
+- **Stopped in the middle of a file:** a sending to a folder, an upload to Google Drive, a download from it, a Copy, a Move, and a Sync. Each ended within a fraction of a second, with no part of the file left and the files before it whole. An upload that was only waiting for the connection stopped at once too.
+- **Send automatically:** after Stop nothing went by itself, also not a file downloaded meanwhile. Send sent all of it, and the next download went by itself again; so did the rest after the player was unplugged and plugged in.
+- **Copy automatically:** after Stop nothing was copied by itself. After one file copied by hand the rest followed, and so it did after the other library was gone and back.
+- **The button** on a library's page and on the Sync page: off after the press, gone with the panel, and ready again at the next copying.
+- **What was there before:** the tries of steps 21 to 24 again.
+
+Not tried: the real player and the real Google Drive.
+
+## Step 26 - The folder's name in Google Drive
+**What it adds:** a library in Google Drive has two names, as one in a folder has a name and a folder: the library's name in the app, and its folder's name in Google Drive (`SPEC.md` 8, My Google Drive).
+
+**Depends on:** step 23.
+
+- [ ] **Add library** has a second field, **Folder in Google Drive**, filled in from Name until it is changed by hand. A folder the app made before with that name, which no library has, is taken again, as today.
+- [ ] **Renaming the library** no longer renames its folder in Google Drive.
+- [ ] **The page's place line** names the account and the folder.
+
+## Step 27 - Libraries added and set where they are shown
+**What it adds:** the MP3 library screen is where libraries are added, set, and removed; Settings keeps what all libraries share (`SPEC.md` 8, Several MP3 libraries).
+
+**Depends on:** steps 25 and 26.
+
+- [ ] **`+` at the end of the libraries' tabs** adds a library, so it is always in sight. The tabs show with one library too.
+- [ ] **A gear on each library's page** opens its settings in the dialog that adds a library: its name, its place, its channels, sharing, and Remove.
+- [ ] **Send automatically on the page's top line,** in sight also while nothing waits; a shared library has Copy automatically there.
+- [ ] **Settings → MP3 library** keeps the Google account, Delete local copy after sending, and Organize.
 
 ## Open points for the owner
 - **Publishing the registration with Google** (step 23): whether to put up the home page and the privacy policy it asks for. It ends the sign-in every 7 days, and lets others use a Google Drive of their own. Shared with me works without it.

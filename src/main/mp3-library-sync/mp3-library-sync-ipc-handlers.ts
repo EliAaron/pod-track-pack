@@ -34,11 +34,12 @@ const FILE_TRANSFER_REQUEST_SCHEMA: z.ZodType<FileTransferRequest, unknown> = z.
 
 /** Answers the pages' requests for copying files between MP3 libraries. */
 export function registerMp3LibrarySyncIpcHandlers(libraryTransfers: LibraryTransfers): void {
-  ipcMain.handle(MP3_LIBRARY_SYNC_CHANNELS.syncLibraries, (_event, request: unknown) =>
-    libraryTransfers.syncLibraries(SYNC_REQUEST_SCHEMA.parse(request)),
-  );
+  // How each ended shows in the libraries' status
+  ipcMain.handle(MP3_LIBRARY_SYNC_CHANNELS.syncLibraries, async (_event, request: unknown) => {
+    await libraryTransfers.syncLibraries(SYNC_REQUEST_SCHEMA.parse(request));
+  });
 
-  ipcMain.handle(MP3_LIBRARY_SYNC_CHANNELS.transferFiles, (_event, request: unknown) =>
-    libraryTransfers.transferFiles(FILE_TRANSFER_REQUEST_SCHEMA.parse(request)),
-  );
+  ipcMain.handle(MP3_LIBRARY_SYNC_CHANNELS.transferFiles, async (_event, request: unknown) => {
+    await libraryTransfers.transferFiles(FILE_TRANSFER_REQUEST_SCHEMA.parse(request));
+  });
 }

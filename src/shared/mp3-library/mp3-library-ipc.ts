@@ -21,6 +21,7 @@ export const MP3_LIBRARY_CHANNELS = {
   setSentAutomatically: "mp3-library:set-sent-automatically",
   sendFiles: "mp3-library:send-files",
   setFilesSentWhenReady: "mp3-library:set-files-sent-when-ready",
+  stopCopying: "mp3-library:stop-copying",
   deleteWaitingFiles: "mp3-library:delete-waiting-files",
   listContent: "mp3-library:list-content",
   deleteFiles: "mp3-library:delete-files",
@@ -135,6 +136,14 @@ export interface Mp3LibraryApi {
     files: FilesToSendSelection,
     isSentWhenReady: boolean,
   ): Promise<void>;
+
+  /**
+   * Stops the copying an MP3 library is busy with: a sending to it, or a copying between it and another one
+   * (a Sync, a Copy, a Move). The file that is being copied is given up, and what was copied stays; its
+   * status says how many files were left. What is sent or copied by itself then waits until the user sends
+   * or copies by hand, or the library is connected anew.
+   */
+  stopCopying(libraryId: string): Promise<void>;
 
   /**
    * Takes files off an MP3 library's To send list without sending them, named by their paths below the

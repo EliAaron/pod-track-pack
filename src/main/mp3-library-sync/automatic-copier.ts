@@ -13,6 +13,9 @@ const NEXT_TRY_MILLISECONDS = 5 * 60 * 1000;
 /** How often it is seen whether a library is to be looked at again. */
 const CHECK_INTERVAL_MILLISECONDS = 60 * 1000;
 
+/** What is added to what a copying couldn't do, once the user stopped one that began by itself. */
+const HELD_COPYING_NOTE = "Copy automatically is paused until a manual copy or a reconnect.";
+
 /** An MP3 library whose new files are copied to another one, while both are connected. */
 interface CopyingPair {
   source: Mp3Library;
@@ -21,6 +24,11 @@ interface CopyingPair {
   nextLookAtMilliseconds: number;
   /** Set while the new files wait, as they don't all fit; null otherwise. */
   shortage: RoomShortage | null;
+  /**
+   * True from when the user stopped a copying that began by itself until they copy between the two by hand,
+   * or one of them is connected anew: nothing is copied by itself meanwhile.
+   */
+  isHeld: boolean;
 }
 
 /** New files that take more than the free space of the library they are to be copied to. */
@@ -33,12 +41,14 @@ interface RoomShortage {
 /**
  * Copies the new files of the MP3 libraries that are set to it to another one by themselves ("Copy
  * automatically"): once both are connected, and every hour from then on. It does what a Sync without
- * deletions does, but only when all the new files fit; otherwise the libraries' pages say so.
+ * deletions does, but only when all the new files fit; otherwise the libraries' pages say so. A copying that
+ * the user stopped isn't begun again by itself (see `CopyingPair.isHeld`).
  */
 export class AutomaticCopier {
   /** The pairs that are connected now, by the id of the library that is copied from. */
   private readonly pairs = new Map<string, CopyingPair>();
-  private isLooking = false;
+  /** The pair whose new files are looked for or copied now; null while none's are. */
+  private pairAtWork: CopyingPair | null = null;
 
   constructor(
     private readonly mp3Libraries: Pick<
@@ -57,13 +67,14 @@ export class AutomaticCopier {
   /** Copies the new files of a library that is to be looked at now, if there is one; one after the other. */
   private copyWhereDue(): void {
     this.updatePairs();
+    this.releasePairsCopiedByHand();
     const duePair = [...this.pairs.values()].find(isDue);
-    if (this.isLooking || duePair === undefined) {
+    if (this.pairAtWork !== null || duePair === undefined) {
       return;
     }
-    this.isLooking = true;
+    this.pairAtWork = duePair;
     void this.copyNewFiles(duePair).finally(() => {
-      this.isLooking = false;
+      this.pairAtWork = null;
       this.copyWhereDue();
     });
   }
@@ -81,13 +92,31 @@ export class AutomaticCopier {
           id,
           pairBefore?.target === target
             ? pairBefore
-            : { source, target, nextLookAtMilliseconds: 0, shortage: null },
+            : { source, target, nextLookAtMilliseconds: 0, shortage: null, isHeld: false },
         );
       }
     }
     for (const [id, pair] of pairsBefore) {
       if (this.pairs.get(id) !== pair) {
         showShortage(pair, null);
+        dropHoldNote(pair);
+      }
+    }
+  }
+
+  /**
+   * Ends the hold of the pairs that the user copies files between now: they are looked at again as soon as
+   * that copying is over.
+   */
+  private releasePairsCopiedByHand(): void {
+    for (const pair of this.pairs.values()) {
+      const transfer = pair.source.getStatus().transfer;
+      const libraryIds = [transfer?.sourceLibraryId, transfer?.targetLibraryId];
+      // The copying that this one began itself is no one's by hand
+      if (pair.isHeld && pair !== this.pairAtWork && libraryIds.includes(pair.target.id)) {
+        // The copying by hand has taken the note of the hold off the pages already
+        pair.isHeld = false;
+        pair.nextLookAtMilliseconds = 0;
       }
     }
   }
@@ -108,12 +137,15 @@ export class AutomaticCopier {
       }
       showShortage(pair, findShortage(newFiles, target));
       if (newFiles.length > 0 && pair.shortage === null) {
-        await this.libraryTransfers.transferFiles({
+        const end = await this.libraryTransfers.transferFiles({
           kind: "copy",
           sourceLibraryId: source.id,
           targetLibraryId: target.id,
           relativePaths: newFiles.map((file) => file.relativePath),
         });
+        if (end === "stoppedByUser") {
+          holdPair(pair);
+        }
       }
     } catch (error) {
       console.warn("The new files of an MP3 library could not be found.", error);
@@ -126,11 +158,35 @@ function isConnected(library: Mp3Library | undefined): library is Mp3Library {
   return library?.getStatus().presence === "connected";
 }
 
-/** Returns true when a pair's first library is to be looked at now, and neither is busy. */
-function isDue({ source, target, nextLookAtMilliseconds, shortage }: CopyingPair): boolean {
+/** Returns true when a pair's first library is to be looked at now, neither is busy, and it isn't held. */
+function isDue({ source, target, nextLookAtMilliseconds, shortage, isHeld }: CopyingPair): boolean {
   const { freeBytes } = target.getStatus();
   const isRoomMade = shortage !== null && freeBytes !== null && freeBytes >= shortage.neededBytes;
-  return source.isIdle && target.isIdle && (isRoomMade || Date.now() >= nextLookAtMilliseconds);
+  const isTimeToLook = isRoomMade || Date.now() >= nextLookAtMilliseconds;
+  return !isHeld && source.isIdle && target.isIdle && isTimeToLook;
+}
+
+/**
+ * Holds a pair back, as the user stopped its copying, and has the pages of both libraries say so, after what
+ * the copying couldn't do.
+ */
+function holdPair(pair: CopyingPair): void {
+  pair.isHeld = true;
+  for (const library of [pair.source, pair.target]) {
+    const reason = library.getStatus().transferFailureReason;
+    library.showTransferFailure(
+      reason === null ? HELD_COPYING_NOTE : `${reason} ${HELD_COPYING_NOTE}`,
+    );
+  }
+}
+
+/** Takes the note of a pair's hold off the pages of its libraries, where they still show it. */
+function dropHoldNote(pair: CopyingPair): void {
+  for (const library of [pair.source, pair.target]) {
+    if (library.getStatus().transferFailureReason?.endsWith(HELD_COPYING_NOTE)) {
+      library.showTransferFailure(null);
+    }
+  }
 }
 
 /** Returns what room is missing for files in a library; null when they fit, as far as that is known. */

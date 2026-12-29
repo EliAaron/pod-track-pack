@@ -49,6 +49,14 @@ export interface FileToStore {
   tags: SoundFileTags;
 }
 
+/** How a file is put into a storage, and who follows that. */
+export interface StoringOptions {
+  /** Told how much of the file is stored, as it goes. */
+  onStoredBytes: (storedBytes: number) => void;
+  /** Fires when the user stops the copying: the file is then given up, and the storing fails. */
+  stopSignal?: AbortSignal;
+}
+
 /** Thrown when a storage has no room for a file. */
 export class NoRoomInStorage extends Error {}
 
@@ -74,26 +82,26 @@ export interface LibraryStorage {
   /** Lists every sound file in it, with its tags and what Organize would change. */
   listFiles(): Promise<StorageListing>;
 
-  /** Opens one of its files to be read; returns null when the file is gone. */
-  openFile(relativePath: string): Promise<OpenedFile | null>;
+  /**
+   * Opens one of its files to be read; returns null when the file is gone.
+   *
+   * @param stopSignal Fires when the user stops the copying: the opening then fails where it would wait.
+   */
+  openFile(relativePath: string, stopSignal?: AbortSignal): Promise<OpenedFile | null>;
 
   /**
    * Called before files are put into it: fails plainly when none can be. Not there where nothing but the
    * connection can be in the way.
+   *
+   * @param stopSignal Fires when the user stops the copying: it then fails where it would wait.
    */
-  prepareForFiles?(): Promise<void>;
+  prepareForFiles?(stopSignal?: AbortSignal): Promise<void>;
 
   /**
    * Puts a file into it, in place of one of the same path. It has the file only once all of it was stored and
    * checked. Fails with `NoRoomInStorage` when there is no room for it.
-   *
-   * @param onStoredBytes Told how much of the file is stored, as it goes.
    */
-  putFile(
-    file: FileToStore,
-    source: OpenedFile,
-    onStoredBytes: (storedBytes: number) => void,
-  ): Promise<void>;
+  putFile(file: FileToStore, source: OpenedFile, options: StoringOptions): Promise<void>;
 
   /**
    * Deletes files, to the storage's trash where it has one. Returns how many couldn't be deleted (one that is

@@ -83,8 +83,8 @@ export class SharedWithMeStorage implements LibraryStorage {
     }
   }
 
-  openFile(relativePath: string): Promise<OpenedFile | null> {
-    return this.files.open(relativePath);
+  openFile(relativePath: string, stopSignal?: AbortSignal): Promise<OpenedFile | null> {
+    return this.files.open(relativePath, stopSignal);
   }
 
   putFile(): Promise<never> {

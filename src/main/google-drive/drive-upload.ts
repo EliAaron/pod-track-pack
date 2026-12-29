@@ -42,6 +42,8 @@ export interface DriveFileUpload {
   target: { folderId: string } | { replacedFileId: string };
   /** Told a few times a second how much of it was sent. */
   onSentBytes: (sentBytes: number) => void;
+  /** Ends the upload early: it then fails, and leaves no new file. */
+  stopSignal?: AbortSignal;
 }
 
 /** A file as it is in Google Drive once it was uploaded. */
@@ -78,12 +80,16 @@ export async function uploadToDrive(
   uploadAddress: string,
 ): Promise<UploadedDriveFile> {
   // Begun twice, Google forgets the one that nothing is sent to
-  const partsAddress = await waitOutBreaks(() => beginUpload(file, requests, uploadAddress));
-  const upload = new RunningUpload(partsAddress, file.source.sizeBytes, file.onSentBytes);
+  const { stopSignal } = file;
+  const partsAddress = await waitOutBreaks(
+    () => beginUpload(file, requests, uploadAddress),
+    stopSignal,
+  );
+  const upload = new RunningUpload(partsAddress, file);
   const md5 = createHash("md5");
   let firstByte = 0;
   let item: DriveItem | null = null;
-  for await (const content of readInParts(file.source)) {
+  for await (const content of readInParts(file.source, stopSignal)) {
     md5.update(content);
     item = await upload.sendPart({ content, firstByte });
     firstByte += content.length;
@@ -127,10 +133,10 @@ async function beginUpload(
 }
 
 /** Reads a file in parts of the size they are sent in; an empty file in one empty part. */
-async function* readInParts(file: OpenedFile): AsyncGenerator<Buffer> {
+async function* readInParts(file: OpenedFile, stopSignal?: AbortSignal): AsyncGenerator<Buffer> {
   let chunks: Buffer[] = [];
   let gatheredBytes = 0;
-  for await (const chunk of file.read()) {
+  for await (const chunk of file.read(stopSignal)) {
     let rest = chunk;
     while (gatheredBytes + rest.length >= PART_BYTES) {
       const missingBytes = PART_BYTES - gatheredBytes;
@@ -149,21 +155,30 @@ async function* readInParts(file: OpenedFile): AsyncGenerator<Buffer> {
 
 /** An upload that is under way: sends its parts, and finds out what arrived of them. */
 class RunningUpload {
+  private readonly totalBytes: number;
+  private readonly onSentBytes: (sentBytes: number) => void;
+  private readonly stopSignal: AbortSignal | undefined;
+
+  /** @param partsAddress The address the file's parts are sent to. */
   constructor(
     private readonly partsAddress: string,
-    private readonly totalBytes: number,
-    private readonly onSentBytes: (sentBytes: number) => void,
-  ) {}
+    { source, onSentBytes, stopSignal }: DriveFileUpload,
+  ) {
+    this.totalBytes = source.sizeBytes;
+    this.onSentBytes = onSentBytes;
+    this.stopSignal = stopSignal;
+  }
 
   /**
    * Sends a part until Google has all of it, also after it was cut off. Returns the file once it is whole,
    * with its last part; null before.
    */
   async sendPart(part: FilePart): Promise<DriveItem | null> {
-    const patience = new Patience();
+    const patience = new Patience(this.stopSignal);
     // Null while it isn't known how much arrived
     let state: UploadState | null = { arrivedBytes: part.firstByte, file: null };
     for (;;) {
+      this.stopSignal?.throwIfAborted();
       try {
         state ??= await this.askState();
         if (this.isArrived(part, state)) {
@@ -257,6 +272,7 @@ class RunningUpload {
       content,
       timeoutMilliseconds: PART_TIMEOUT_MILLISECONDS,
       onSentBytes,
+      stopSignal: this.stopSignal,
     }).catch((error: unknown) => {
       throw toGoogleFailure(error);
     });

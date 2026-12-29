@@ -17,7 +17,7 @@ import { PlainFailure } from "../failures/plain-failure";
 import type { Mp3Libraries } from "../mp3-library/mp3-libraries";
 import type { Mp3Library } from "../mp3-library/mp3-library";
 import { listAlbumFiles, planCopies, type AlbumFile } from "./copy-plan";
-import { runLibraryTransfer } from "./library-transfer";
+import { runLibraryTransfer, type TransferEnd } from "./library-transfer";
 
 /** Copies files between the MP3 libraries: a Sync of two of them, and files the user names. */
 export class LibraryTransfers {
@@ -29,10 +29,10 @@ export class LibraryTransfers {
    * Brings two libraries in line (see `Mp3LibrarySyncApi.syncLibraries`). What there is to do is planned
    * again from what the libraries have now, and only what the page showed too is done.
    */
-  async syncLibraries(request: LibrarySyncRequest): Promise<void> {
+  async syncLibraries(request: LibrarySyncRequest): Promise<TransferEnd> {
     const left = this.mp3Libraries.getLibrary(request.leftLibraryId);
     const right = this.mp3Libraries.getLibrary(request.rightLibraryId);
-    await runLibraryTransfer("sync", [left, right], async (transfer) => {
+    return runLibraryTransfer("sync", [left, right], async (transfer) => {
       const listings = { left: await readWhole(left), right: await readWhole(right) };
       const plan = keepPlannedInBoth(
         this.planSync({ left, right }, listings, request),
@@ -84,12 +84,12 @@ export class LibraryTransfers {
   }
 
   /** Copies or moves files to another library (see `Mp3LibrarySyncApi.transferFiles`). */
-  async transferFiles(request: FileTransferRequest): Promise<void> {
+  async transferFiles(request: FileTransferRequest): Promise<TransferEnd> {
     const { kind } = request;
     const source = this.mp3Libraries.getLibrary(request.sourceLibraryId);
     const target = this.mp3Libraries.getLibrary(request.targetLibraryId);
     const relativePaths = new Set(request.relativePaths);
-    await runLibraryTransfer(kind, [source, target], async (transfer) => {
+    return runLibraryTransfer(kind, [source, target], async (transfer) => {
       const targetFiles = listAlbumFiles((await readWhole(target)).albums);
       const { albums } = await source.content.read();
       const { copies, filesThere, filesLeftOut } = planCopies(
@@ -105,7 +105,7 @@ export class LibraryTransfers {
           onFileCopied: isMove ? (file) => transfer.removeMovedFiles(source, [file]) : undefined,
         },
       ]);
-      if (isMove) {
+      if (isMove && !transfer.isStopped) {
         await transfer.removeMovedFiles(source, filesThere);
       }
       transfer.noteLeftOut(target, filesLeftOut.length);
