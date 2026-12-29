@@ -186,10 +186,10 @@ class FeedBackedKind implements SourceKind {
    */
   private async listFeed(
     show: Pick<FoundShowFeed, "feedUrl" | "showLink">,
-    request: Pick<EpisodeListRequest, "knownEpisodeIds" | "listState" | "signal">,
+    request: Pick<EpisodeListRequest, "knownEpisodes" | "listState" | "signal">,
   ): Promise<EpisodeListing> {
     const isListKnown =
-      request.knownEpisodeIds.size > 0 && request.listState[LIST_FORM_KEY] === LIST_FORM;
+      request.knownEpisodes.size > 0 && request.listState[LIST_FORM_KEY] === LIST_FORM;
     const { feed, listState } = await readPodcastFeed(
       show.feedUrl,
       isListKnown ? request.listState : {},

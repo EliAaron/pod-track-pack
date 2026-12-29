@@ -4,7 +4,7 @@ import {
   createChannelTabLink,
   createPlaylistFeedLink,
   createPlaylistLink,
-  createVideoOwnerLookupLink,
+  createVideoLookupLink,
   createVideoPageLink,
   readYoutubeLink,
 } from "./youtube-links";
@@ -134,8 +134,8 @@ describe("the links made from ids", () => {
     );
   });
 
-  it("makes the address that tells which channel a video is of", () => {
-    expect(createVideoOwnerLookupLink(VIDEO_ID)).toBe(
+  it("makes the address that tells a video's title and channel", () => {
+    expect(createVideoLookupLink(VIDEO_ID)).toBe(
       "https://www.youtube.com/oembed?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3Do2IxgkQ2HzE&format=json",
     );
   });

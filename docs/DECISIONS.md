@@ -295,3 +295,9 @@ Newest at the bottom. Each entry: the decision and why. If a decision is reverse
     - **A copied video goes by its YouTube id.** YouTube gave the first channel's titles in English and Kolel in Hebrew, so titles could not match them. One downloaded or hidden from either place is so on both. A video of Kolel's own gets an id that can't be a YouTube one.
     - **Of a copied video Kolel states only the day;** the app takes its noon, which falls on that day in nearly every time zone.
     - **No Original audio for Kolel:** its file is a whole video, which Video saves.
+106. **YouTube's titles are shown as the channel wrote them (owner, 2026-12-29; plan step 25).** YouTube gave 47 of the latest 60 titles of the first channel translated into English, the long ones cut off.
+    - **Asked for video by video,** from the address that already tells which channel a video is of. It gives the original title in any language: 278 titles took 4.5 seconds. YouTube's feed, read anyway for exact times, gives the newest 15 without that.
+    - **Not by asking for the lists in Hebrew:** they then come without dates, and titles in other languages can come translated into Hebrew.
+    - **A title that can't be had fails nothing:** YouTube's own shows, and the next check asks again. One request asks about 500 videos at most, and gives up after 5 failures; the rest wait for the next check.
+    - **A title once had is kept,** so a check asks only about new videos. A title the channel changes later is noticed only among its latest 15 videos.
+    - Files already downloaded keep their names, and title filters have to be written in the titles' own language.

@@ -8,9 +8,16 @@ import {
   OlderEpisodeCollector,
   WholeListCollector,
 } from "./youtube-entry-collecting";
-import { applyExactTimes } from "./youtube-episode-dates";
-import { fetchExactTimes } from "./youtube-exact-times";
+import { fetchFeedVideos } from "./youtube-feed-fetching";
+import { applyExactTimes, type FeedVideo } from "./youtube-feed-videos";
 import type { YoutubeListReader } from "./youtube-list-reader";
+import {
+  applyOriginalTitles,
+  collectOriginalTitles,
+  createWaitingVideosState,
+  findVideosToAskAbout,
+  readWaitingVideoIds,
+} from "./youtube-original-titles";
 import {
   createLocator,
   getListsOfPlace,
@@ -21,6 +28,7 @@ import {
   type YoutubeList,
   type YoutubePlace,
 } from "./youtube-places";
+import { fetchOriginalTitles } from "./youtube-title-fetching";
 
 /** How many of a list's newest entries are read the first time the list is read. */
 const FIRST_LISTING_ENTRY_COUNT = 60;
@@ -39,6 +47,18 @@ interface ListReading {
   episodes: ListedEpisode[];
   /** True when the app's list now reaches the list's end. */
   hasEnded: boolean;
+}
+
+/** What is known of a source before a request. */
+type KnownList = Pick<EpisodeListRequest, "knownEpisodes" | "listState">;
+
+/** A source that was never listed. */
+const NOTHING_KNOWN: KnownList = { knownEpisodes: new Map(), listState: {} };
+
+/** Episodes with their original titles, and what the list state keeps of those still without one. */
+interface TitledEpisodes {
+  episodes: ListedEpisode[];
+  waitingVideosState: Record<string, string>;
 }
 
 /** A channel or a playlist as it is described from its link. */
@@ -68,17 +88,18 @@ export class YoutubeLister {
     const readings = lists.map((list, index) =>
       readDescribedList(list, describedLists[index] ?? null),
     );
-    // The lists of the place as it is now known (by the channel's id) have the feeds of exact times
-    const episodes = await withExactTimes(
+    // The lists of the place as it is now known (by the channel's id) have the feeds
+    const titledEpisodes = await completeLatest(
       getListsOfPlace(place, DEFAULT_OPTIONS),
       readings,
+      NOTHING_KNOWN,
       signal,
     );
     return {
       name: getPlaceName(linkedPlace, facts),
       pictureUrl: facts.pictureUrl,
       locator: createLocator(place),
-      listing: createListing(lists, readings, episodes, {}),
+      listing: createListing(lists, readings, titledEpisodes, {}),
     };
   }
 
@@ -87,8 +108,8 @@ export class YoutubeLister {
     const place = getPlaceOfSource(request.source);
     const lists = getListsOfPlace(place, request.source.options);
     const readings = await Promise.all(lists.map((list) => this.readLatest(list, request)));
-    const episodes = await withExactTimes(lists, readings, request.signal);
-    return createListing(lists, readings, episodes, request.listState);
+    const titledEpisodes = await completeLatest(lists, readings, request, request.signal);
+    return createListing(lists, readings, titledEpisodes, request.listState);
   }
 
   /** Lists the next episodes after those known, of each of a source's lists that has older ones. */
@@ -96,11 +117,17 @@ export class YoutubeLister {
     const place = getPlaceOfSource(request.source);
     const lists = getListsOfPlace(place, request.source.options);
     const readings = await Promise.all(lists.map((list) => this.readOlder(list, request)));
-    return createListing(lists, readings, collectEpisodes(readings), request.listState);
+    const titledEpisodes = await withOriginalTitles(
+      collectEpisodes(readings),
+      request,
+      new Map(),
+      request.signal,
+    );
+    return createListing(lists, readings, titledEpisodes, request.listState);
   }
 
   private async readLatest(list: YoutubeList, request: EpisodeListRequest): Promise<ListReading> {
-    const { knownEpisodeIds, listState, signal } = request;
+    const { knownEpisodes, listState, signal } = request;
     if (list.isInOwnOrder) {
       const whole = await this.listReader.readEntries(
         list,
@@ -114,7 +141,7 @@ export class YoutubeLister {
     const latest = await this.listReader.readEntries(
       list,
       endedState === undefined ? FIRST_LISTING_ENTRY_COUNT : LATER_LISTING_ENTRY_LIMIT,
-      () => new LatestEpisodeCollector(knownEpisodeIds),
+      () => new LatestEpisodeCollector(new Set(knownEpisodes.keys())),
       signal,
     );
     return {
@@ -138,7 +165,7 @@ export class YoutubeLister {
     const older = await this.listReader.readEntries(
       list,
       null,
-      () => new OlderEpisodeCollector(request.knownEpisodeIds, OLDER_EPISODE_COUNT),
+      () => new OlderEpisodeCollector(new Set(request.knownEpisodes.keys()), OLDER_EPISODE_COUNT),
       request.signal,
     );
     return { episodes: older.collector.episodes, hasEnded: older.hasReachedListEnd };
@@ -171,13 +198,42 @@ function collectEpisodes(readings: readonly (ListReading | null)[]): ListedEpiso
   return readings.flatMap((reading) => reading?.episodes ?? []);
 }
 
-/** Returns what the lists gave, with the exact times of the lists' newest videos. */
-async function withExactTimes(
+/** Returns what the lists gave, with the exact times of their newest videos and the original titles. */
+async function completeLatest(
   lists: readonly YoutubeList[],
   readings: readonly ListReading[],
+  knownList: KnownList,
   signal: AbortSignal,
-): Promise<ListedEpisode[]> {
-  return applyExactTimes(collectEpisodes(readings), await fetchExactTimes(lists, signal));
+): Promise<TitledEpisodes> {
+  const feedVideos = await fetchFeedVideos(lists, signal);
+  const episodes = applyExactTimes(collectEpisodes(readings), feedVideos);
+  return withOriginalTitles(episodes, knownList, feedVideos, signal);
+}
+
+/**
+ * Returns listed episodes with their original titles: from the feed where it has them, otherwise asked
+ * for. The known episodes still without theirs are asked about too, and come with the listed ones.
+ */
+async function withOriginalTitles(
+  listedEpisodes: readonly ListedEpisode[],
+  { knownEpisodes, listState }: KnownList,
+  feedVideos: ReadonlyMap<string, FeedVideo>,
+  signal: AbortSignal,
+): Promise<TitledEpisodes> {
+  const waitingVideoIds = readWaitingVideoIds(listState, knownEpisodes);
+  const originalTitles = collectOriginalTitles(knownEpisodes, waitingVideoIds, feedVideos);
+  const { titles, unansweredVideoIds } = await fetchOriginalTitles(
+    findVideosToAskAbout(listedEpisodes, waitingVideoIds, originalTitles),
+    signal,
+  );
+  return {
+    episodes: applyOriginalTitles(
+      listedEpisodes,
+      knownEpisodes,
+      new Map([...originalTitles, ...titles]),
+    ),
+    waitingVideosState: createWaitingVideosState(unansweredVideoIds),
+  };
 }
 
 /**
@@ -190,10 +246,10 @@ async function withExactTimes(
 function createListing(
   lists: readonly YoutubeList[],
   readings: readonly (ListReading | null)[],
-  episodes: readonly ListedEpisode[],
+  { episodes, waitingVideosState }: TitledEpisodes,
   previousListState: Readonly<Record<string, string>>,
 ): EpisodeListing {
-  const listState: Record<string, string> = {};
+  const listState: Record<string, string> = { ...waitingVideosState };
   lists.forEach((list, index) => {
     const reading = readings[index];
     const endedState = reading

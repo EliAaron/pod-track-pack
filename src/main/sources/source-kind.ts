@@ -53,8 +53,8 @@ export interface EpisodeListRequest {
   source: ListedSource;
   /** "latest": its newest episodes, down to those already known. "older": the next ones after them. */
   range: "latest" | "older";
-  /** The ids of the episodes already in the source's list. */
-  knownEpisodeIds: ReadonlySet<string>;
+  /** The episodes already in the source's list, by their ids. */
+  knownEpisodes: ReadonlyMap<string, ListedEpisode>;
   /** What the kind returned as the list state last time (empty the first time). */
   listState: Readonly<Record<string, string>>;
   signal: AbortSignal;

@@ -110,7 +110,7 @@ export class SourceChecker {
       const listing = await sourceKinds.get(source.kindId).listEpisodes({
         source,
         range,
-        knownEpisodeIds: new Set(knownList?.episodes.map((episode) => episode.id)),
+        knownEpisodes: new Map(knownList?.episodes.map((episode) => [episode.id, episode])),
         listState: knownList?.listState ?? {},
         signal: this.stopController.signal,
       });

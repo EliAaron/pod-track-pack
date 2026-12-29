@@ -33,10 +33,10 @@ export interface YoutubeList {
   /** The key, in a source's list state, of whether the app's list reaches this list's end. */
   endedStateKey: string;
   /**
-   * The address of YouTube's own feed of the list's first 15 videos, which gives their exact times; null
-   * where none is known.
+   * The address of YouTube's own feed of the list's first 15 videos, which gives their exact times and
+   * original titles; null where none is known.
    */
-  exactTimesFeedLink: string | null;
+  feedLink: string | null;
 }
 
 /** The value, in a source's list state, of a list that the app's list reaches the end of. */
@@ -131,7 +131,7 @@ export function getListsOfPlace(
         entryForm: null,
         isInOwnOrder: true,
         endedStateKey: "playlistEnded",
-        exactTimesFeedLink: createPlaylistFeedLink(place.playlistId),
+        feedLink: createPlaylistFeedLink(place.playlistId),
       },
     ];
   }
@@ -143,7 +143,7 @@ export function getListsOfPlace(
     entryForm: tab.entryForm,
     isInOwnOrder: false,
     endedStateKey: `${tab.tabName}Ended`,
-    exactTimesFeedLink: getTabFeedLink(place.channelId, tab),
+    feedLink: getTabFeedLink(place.channelId, tab),
   }));
 }
 

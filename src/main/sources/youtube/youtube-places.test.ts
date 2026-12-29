@@ -85,8 +85,7 @@ describe("getListsOfPlace", () => {
         entryForm: "regular",
         isInOwnOrder: false,
         endedStateKey: "videosEnded",
-        exactTimesFeedLink:
-          "https://www.youtube.com/feeds/videos.xml?playlist_id=UULF1rREwCkxnNerva93iAmrdQ",
+        feedLink: "https://www.youtube.com/feeds/videos.xml?playlist_id=UULF1rREwCkxnNerva93iAmrdQ",
       },
       {
         address: `https://www.youtube.com/channel/${CHANNEL_ID}/streams`,
@@ -94,8 +93,7 @@ describe("getListsOfPlace", () => {
         entryForm: "liveBroadcast",
         isInOwnOrder: false,
         endedStateKey: "streamsEnded",
-        exactTimesFeedLink:
-          "https://www.youtube.com/feeds/videos.xml?playlist_id=UULV1rREwCkxnNerva93iAmrdQ",
+        feedLink: "https://www.youtube.com/feeds/videos.xml?playlist_id=UULV1rREwCkxnNerva93iAmrdQ",
       },
     ]);
   });
@@ -115,19 +113,18 @@ describe("getListsOfPlace", () => {
     expect(shortsList).toMatchObject({
       address: `https://www.youtube.com/channel/${CHANNEL_ID}/shorts`,
       entryForm: "short",
-      exactTimesFeedLink:
-        "https://www.youtube.com/feeds/videos.xml?playlist_id=UUSH1rREwCkxnNerva93iAmrdQ",
+      feedLink: "https://www.youtube.com/feeds/videos.xml?playlist_id=UUSH1rREwCkxnNerva93iAmrdQ",
     });
   });
 
-  it("knows no feed of exact times while the channel's id is not known", () => {
+  it("knows no feed while the channel's id is not known", () => {
     expect(getListsOfPlace(CHANNEL_PLACE_BY_LINK, {})).toMatchObject([
-      { address: `${CHANNEL_LINK}/videos`, exactTimesFeedLink: null },
-      { address: `${CHANNEL_LINK}/streams`, exactTimesFeedLink: null },
+      { address: `${CHANNEL_LINK}/videos`, feedLink: null },
+      { address: `${CHANNEL_LINK}/streams`, feedLink: null },
     ]);
     expect(
       getListsOfPlace({ ...CHANNEL_PLACE_BY_ID, channelId: "an-id-of-another-form" }, {})[0]
-        ?.exactTimesFeedLink,
+        ?.feedLink,
     ).toBeNull();
   });
 
@@ -139,7 +136,7 @@ describe("getListsOfPlace", () => {
         entryForm: null,
         isInOwnOrder: true,
         endedStateKey: "playlistEnded",
-        exactTimesFeedLink: `https://www.youtube.com/feeds/videos.xml?playlist_id=${PLAYLIST_ID}`,
+        feedLink: `https://www.youtube.com/feeds/videos.xml?playlist_id=${PLAYLIST_ID}`,
       },
     ]);
   });

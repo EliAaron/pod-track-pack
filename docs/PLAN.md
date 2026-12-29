@@ -530,15 +530,17 @@ Not tried: another computer and network, a first copy so large that Google refus
 - [x] **The Kolel kind of source:** links of a channel (by number or name) and of a video; name and picture; the latest 300 videos, older ones on request; sound and video.
 - [x] **One episode, one row:** entries of the same id on two sources are the same episode, whatever their titles.
 - [x] **A changed site is said plainly:** an answer that can't be read, or an empty one, fails with the reason, and the known list stays.
+- [x] **Original titles from YouTube** (owner, 2026-12-29): YouTube gave most of the first channel's titles translated into English. Every YouTube channel and playlist now shows the titles as they were written, and lists the app already had are corrected at the next check (`DECISIONS.md` 106).
 
 **Try it:** a channel with the rabbi's YouTube channel and his Kolel channel as its sources; an episode downloaded from each.
 
 Tried in the test copy (2026-12-28): links by number, by name, and of a video, and ones that don't exist; the first channel from both places (31 of the 61 YouTube videos read are on Kolel too, each shown once); a channel of 3,137 videos loaded to its end, without the 72 that Kolel hides; an hour-long episode, a short MP3 file, and a video file downloaded. The changed site was tried in the unit tests only.
 
+Original titles tried in the test copy (2026-12-29): the first channel new (61 of 61 titles in Hebrew), with 100 older episodes, and from a stored list with English titles, where a hidden episode stayed hidden; an English channel, which stayed in English; a playlist; Single link; YouTube's title address blocked, then let through. YouTube's feed of latest videos was out of order that day, so titles from it were tried in the unit tests only.
+
 **State:** waits for the owner's try.
 
 ## Open points for the owner
-- **English titles from YouTube** (step 25): YouTube gives the titles of some Hebrew channels translated into English. Whether the app should ask for the original ones.
 - **Publishing the registration with Google** (step 23): whether to put up the home page and the privacy policy it asks for. It ends the sign-in every 7 days, and lets others use a Google Drive of their own. Shared with me works without it.
 - **Links that were slow in the browser** (step 20): one or two of them, to measure whether fetching over several connections at once helps. Without them the step is built with one connection, and measured later.
 - **The tag test on the real player** (step 3): the test files wait in `.dev-data/player-tag-test/`.

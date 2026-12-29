@@ -67,14 +67,14 @@ export function createChannelTabLink(channelLink: string, tabName: string): stri
 
 /**
  * Returns the address of YouTube's own feed of a playlist's first 15 videos, which gives their exact
- * times. Each of a channel's tabs has such a playlist too, of its uploads of that form, newest first.
+ * times and original titles. Each of a channel's tabs has such a playlist too, of its uploads of that form, newest first.
  */
 export function createPlaylistFeedLink(playlistId: string): string {
   return `${YOUTUBE_ORIGIN}/feeds/videos.xml?playlist_id=${encodeURIComponent(playlistId)}`;
 }
 
-/** Returns the address that tells, as JSON, which channel a video is of (YouTube's oEmbed). */
-export function createVideoOwnerLookupLink(videoId: string): string {
+/** Returns the address that tells, as JSON, a video's original title and its channel (YouTube's oEmbed). */
+export function createVideoLookupLink(videoId: string): string {
   return `${YOUTUBE_ORIGIN}/oembed?url=${encodeURIComponent(createVideoPageLink(videoId))}&format=json`;
 }
 
