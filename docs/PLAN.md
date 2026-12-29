@@ -35,7 +35,10 @@ A step is done when its items are ticked, the checks pass (see Testing in `CLAUD
 | 22 | Sync, Copy, and Move between two libraries |
 | 23 | My Google Drive: an MP3 library in Google Drive, which can be shared by a link |
 | 24 | Shared with me: someone else's library, copied from by its link |
-| 25 | Kolel channels, and kinds of source that are easier to add |
+| 25 | Stop for a sending, a Sync, and a copy or move |
+| 26 | A library's folder in Google Drive named apart from the library |
+| 27 | Libraries added and set where they are shown |
+| 28 | Kolel channels, and kinds of source that are easier to add |
 
 From step 2 on the app is usable for what is built so far, with files copied to the player by hand until step 8.
 
@@ -514,7 +517,63 @@ Tried with the owner's real Google Drive (2026-12-27), by a second copy of the a
 
 Not tried: another computer and network, a first copy so large that Google refuses more for a while, and the real player.
 
-## Step 25 - Kolel, and easier kinds of source
+## Step 25 - Stop
+**What it adds:** a **Stop** button in the panel that shows a sending, a Sync, or a copy or move between libraries (`SPEC.md` 8). Steps 25 to 27 came from the owner's own try of steps 21 to 24 (2026-12-28).
+
+**Depends on:** steps 22 to 24.
+
+- [x] **A stop that reaches the file in the middle:** the copying of the file being written, read, uploaded, or downloaded ends at once, and so does a wait for the connection to come back. What was copied of that file is removed; in Google Drive no part of it is left.
+- [x] **What was done stays:** files copied before the stop stay, the rest wait, and the page says how many weren't sent or copied. A stopped Sync or Move deletes nothing more; a moved file's original is deleted only after its copy was checked, as before.
+- [x] **Send automatically is held after Stop** (the owner's word, 2026-12-28): nothing is sent to that library by itself until a Send is pressed for it, or it is connected again. The page says so.
+- [x] **Copy automatically is held in the same way** after a copying that began by itself was stopped: until files are copied between the two libraries by hand, or one of them is connected again.
+- [x] **The button:** in the panel, off once pressed until the copying has ended. Organize has none.
+
+**State (2026-12-28):** built and tried in test copies of the app, with folders standing in for the player and a second library, and the stand-in for Google of step 23:
+- **Stopped in the middle of a file:** a sending to a folder, an upload to Google Drive, a download from it, a Copy, a Move, and a Sync. Each ended within a fraction of a second, with no part of the file left and the files before it whole. An upload that was only waiting for the connection stopped at once too.
+- **Send automatically:** after Stop nothing went by itself, also not a file downloaded meanwhile. Send sent all of it, and the next download went by itself again; so did the rest after the player was unplugged and plugged in.
+- **Copy automatically:** after Stop nothing was copied by itself. After one file copied by hand the rest followed, and so it did after the other library was gone and back.
+- **The button** on a library's page and on the Sync page: off after the press, gone with the panel, and ready again at the next copying.
+- **What was there before:** the tries of steps 21 to 24 again.
+
+Not tried: the real player and the real Google Drive.
+
+## Step 26 - The folder's name in Google Drive
+**What it adds:** a library in Google Drive has two names, as one in a folder has a name and a folder: the library's name in the app, and its folder's name in Google Drive (`SPEC.md` 8, My Google Drive).
+
+**Depends on:** step 23.
+
+- [x] **Add library** has a second field, **Folder in Google Drive**, in the place of the Google account's line, which now stands at its right. It follows Name until it is changed by hand; left empty, the folder is named as the library. A folder the app made before with that name, which no library has, is taken again, as before.
+- [x] **A name that another library's folder has** is refused, with whose it is.
+- [x] **Renaming the library** no longer renames its folder in Google Drive.
+- [x] **The place line** of the page and of Settings names the account and the folder, as Google Drive calls it now.
+
+**State (2026-12-28):** built and tried in a test copy of the app with the stand-in for Google of step 23: a library added with a folder name of its own, in Hebrew too, and without one; the library renamed, with the folder keeping its name; a folder name that another library has, refused; a library removed and added again by its folder's name, which found its files; and the dialog's field, which follows Name until it is typed in, and is as high as the other kinds' fields. The tries of step 23 again.
+
+Not tried: the real Google Drive.
+
+## Step 27 - Libraries added and set where they are shown
+**What it adds:** the MP3 library screen is where libraries are added, set, and removed; Settings keeps what all libraries share (`SPEC.md` 8, Several MP3 libraries).
+
+**Depends on:** steps 25 and 26.
+
+- [x] **`+` at the end of the libraries' tabs** adds a library, so it is always in sight. The tabs show with one library too, and the new library's page shows once it is added.
+- [x] **A gear on each library's page** opens its settings in a dialog: its name, its place, its channels, sharing, and Remove. Each change applies at once.
+- [x] **Send automatically on the page's top line,** in sight also while nothing waits; a shared library has Copy automatically there. A library shared by a link says so on that line.
+- [x] **Settings → MP3 library** keeps the Google account, Delete local copy after sending, and Organize, with a button that opens the MP3 library screen.
+
+**State (2026-12-28):** built and tried in test copies of the app, with folders standing in for the player and the stand-in for Google of step 23:
+- **One library:** its tab with `+`, its top line with the switch and the gear, and its settings (name, folder; no Remove for the only library).
+- **Adding:** a folder and a library in Google Drive from `+`, each shown at once on its own page; a first start, where the page asks for the folder.
+- **A library's settings:** renamed, its channels changed, shared and no longer shared, and removed, each from the dialog; the page's line says Shared by link meanwhile.
+- **A shared library:** Copy automatically on its top line, and its settings with Remove.
+- **Send automatically** switched on the top line with nothing waiting, and kept.
+- **A narrow window:** the switch and the gear go under the place where the line has no room.
+- **Settings → MP3 library:** the three groups that stay, and Open.
+- **What was there before:** the tries of steps 21 to 26 again.
+
+Not tried: the real player and the real Google Drive.
+
+## Step 28 - Kolel, and easier kinds of source
 **What it adds:** a channel on Kolel (kolel.org) as a source, and a video there in Single link; adding a further kind of source touches fewer places.
 
 **Depends on:** steps 7 and 9.
@@ -530,7 +589,7 @@ Not tried: another computer and network, a first copy so large that Google refus
 - [x] **The Kolel kind of source:** links of a channel (by number or name) and of a video; name and picture; the latest 300 videos, older ones on request; sound and video.
 - [x] **One episode, one row:** entries of the same id on two sources are the same episode, whatever their titles.
 - [x] **A changed site is said plainly:** an answer that can't be read, or an empty one, fails with the reason, and the known list stays.
-- [x] **Original titles from YouTube** (owner, 2026-12-29): YouTube gave most of the first channel's titles translated into English. Every YouTube channel and playlist now shows the titles as they were written, and lists the app already had are corrected at the next check (`DECISIONS.md` 106).
+- [x] **Original titles from YouTube** (owner, 2026-12-29): YouTube gave most of the first channel's titles translated into English. Every YouTube channel and playlist now shows the titles as they were written, and lists the app already had are corrected at the next check (`DECISIONS.md` 110).
 
 **Try it:** a channel with the rabbi's YouTube channel and his Kolel channel as its sources; an episode downloaded from each.
 
@@ -540,7 +599,15 @@ Original titles tried in the test copy (2026-12-29): the first channel new (61 o
 
 **State:** waits for the owner's try.
 
+## Later
+Wished for by the owner (2026-12-28); not planned in steps yet, and nothing of them is built.
+- **Single link only for the MP3 libraries.** Downloading any media or file from a link (step 20's direct links, video, other files) is out of place in this app: it moves to an app of its own, later in a repository of its own. That app needs an original and unique name, to be chosen with the owner.
+- **Finding channels.** The user picks one of the sources the app supports and searches or browses its channels, to look at one, download from it, or add it.
+- **Exporting and importing the channels of a library** (2026-12-29): a library's channels, with their settings, saved to a file and brought into another PodTrackPack. How it differs from Backup, which saves all channels without their libraries (`SPEC.md` 11), is to be settled with the owner before it is planned.
+
 ## Open points for the owner
+- **The name of the downloader app** (Later, above): an original and unique one, before anything is moved out of this app.
+- **Exporting a library's channels** (Later, above): what the file holds and who it is for, e.g. a relative who wants the same channels, or the same libraries on a second computer.
 - **Publishing the registration with Google** (step 23): whether to put up the home page and the privacy policy it asks for. It ends the sign-in every 7 days, and lets others use a Google Drive of their own. Shared with me works without it.
 - **Links that were slow in the browser** (step 20): one or two of them, to measure whether fetching over several connections at once helps. Without them the step is built with one connection, and measured later.
 - **The tag test on the real player** (step 3): the test files wait in `.dev-data/player-tag-test/`.

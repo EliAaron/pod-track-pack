@@ -5,7 +5,7 @@ import { useGoogleAccountStatus } from "@/google-account/google-account-status";
 import { GoogleSignInButton } from "@/google-account/google-sign-in-button";
 import { usePlainRequest } from "@/hooks/use-plain-request";
 import { disconnectGoogleAccount } from "@/platform/google-account";
-import { SettingFailure } from "./setting-failure";
+import { SettingFailure } from "@/components/setting-failure";
 import { SettingsGroup } from "./settings-page";
 
 /**

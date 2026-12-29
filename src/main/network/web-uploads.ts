@@ -1,5 +1,5 @@
 import { net, type ClientRequest, type IncomingMessage } from "electron";
-import { PlainFailure } from "../failures/plain-failure";
+import { PlainFailure, StoppedOnRequest } from "../failures/plain-failure";
 import { isNetworkFilterBlockPage, NETWORK_FILTER_BLOCK_REASON } from "./network-filter-block";
 import { describeHost, toPlainFailure } from "./web-answers";
 
@@ -15,6 +15,8 @@ interface WebUpload {
   timeoutMilliseconds: number;
   /** Told a few times a second how much was sent. */
   onSentBytes: (sentBytes: number) => void;
+  /** Stops the upload (it then fails with `StoppedOnRequest`). */
+  stopSignal?: AbortSignal;
 }
 
 /** What an address answered to an upload, whatever its status. */
@@ -30,6 +32,10 @@ interface WebUploadAnswer {
  * Fails plainly when no answer comes, or it comes from the network filter.
  */
 export async function uploadToWeb(url: string, upload: WebUpload): Promise<WebUploadAnswer> {
+  const { stopSignal } = upload;
+  if (stopSignal?.aborted) {
+    throw new StoppedOnRequest();
+  }
   const request = net.request({ url, method: upload.method });
   Object.entries(upload.headers).forEach(([name, value]) => request.setHeader(name, value));
   const progressTimer = setInterval(
@@ -37,12 +43,15 @@ export async function uploadToWeb(url: string, upload: WebUpload): Promise<WebUp
     PROGRESS_INTERVAL_MILLISECONDS,
   );
   let timeLimit: ReturnType<typeof setTimeout> | undefined;
+  let stopUpload: (() => void) | undefined;
   try {
     const answer = await new Promise<WebUploadAnswer>((resolve, reject) => {
       timeLimit = setTimeout(
         () => reject(new PlainFailure(`${describeHost(url)} didn't answer.`)),
         upload.timeoutMilliseconds,
       );
+      stopUpload = () => reject(new StoppedOnRequest());
+      stopSignal?.addEventListener("abort", stopUpload, { once: true });
       request.on("response", (response) => void readAnswer(response).then(resolve, reject));
       request.on("error", reject);
       request.end(upload.content);
@@ -57,6 +66,9 @@ export async function uploadToWeb(url: string, upload: WebUpload): Promise<WebUp
   } finally {
     clearInterval(progressTimer);
     clearTimeout(timeLimit);
+    if (stopUpload !== undefined) {
+      stopSignal?.removeEventListener("abort", stopUpload);
+    }
   }
 }
 

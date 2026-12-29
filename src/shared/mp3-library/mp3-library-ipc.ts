@@ -21,6 +21,7 @@ export const MP3_LIBRARY_CHANNELS = {
   setSentAutomatically: "mp3-library:set-sent-automatically",
   sendFiles: "mp3-library:send-files",
   setFilesSentWhenReady: "mp3-library:set-files-sent-when-ready",
+  stopCopying: "mp3-library:stop-copying",
   deleteWaitingFiles: "mp3-library:delete-waiting-files",
   listContent: "mp3-library:list-content",
   deleteFiles: "mp3-library:delete-files",
@@ -31,7 +32,10 @@ export const MP3_LIBRARY_CHANNELS = {
 export interface NewMp3Library {
   name: string;
   kindId: Mp3LibraryKindId;
-  /** What the user chose it by: a folder's path, or a link; empty for a kind that needs nothing more. */
+  /**
+   * What the user chose it by: a folder's path, a link, or the name of its folder in Google Drive (empty:
+   * as the library is named).
+   */
   address: string;
   /** The channels whose files go to it too from now on, by their ids; none for one that is read-only. */
   channelIds: string[];
@@ -63,10 +67,10 @@ export interface Mp3LibraryApi {
   lookUpPlace(kindId: Mp3LibraryKindId, address: string): Promise<Outcome<FoundLibraryPlace>>;
 
   /**
-   * Adds an MP3 library. Fails with a plain reason when it can't be where it was chosen to be, or another
-   * library has its name.
+   * Adds an MP3 library; returns its id. Fails with a plain reason when it can't be where it was chosen to
+   * be, or another library has its name.
    */
-  addLibrary(library: NewMp3Library): Promise<Outcome<void>>;
+  addLibrary(library: NewMp3Library): Promise<Outcome<string>>;
 
   /** Gives an MP3 library another name. Fails with a plain reason when another one has it. */
   renameLibrary(libraryId: string, name: string): Promise<Outcome<void>>;
@@ -135,6 +139,14 @@ export interface Mp3LibraryApi {
     files: FilesToSendSelection,
     isSentWhenReady: boolean,
   ): Promise<void>;
+
+  /**
+   * Stops the copying an MP3 library is busy with: a sending to it, or a copying between it and another one
+   * (a Sync, a Copy, a Move). The file that is being copied is given up, and what was copied stays; its
+   * status says how many files were left. What is sent or copied by itself then waits until the user sends
+   * or copies by hand, or the library is connected anew.
+   */
+  stopCopying(libraryId: string): Promise<void>;
 
   /**
    * Takes files off an MP3 library's To send list without sending them, named by their paths below the

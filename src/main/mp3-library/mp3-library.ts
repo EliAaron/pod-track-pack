@@ -118,12 +118,19 @@ export class Mp3Library {
     this.state.requireIdle();
   }
 
+  /**
+   * Stops the copying the library is busy with: a sending to it, or a copying between it and another one. The
+   * file that is being copied is given up, and what was copied stays. Nothing while no copying runs.
+   */
+  stopCopying(): void {
+    if (this.state.work === "sending" || this.state.work === "transferring") {
+      this.state.stopWork();
+    }
+  }
+
   rename(name: string): void {
     this.keptLibrary.change({ name });
     this.state.changeStatus({ name });
-    this.storage
-      .rename?.(name)
-      .catch((error: unknown) => console.warn("A library's place kept its old name.", error));
   }
 
   /** Says whether the library's new files are copied to another one by themselves, and to which. */
@@ -222,6 +229,7 @@ export class Mp3Library {
     if (isJustConnected) {
       // Notes what was deleted from it meanwhile, also while no page shows it
       void this.content.list();
+      sender.noteConnectedAnew();
     }
     if (isJustConnected || isFileArrived) {
       sender.sendMarkedFilesIfReady();
@@ -238,11 +246,14 @@ export class Mp3Library {
   /**
    * Keeps the library for a copying between it and another one, until `endTransfer`: nothing else changes
    * its files meanwhile. Fails plainly while the library isn't connected, or is busy.
+   *
+   * @returns The signal that fires when the user stops the copying in this library (see `stopCopying`).
    */
-  startTransfer(): void {
+  startTransfer(): AbortSignal {
     this.state.requireConnected();
-    this.state.startWork("transferring");
+    const stopSignal = this.state.startWork("transferring");
     this.state.changeStatus({ transferFailureReason: null });
+    return stopSignal;
   }
 
   /**

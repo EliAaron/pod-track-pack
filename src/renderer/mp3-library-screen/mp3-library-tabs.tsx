@@ -11,6 +11,7 @@ import { MissingRoomSign } from "@/mp3-library/missing-room-sign";
 import { Mp3LibraryIdContext } from "@/mp3-library/mp3-library-id";
 import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
 import { showMp3LibrarySyncTab, showMp3LibraryTab } from "@/mp3-library/shown-mp3-library";
+import { AddLibraryButton } from "./add-library-button";
 
 /** Props of `Mp3LibraryTabs`. */
 interface Mp3LibraryTabsProps {
@@ -21,26 +22,30 @@ interface Mp3LibraryTabsProps {
   isSyncShown: boolean;
 }
 
-/** The tabs of several MP3 libraries, and after them the one of the Sync page; a click shows the page. */
+/**
+ * The tabs of the MP3 libraries; with several, after them the one of the Sync page. A click shows the page.
+ * The button that adds a library stands at their end.
+ */
 export function Mp3LibraryTabs({ libraryIds, shownLibraryId, isSyncShown }: Mp3LibraryTabsProps) {
   return (
-    <div
-      role="tablist"
-      aria-label="MP3 libraries"
-      className="flex min-w-0 flex-wrap gap-1 rounded-lg bg-white/5 p-1"
-    >
-      {libraryIds.map((libraryId) => (
-        <Mp3LibraryIdContext key={libraryId} value={libraryId}>
-          <Mp3LibraryTab
-            isShown={libraryId === shownLibraryId}
-            onShow={() => showMp3LibraryTab(libraryId)}
-          />
-        </Mp3LibraryIdContext>
-      ))}
-      <Tab isShown={isSyncShown} onShow={showMp3LibrarySyncTab}>
-        <ArrowLeftRight className="mr-2 size-3.5" />
-        Sync
-      </Tab>
+    <div className="flex min-w-0 flex-wrap items-center gap-1 rounded-lg bg-white/5 p-1">
+      <div role="tablist" aria-label="MP3 libraries" className="contents">
+        {libraryIds.map((libraryId) => (
+          <Mp3LibraryIdContext key={libraryId} value={libraryId}>
+            <Mp3LibraryTab
+              isShown={libraryId === shownLibraryId}
+              onShow={() => showMp3LibraryTab(libraryId)}
+            />
+          </Mp3LibraryIdContext>
+        ))}
+        {libraryIds.length > 1 && (
+          <Tab isShown={isSyncShown} onShow={showMp3LibrarySyncTab}>
+            <ArrowLeftRight className="mr-2 size-3.5" />
+            Sync
+          </Tab>
+        )}
+      </div>
+      <AddLibraryButton />
     </div>
   );
 }

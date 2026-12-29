@@ -116,8 +116,8 @@ function registerLibraryPlaceHandlers(mp3Libraries: Mp3Libraries): void {
 }
 
 /**
- * Answers the requests about the files to send to an MP3 library. One that doesn't tell of a failure does
- * nothing for a library that was removed meanwhile.
+ * Answers the requests about the files to send to an MP3 library, and about stopping a copying. One that
+ * doesn't tell of a failure does nothing for a library that was removed meanwhile.
  */
 function registerSendingHandlers(mp3Libraries: Mp3Libraries): void {
   ipcMain.handle(
@@ -145,6 +145,10 @@ function registerSendingHandlers(mp3Libraries: Mp3Libraries): void {
           FILES_TO_SEND_SCHEMA.parse(files),
           z.boolean().parse(isSentWhenReady),
         ),
+  );
+
+  ipcMain.handle(MP3_LIBRARY_CHANNELS.stopCopying, (_event, libraryId: unknown) =>
+    mp3Libraries.findLibrary(requireLibraryId(libraryId))?.stopCopying(),
   );
 
   ipcMain.handle(

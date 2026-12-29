@@ -12,19 +12,17 @@ import { UNFINISHED_FILE_SUFFIXES } from "./unfinished-files";
  * what was written has reached the drive and is the whole file, and only then gives it its name (replacing a
  * file of that name). A writing that fails leaves no file behind; one that is cut off is removed when the
  * library is next found (see `removeUnfinishedFiles`).
- *
- * @param onWrittenBytes Told how much of the file is written, as it goes.
  */
 export async function writeFileChecked(
   source: OpenedFile,
   targetPath: string,
-  onWrittenBytes: (writtenBytes: number) => void,
+  { onWrittenBytes, stopSignal }: WritingOptions,
 ): Promise<void> {
   const unfinishedFilePath = `${targetPath}${UNFINISHED_FILE_SUFFIXES.copy}`;
   await mkdir(dirname(targetPath), { recursive: true });
   try {
     const hash = source.md5 === null ? null : createHash("md5");
-    await writeContent(source, unfinishedFilePath, { hash, onWrittenBytes });
+    await writeContent(source, unfinishedFilePath, { hash, onWrittenBytes, stopSignal });
     await writeThroughToDrive(unfinishedFilePath);
     const { size } = await stat(unfinishedFilePath);
     if (size !== source.sizeBytes) {
@@ -40,11 +38,18 @@ export async function writeFileChecked(
   }
 }
 
+/** How a file is written, and who follows that. */
+interface WritingOptions {
+  /** Told how much of the file is written, as it goes. */
+  onWrittenBytes: (writtenBytes: number) => void;
+  /** Ends the writing early: it then fails. */
+  stopSignal?: AbortSignal;
+}
+
 /** Who takes in what is written of a file. */
-interface ContentFollowers {
+interface ContentFollowers extends WritingOptions {
   /** Takes in what is written; null where no checksum is wanted. */
   hash: Hash | null;
-  onWrittenBytes: (writtenBytes: number) => void;
 }
 
 /**
@@ -54,7 +59,7 @@ interface ContentFollowers {
 async function writeContent(
   source: OpenedFile,
   targetPath: string,
-  { hash, onWrittenBytes }: ContentFollowers,
+  { hash, onWrittenBytes, stopSignal }: ContentFollowers,
 ): Promise<void> {
   let writtenBytes = 0;
   const progressCounter = new Transform({
@@ -65,7 +70,9 @@ async function writeContent(
       passOn(null, chunk);
     },
   });
-  await pipeline(source.read(), progressCounter, createWriteStream(targetPath));
+  await pipeline(source.read(stopSignal), progressCounter, createWriteStream(targetPath), {
+    signal: stopSignal,
+  });
   await utimes(targetPath, new Date(), new Date(source.modifiedAtMilliseconds));
 }
 

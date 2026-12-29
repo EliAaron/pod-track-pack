@@ -145,8 +145,8 @@ export class GoogleDriveClient {
   }
 
   /** Reads a file's content (see `readDriveFile`). */
-  readContent(file: DriveItem): AsyncIterable<Buffer> {
-    return readDriveFile(file, this.requests, this.addresses.drive);
+  readContent(file: DriveItem, stopSignal?: AbortSignal): AsyncIterable<Buffer> {
+    return readDriveFile(file, this.requests, this.addresses.drive, stopSignal);
   }
 
   async createFolder({ name, parentId, appProperties }: NewDriveFolder): Promise<DriveItem> {
@@ -161,10 +161,6 @@ export class GoogleDriveClient {
       },
     });
     return readGoogleAnswer(driveItemSchema, text);
-  }
-
-  async rename(itemId: string, name: string): Promise<void> {
-    await this.requests.ask(this.writeItemAddress(itemId), { method: "PATCH", data: { name } });
   }
 
   /** Moves a file or a folder to Google Drive's trash; one that is gone already is no failure. */

@@ -1,9 +1,12 @@
-import { ArrowLeftRight, Send, WandSparkles } from "lucide-react";
+import { useState } from "react";
+import { ArrowLeftRight, Send, Square, WandSparkles } from "lucide-react";
 import { cn } from "cn";
 import { ProgressBar } from "@/components/progress-bar";
+import { Button } from "@/components/ui/button";
 import { WorkTimesNote } from "@/components/work-times-note";
 import { formatSizeProgress } from "@/format/formats";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { stopMp3LibraryCopying } from "@/platform/mp3-library";
 import type { OptionIcon } from "@/settings/setting-options";
 import type { Mp3LibraryAction } from "./mp3-library-action";
 
@@ -21,9 +24,9 @@ interface Mp3LibraryActionPanelProps {
 
 /**
  * A panel at the top of a page while files are sent to its MP3 library, organized in it, or copied between
- * it and another one: what is being done, its time, a wide bar of how far it is, and which file it is at.
- * It opens and closes smoothly, pushing what is below it gently; while it closes, it still shows where the
- * work was last.
+ * it and another one: what is being done, its time, a wide bar of how far it is, which file it is at, and
+ * for a copying a button that stops it. It opens and closes smoothly, pushing what is below it gently; while
+ * it closes, it still shows where the work was last.
  */
 export function Mp3LibraryActionPanel({ action }: Mp3LibraryActionPanelProps) {
   const shownAction = useLastPresent(action);
@@ -31,6 +34,7 @@ export function Mp3LibraryActionPanel({ action }: Mp3LibraryActionPanelProps) {
   return (
     <div
       aria-hidden={!isOpen}
+      inert={!isOpen}
       className={cn(
         "grid shrink-0 transition-[grid-template-rows,opacity] duration-standard",
         isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
@@ -43,7 +47,7 @@ export function Mp3LibraryActionPanel({ action }: Mp3LibraryActionPanelProps) {
   );
 }
 
-/** What the panel shows: the work's name, time, and percent, the bar, and the file it is at. */
+/** What the panel shows: the work's name, time, and percent, the bar, the file it is at, and Stop. */
 function Mp3LibraryActionCard({ action }: { action: Mp3LibraryAction }) {
   const Icon = ACTION_ICONS[action.kind];
   return (
@@ -65,7 +69,29 @@ function Mp3LibraryActionCard({ action }: { action: Mp3LibraryAction }) {
           {action.totalCount === 0 ? "Preparing…" : <CurrentFile action={action} />}
         </div>
       </div>
+      {action.kind !== "organizing" && (
+        // Another copying gets a button that can be pressed again
+        <StopCopyingButton key={action.times.startedAtMilliseconds} libraryId={action.libraryId} />
+      )}
     </div>
+  );
+}
+
+/** The button that stops a library's copying; once pressed it is off until the copying has ended. */
+function StopCopyingButton({ libraryId }: { libraryId: string }) {
+  const [isStopping, setIsStopping] = useState(false);
+  const stop = () => {
+    setIsStopping(true);
+    // How it ended shows in the library's status
+    stopMp3LibraryCopying(libraryId).catch((error: unknown) =>
+      console.error("Could not stop the copying.", error),
+    );
+  };
+  return (
+    <Button variant="outline" size="sm" className="shrink-0" disabled={isStopping} onClick={stop}>
+      <Square />
+      Stop
+    </Button>
   );
 }
 

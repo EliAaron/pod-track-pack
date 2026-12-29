@@ -11,7 +11,6 @@ import type { ListedFile } from "@/mp3-library-lists/listed-file";
 import { leaveOutDownloads } from "@/mp3-library-lists/listed-files";
 import { setFilesSentAutomatically } from "@/platform/mp3-library";
 import { DeleteWaitingFilesDialog } from "./delete-waiting-files-dialog";
-import { SendAutomaticallySwitch } from "./send-automatically-switch";
 import { MemoizedToSendFileRow } from "./to-send-file-row";
 import { isFileSentWhenReady, nameFilesToSend } from "./to-send-list";
 import type { FilesToSend } from "./use-files-to-send";
@@ -24,9 +23,8 @@ interface FilesToSendSectionProps {
 
 /**
  * The files to send to the MP3 library: the ones that wait, and among them the downloads whose files are
- * still to come. The heading has a switch that has every file sent by itself, and the button that sends
- * all the waiting files now; while files are ticked, their own buttons stand there instead (see
- * `TickedFilesActions`). Every file has its own on its row.
+ * still to come. The heading has the button that sends all the waiting files now; while files are ticked,
+ * their own buttons stand there instead (see `TickedFilesActions`). Every file has its own on its row.
  */
 export function FilesToSendSection({ files, height }: FilesToSendSectionProps) {
   const { askToDelete, isDeletionBlocked } = files;
@@ -48,12 +46,7 @@ export function FilesToSendSection({ files, height }: FilesToSendSectionProps) {
         files={files}
         isToSend
         height={height}
-        actions={
-          <>
-            <SendAutomaticallySwitch />
-            <SendToMp3LibraryButton label="Send all" size="sm" />
-          </>
-        }
+        actions={<SendToMp3LibraryButton label="Send all" size="sm" />}
         selectionActions={<TickedFilesActions files={files} />}
         renderFileRow={renderFileRow}
       />

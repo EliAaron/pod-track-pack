@@ -14,8 +14,12 @@ export interface OpenedFile {
    * has to have the same. Null where it isn't told.
    */
   md5: string | null;
-  /** Reads its content, from its first byte to its last. */
-  read(): AsyncIterable<Buffer>;
+  /**
+   * Reads its content, from its first byte to its last.
+   *
+   * @param stopSignal Ends the reading early: it then fails.
+   */
+  read(stopSignal?: AbortSignal): AsyncIterable<Buffer>;
 }
 
 /** Opens a file on the computer (or on a drive connected to it); returns null when it isn't there. */
@@ -26,7 +30,8 @@ export async function openLocalFile(path: string): Promise<OpenedFile | null> {
       sizeBytes: size,
       modifiedAtMilliseconds: mtimeMs,
       md5: null,
-      read: () => createReadStream(path, { highWaterMark: READ_CHUNK_BYTES }),
+      read: (stopSignal) =>
+        createReadStream(path, { highWaterMark: READ_CHUNK_BYTES, signal: stopSignal }),
     };
   } catch {
     return null;

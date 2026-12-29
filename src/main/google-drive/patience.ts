@@ -13,6 +13,9 @@ const LONGEST_EXTRA_FRACTION = 0.25;
 export class Patience {
   private triesWithoutProgress = 0;
 
+  /** @param stopSignal Ends a wait early: it then fails. */
+  constructor(private readonly stopSignal?: AbortSignal) {}
+
   /** Notes that the work got further: the waits begin anew. */
   noteProgress(): void {
     this.triesWithoutProgress = 0;
@@ -25,6 +28,7 @@ export class Patience {
       throw lastFailure;
     }
     this.triesWithoutProgress++;
-    await wait(waitSeconds * 1000 * (1 + Math.random() * LONGEST_EXTRA_FRACTION));
+    const waitMilliseconds = waitSeconds * 1000 * (1 + Math.random() * LONGEST_EXTRA_FRACTION);
+    await wait(waitMilliseconds, undefined, { signal: this.stopSignal });
   }
 }

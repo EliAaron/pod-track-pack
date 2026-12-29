@@ -17,6 +17,8 @@ type LibraryWork = keyof typeof BUSY_REASONS;
  */
 export class Mp3LibraryState {
   private currentWork: LibraryWork | null = null;
+  /** Stops the work the library is busy with, or was last busy with. */
+  private workStop = new AbortController();
 
   /** @param onStatusChanged Called whenever the status changed. */
   constructor(
@@ -76,10 +78,23 @@ export class Mp3LibraryState {
     }
   }
 
-  /** Makes the library busy with a work, until `endWork`. Fails plainly while it is busy already. */
-  startWork(work: LibraryWork): void {
+  /**
+   * Makes the library busy with a work, until `endWork`. Fails plainly while it is busy already.
+   *
+   * @returns The signal that fires when the user stops this work (see `stopWork`).
+   */
+  startWork(work: LibraryWork): AbortSignal {
     this.requireIdle();
     this.currentWork = work;
+    this.workStop = new AbortController();
+    return this.workStop.signal;
+  }
+
+  /** Asks the work the library is busy with to stop; it ends as soon as it can. Nothing while it isn't busy. */
+  stopWork(): void {
+    if (this.currentWork !== null) {
+      this.workStop.abort();
+    }
   }
 
   endWork(): void {

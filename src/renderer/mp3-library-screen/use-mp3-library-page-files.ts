@@ -3,7 +3,7 @@ import { useFilesInLibrary, type FilesInLibrary } from "./use-files-in-library";
 import { useFilesToSend, type FilesToSend } from "./use-files-to-send";
 
 /** The files on an MP3 library's page, with what can be done with them. */
-export interface Mp3LibraryPageFiles {
+interface Mp3LibraryPageFiles {
   filesToSend: FilesToSend;
   filesInLibrary: FilesInLibrary;
   /** Why the last sending, deletion, or organizing left files as they were; null when it didn't. */

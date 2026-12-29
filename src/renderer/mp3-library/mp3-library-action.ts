@@ -14,6 +14,8 @@ import { useMp3LibraryIds, useMp3LibraryNames, useMp3LibraryStatusOf } from "./m
 export interface Mp3LibraryAction {
   /** A sending to it, an organizing of its files, or a copying between it and another library. */
   kind: "sending" | "organizing" | "transfer";
+  /** The library it is the work of: of a copying between two, the one that was asked for it. */
+  libraryId: string;
   /** What it is in a word, e.g. "Sending". */
   name: string;
   /** What it is, with the library's name, e.g. "Sending to MP3 player". */
@@ -52,13 +54,14 @@ export function useMp3LibraryOwnAction(libraryId: string): Mp3LibraryAction | nu
       const name = "Sending";
       return {
         kind: "sending",
+        libraryId,
         name,
         title: `${name} to ${isolateDirection(libraryName)}`,
         ...describeCopying(sending),
       };
     }
-    return organizing ? describeOrganizing(organizing, libraryName) : null;
-  }, [sending, organizing, libraryName]);
+    return organizing ? describeOrganizing(organizing, { libraryId, libraryName }) : null;
+  }, [sending, organizing, libraryId, libraryName]);
 }
 
 /**
@@ -73,6 +76,7 @@ export function useMp3LibraryTransfer(libraryId: string): Mp3LibraryAction | nul
     () =>
       transfer && {
         kind: "transfer",
+        libraryId,
         name: TRANSFER_NAMES[transfer.kind],
         title: writeTransferTitle(
           transfer,
@@ -80,7 +84,7 @@ export function useMp3LibraryTransfer(libraryId: string): Mp3LibraryAction | nul
         ),
         ...describeCopying(transfer),
       },
-    [transfer, libraryIds, names],
+    [transfer, libraryId, libraryIds, names],
   );
 }
 
@@ -102,7 +106,7 @@ function writeTransferTitle(
 /** Returns how far a copying of files into an MP3 library is. */
 function describeCopying(
   copying: CopyingProgress,
-): Omit<Mp3LibraryAction, "kind" | "name" | "title"> {
+): Omit<Mp3LibraryAction, "kind" | "libraryId" | "name" | "title"> {
   return {
     doneFraction: readCopyingDoneFraction(copying),
     currentFileNumber: Math.min(copying.copiedCount + 1, copying.totalCount),
@@ -113,10 +117,14 @@ function describeCopying(
   };
 }
 
-function describeOrganizing(organizing: OrganizingProgress, libraryName: string): Mp3LibraryAction {
+function describeOrganizing(
+  organizing: OrganizingProgress,
+  { libraryId, libraryName }: { libraryId: string; libraryName: string },
+): Mp3LibraryAction {
   const name = "Organizing";
   return {
     kind: "organizing",
+    libraryId,
     name,
     title: `${name} ${isolateDirection(libraryName)}`,
     doneFraction: organizing.doneFraction,

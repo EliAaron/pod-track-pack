@@ -1,3 +1,4 @@
+import { isolateDirection } from "@shared/text/text-direction";
 import { runLimited } from "../../async/run-limited";
 import { describeFailure, PlainFailure } from "../../failures/plain-failure";
 import type { OpenedFile } from "../../files/opened-file";
@@ -17,6 +18,7 @@ import {
   type StorageListing,
   type StorageLook,
   type StorageSpace,
+  type StoringOptions,
 } from "../library-kind";
 import { replaceTagEntries } from "./drive-file-tags";
 import { DriveLibraryFiles } from "./drive-library-files";
@@ -51,9 +53,13 @@ const SIGN_IN_NEEDED = describeAbsence("Google asks for a new sign-in", "signIn"
 /** How it stands when it isn't there: it was deleted, or is in another account's Google Drive. */
 export const FOLDER_NOT_FOUND = describeAbsence("Folder not found in Google Drive", "makeFolder");
 
-/** Where a library in the account's Google Drive is, for the pages. */
-export function writeGoogleDriveLocation(emailAddress: string): string {
-  return emailAddress === "" ? "Google Drive" : `Google Drive · ${emailAddress}`;
+/**
+ * Where a library in the account's Google Drive is, for the pages: the account and the folder's name, as far
+ * as they are known, e.g. "Google Drive · name@gmail.com · Podcasts".
+ */
+export function writeGoogleDriveLocation(emailAddress: string, folderName: string | null): string {
+  const folder = folderName === null ? "" : isolateDirection(folderName);
+  return ["Google Drive", emailAddress, folder].filter((part) => part !== "").join(" · ");
 }
 
 /** An MP3 library's folder in the user's own Google Drive, which the app made there. */
@@ -62,6 +68,8 @@ export class MyGoogleDriveStorage implements LibraryStorage {
   private readonly folder: WatchedDriveFolder;
   /** The account the folder was last asked for in. */
   private askedAccount = "";
+  /** What the folder is called in Google Drive; null until Google said so. */
+  private folderName: string | null = null;
 
   /** @param onChanged Called when Google said something new of the folder. */
   constructor(
@@ -79,7 +87,7 @@ export class MyGoogleDriveStorage implements LibraryStorage {
     const { emailAddress } = account.getStatus();
     return Promise.resolve(
       describeFolderLook(this.readFolderState(), {
-        location: writeGoogleDriveLocation(emailAddress),
+        location: writeGoogleDriveLocation(emailAddress, this.folderName),
         space: room.latest,
       }),
     );
@@ -103,19 +111,19 @@ export class MyGoogleDriveStorage implements LibraryStorage {
     }
   }
 
-  openFile(relativePath: string): Promise<OpenedFile | null> {
-    return this.files.open(relativePath);
+  openFile(relativePath: string, stopSignal?: AbortSignal): Promise<OpenedFile | null> {
+    return this.files.open(relativePath, stopSignal);
   }
 
   /** Reads what is there now, by which a file finds its folder, and the one it replaces. */
-  async prepareForFiles(): Promise<void> {
-    await waitOutBreaks(() => this.files.read());
+  async prepareForFiles(stopSignal?: AbortSignal): Promise<void> {
+    await waitOutBreaks(() => this.files.read(), stopSignal);
   }
 
   async putFile(
     { relativePath, tags }: FileToStore,
     source: OpenedFile,
-    onStoredBytes: (storedBytes: number) => void,
+    { onStoredBytes, stopSignal }: StoringOptions,
   ): Promise<void> {
     const name = splitRelativePath(relativePath).at(-1) ?? relativePath;
     const replacedFile = await this.files.find(relativePath);
@@ -127,9 +135,10 @@ export class MyGoogleDriveStorage implements LibraryStorage {
         properties: replaceTagEntries(replacedFile?.properties ?? {}, tags),
         target:
           replacedFile === null
-            ? { folderId: await waitOutBreaks(() => this.files.requireFolderOf(relativePath)) }
+            ? { folderId: await this.requireFolderOf(relativePath, stopSignal) }
             : { replacedFileId: replacedFile.id },
         onSentBytes: onStoredBytes,
+        stopSignal,
       })
       .catch((error: unknown) => {
         const isNoRoom = error instanceof GoogleRefusal && error.isNoRoom;
@@ -155,10 +164,6 @@ export class MyGoogleDriveStorage implements LibraryStorage {
     return notDeletedCount;
   }
 
-  rename(libraryName: string): Promise<void> {
-    return this.dependencies.drive.rename(this.folderId, libraryName);
-  }
-
   async share(): Promise<string> {
     await this.dependencies.drive.shareByLink(this.folderId);
     const sharedLink = writeDriveFolderLink(this.folderId);
@@ -173,6 +178,11 @@ export class MyGoogleDriveStorage implements LibraryStorage {
 
   forget(): void {
     this.files.forget();
+  }
+
+  /** Returns the id of the folder that a file of the given path goes into, made where it isn't there. */
+  private requireFolderOf(relativePath: string, stopSignal?: AbortSignal): Promise<string> {
+    return waitOutBreaks(() => this.files.requireFolderOf(relativePath), stopSignal);
   }
 
   /** Returns how the folder last stood in the account's Google Drive; null while that isn't known yet. */
@@ -198,6 +208,7 @@ export class MyGoogleDriveStorage implements LibraryStorage {
       if (folder === null || folder.isTrashed) {
         return FOLDER_NOT_FOUND;
       }
+      this.folderName = folder.name;
       const isShared = await drive.isSharedByLink(this.folderId);
       return describePresence(isShared ? writeDriveFolderLink(this.folderId) : null);
     } catch (error) {

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { FolderOpen } from "lucide-react";
+import { MP3_LIBRARY_NAME_MAX_LENGTH } from "@shared/mp3-library/library-name";
 import type { FoundLibraryPlace } from "@shared/mp3-library/mp3-library-ipc";
 import type { Mp3LibraryKindId } from "@shared/mp3-library/mp3-library-kinds";
 import { isolateDirection } from "@shared/text/text-direction";
@@ -13,18 +14,23 @@ import { GoogleSignInButton } from "@/google-account/google-sign-in-button";
 import type { ImmediateLinkLookup, LinkLookupState } from "@/hooks/use-link-lookup";
 
 /** Props of `NewLibraryPlaceField`. */
-interface NewLibraryPlaceFieldProps extends FolderFieldProps, SharedLinkFieldProps {
+interface NewLibraryPlaceFieldProps
+  extends FolderFieldProps, DriveFolderFieldProps, SharedLinkFieldProps {
   kindId: Mp3LibraryKindId;
 }
 
 /**
- * Where a new MP3 library is, by its kind: its folder, the user's Google account, or the link it is shared
- * by. Every kind's field is as high as the others, so nothing below moves when another kind is chosen.
+ * Where a new MP3 library is, by its kind: its folder, its folder in the user's Google Drive, or the link it
+ * is shared by. Every kind's field is as high as the others, so nothing below moves when another kind is
+ * chosen.
  */
 export function NewLibraryPlaceField({
   kindId,
   folderPath,
   onChooseFolder,
+  driveFolderName,
+  libraryName,
+  onDriveFolderNameChange,
   linkLookup,
   onLinkChange,
 }: NewLibraryPlaceFieldProps) {
@@ -32,7 +38,13 @@ export function NewLibraryPlaceField({
     case "folder":
       return <FolderField folderPath={folderPath} onChooseFolder={onChooseFolder} />;
     case "myGoogleDrive":
-      return <GoogleAccountField />;
+      return (
+        <DriveFolderField
+          driveFolderName={driveFolderName}
+          libraryName={libraryName}
+          onDriveFolderNameChange={onDriveFolderNameChange}
+        />
+      );
     case "sharedWithMe":
       return <SharedLinkField linkLookup={linkLookup} onLinkChange={onLinkChange} />;
   }
@@ -60,15 +72,47 @@ function FolderField({ folderPath, onChooseFolder }: FolderFieldProps) {
   );
 }
 
-/** The Google account the new library will be in; until the app is signed in to one, the button for that. */
-function GoogleAccountField() {
+/** Props of `DriveFolderField`. */
+interface DriveFolderFieldProps {
+  /** The name of the new library's folder in Google Drive, as far as it is filled in. */
+  driveFolderName: string;
+  /** The new library's name, which the folder gets while its own is left empty. */
+  libraryName: string;
+  onDriveFolderNameChange: (folderName: string) => void;
+}
+
+/**
+ * The name of the folder that the new library gets in the user's Google Drive, with the account at the right;
+ * until the app is signed in to one, the button for that.
+ */
+function DriveFolderField({
+  driveFolderName,
+  libraryName,
+  onDriveFolderNameChange,
+}: DriveFolderFieldProps) {
   const { signInState, emailAddress } = useGoogleAccountStatus();
+  const isSignedIn = signInState === "signedIn";
   return (
-    <PlaceField label="Google account" note="The app can only access files it creates.">
-      {signInState === "signedIn" ? (
-        <span className="min-w-0 flex-1 animate-in duration-standard fade-in">
-          <CutOffText text={emailAddress === "" ? "Signed in" : emailAddress} direction="ltr" />
-        </span>
+    <PlaceField
+      label="Folder in Google Drive"
+      note={
+        isSignedIn ? (
+          <CutOffText text={emailAddress} direction="ltr" />
+        ) : (
+          "The app can only access files it creates."
+        )
+      }
+    >
+      {isSignedIn ? (
+        <Input
+          dir="auto"
+          aria-label="Folder in Google Drive"
+          value={driveFolderName}
+          maxLength={MP3_LIBRARY_NAME_MAX_LENGTH}
+          placeholder={libraryName}
+          onChange={(event) => onDriveFolderNameChange(event.target.value)}
+          className="h-8 animate-in duration-standard fade-in"
+        />
       ) : (
         <GoogleSignInButton />
       )}

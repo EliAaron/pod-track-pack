@@ -1,5 +1,4 @@
 import { MP3_LIBRARY_NAME_MAX_LENGTH } from "@shared/mp3-library/library-name";
-import type { Mp3LibraryKindId } from "@shared/mp3-library/mp3-library-kinds";
 import { useChannelOverviews } from "@/channels/channels-status";
 import { FadingLayer } from "@/components/fading-layer";
 import { FailureNote } from "@/components/failure-note";
@@ -18,18 +17,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { usePlainRequest } from "@/hooks/use-plain-request";
 import { AutomaticCopyingChoice } from "@/mp3-library/automatic-copying-choice";
+import { MP3_LIBRARY_KIND_LOOKS } from "@/mp3-library/mp3-library-kind-looks";
+import { showMp3LibraryTab } from "@/mp3-library/shown-mp3-library";
 import { addMp3Library } from "@/platform/mp3-library";
 import { ChannelTickList } from "./channel-tick-list";
 import { LibraryKindChoice } from "./library-kind-choice";
 import { NewLibraryPlaceField } from "./new-library-place-field";
 import { useNewMp3Library } from "./use-new-mp3-library";
-
-/** What a library of each kind is, in one line each, so nothing moves when another kind is chosen. */
-const KIND_DESCRIPTIONS: Readonly<Record<Mp3LibraryKindId, string>> = {
-  folder: "A folder on an MP3 player, a memory card, or this PC.",
-  myGoogleDrive: "A folder the app creates in your Google Drive.",
-  sharedWithMe: "A Google Drive folder someone shares by link. Read-only.",
-};
 
 /** Props of `AddMp3LibraryDialog`. */
 interface AddMp3LibraryDialogProps {
@@ -38,10 +32,10 @@ interface AddMp3LibraryDialogProps {
 }
 
 /**
- * Adds an MP3 library: its kind, where there is a choice, its place, its name (a suggested one unless another
- * is typed), and the channels whose files go to it too, in one list; for one that is read-only whether its new
+ * Adds an MP3 library: its kind, where there is a choice, its place (in Google Drive a folder named as the
+ * library, unless another name is typed), its name (a suggested one unless another is typed), and the channels whose files go to it too, in one list; for one that is read-only whether its new
  * files are copied to another library by themselves. While it can't be added, the dialog stays open and says
- * why.
+ * why; once it is, the MP3 library screen shows its page.
  */
 export function AddMp3LibraryDialog({ isOpen, onClose }: AddMp3LibraryDialogProps) {
   return (
@@ -63,7 +57,11 @@ function AddMp3LibraryForm({ onClose }: Pick<AddMp3LibraryDialogProps, "onClose"
   const { follow, isRunning, failureReason, forgetFailure } = usePlainRequest(
     "The library couldn't be added.",
   );
-  const add = () => follow(addMp3Library(library.toNewLibrary()), onClose);
+  const add = () =>
+    follow(addMp3Library(library.toNewLibrary()), (libraryId) => {
+      showMp3LibraryTab(libraryId);
+      onClose();
+    });
   /** Changes something, which may be what was refused. */
   const change = (makeChange: () => void) => {
     forgetFailure();
@@ -73,7 +71,8 @@ function AddMp3LibraryForm({ onClose }: Pick<AddMp3LibraryDialogProps, "onClose"
     <>
       <DialogHeader>
         <DialogTitle>Add library</DialogTitle>
-        <DialogDescription>{KIND_DESCRIPTIONS[library.kindId]}</DialogDescription>
+        {/* One line for every kind, so nothing moves when another kind is chosen */}
+        <DialogDescription>{MP3_LIBRARY_KIND_LOOKS[library.kindId].description}</DialogDescription>
       </DialogHeader>
       <LibraryKindChoice
         kindId={library.kindId}
@@ -83,6 +82,9 @@ function AddMp3LibraryForm({ onClose }: Pick<AddMp3LibraryDialogProps, "onClose"
         kindId={library.kindId}
         folderPath={library.folderPath}
         onChooseFolder={() => change(library.chooseFolder)}
+        driveFolderName={library.driveFolderName}
+        libraryName={library.name}
+        onDriveFolderNameChange={(name) => change(() => library.setDriveFolderName(name))}
         linkLookup={library.linkLookup}
         onLinkChange={(link) => change(() => library.linkLookup.setLink(link))}
       />
