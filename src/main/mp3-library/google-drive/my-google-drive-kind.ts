@@ -1,4 +1,5 @@
 import { NO_MP3_LIBRARY_PLACE } from "@shared/mp3-library/mp3-library-kinds";
+import { isolateDirection } from "@shared/text/text-direction";
 import { PlainFailure } from "../../failures/plain-failure";
 import { isSameName } from "../../files/windows-names";
 import type { DriveItem } from "../../google-drive/drive-item";
@@ -49,8 +50,9 @@ export function createMyGoogleDriveKind(
 }
 
 /**
- * Takes a folder in Google Drive for a library: one that the app made for it before (e.g. on another
- * computer), or a new one. Fails plainly while the user isn't signed in.
+ * Takes a folder in Google Drive for a library, by the name the user gave it (the library's, where they gave
+ * none): one that the app made before (e.g. on another computer), or a new one. Fails plainly while the user
+ * isn't signed in, and for a name they gave that another library's folder has.
  */
 async function takeLibraryFolder(
   choice: PlaceChoice,
@@ -61,28 +63,39 @@ async function takeLibraryFolder(
     throw new PlainFailure("Sign in to Google first.");
   }
   const madeFolders = await drive.findOwnFolders(LIBRARY_FOLDER_MARK);
-  const { id: folderId } =
-    findLibraryFolder(madeFolders, choice) ??
+  const folderName = choice.address.trim() || choice.libraryName;
+  const folder =
+    findLibraryFolder(madeFolders, folderName, choice) ??
     (await drive.createFolder({
-      name: choice.libraryName,
+      name: folderName,
       appProperties: Object.fromEntries([LIBRARY_FOLDER_MARK]),
     }));
   return {
-    locator: { folderId },
-    location: writeGoogleDriveLocation(emailAddress),
-    isAnotherPlace: folderId !== readFolderId(choice.locatorBefore),
+    locator: { folderId: folder.id },
+    location: writeGoogleDriveLocation(emailAddress, folder.name),
+    isAnotherPlace: folder.id !== readFolderId(choice.locatorBefore),
   };
 }
 
-/** Finds a library's folder: the one it has, or one of its name that no other library of the app has. */
+/**
+ * Finds a library's folder among those the app made: the one it has, or one of the given name that no other
+ * library has. Fails plainly when the user gave the name and all folders of that name are other libraries'.
+ */
 function findLibraryFolder(
   madeFolders: readonly DriveItem[],
-  { libraryName, locatorBefore, otherLibraries }: PlaceChoice,
+  folderName: string,
+  { address, locatorBefore, otherLibraries }: PlaceChoice,
 ): DriveItem | undefined {
   const folderIdBefore = readFolderId(locatorBefore);
-  const otherFolderIds = new Set(otherLibraries.map(({ locator }) => readFolderId(locator)));
-  return (
+  const findOwner = ({ id }: DriveItem) =>
+    otherLibraries.find(({ locator }) => readFolderId(locator) === id);
+  const namedFolders = madeFolders.filter(({ name }) => isSameName(name, folderName));
+  const foundFolder =
     madeFolders.find(({ id }) => id === folderIdBefore) ??
-    madeFolders.find(({ id, name }) => !otherFolderIds.has(id) && isSameName(name, libraryName))
-  );
+    namedFolders.find((folder) => findOwner(folder) === undefined);
+  const owner = namedFolders.map(findOwner).find((library) => library !== undefined);
+  if (foundFolder === undefined && owner !== undefined && address.trim() !== "") {
+    throw new PlainFailure(`${isolateDirection(owner.name)} has this folder in Google Drive.`);
+  }
+  return foundFolder;
 }

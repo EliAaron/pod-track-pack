@@ -32,7 +32,10 @@ export const MP3_LIBRARY_CHANNELS = {
 export interface NewMp3Library {
   name: string;
   kindId: Mp3LibraryKindId;
-  /** What the user chose it by: a folder's path, or a link; empty for a kind that needs nothing more. */
+  /**
+   * What the user chose it by: a folder's path, a link, or the name of its folder in Google Drive (empty:
+   * as the library is named).
+   */
   address: string;
   /** The channels whose files go to it too from now on, by their ids; none for one that is read-only. */
   channelIds: string[];

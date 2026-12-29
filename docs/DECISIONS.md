@@ -294,3 +294,8 @@ Newest at the bottom. Each entry: the decision and why. If a decision is reverse
     - **Copy automatically is held in the same way,** until files are copied between the two libraries by hand or one of them is connected again (the agent's choice, by the owner's rule for sending). After a copy by hand the rest follows at once, not at the next hourly look, so both ways out of the hold act alike.
     - **Stop is asked of a library, not of a copying:** a Sync or a Move is stopped from either of its two libraries, and the page needs to know only which library it shows.
     - **Organize has no Stop:** it rewrites files in place, and wasn't asked for.
+106. **A library's folder in Google Drive has a name of its own (2026-12-28; the owner's try; changes 102).** The folder was named as the library and renamed with it, so "MP3 Library" was refused for a library in Google Drive only because the player's library has that name in the app. The owner asked for the two to be apart, as a library in a folder has a name and a folder.
+    - **The folder's name is typed when the library is added, and follows the library's name until then,** so adding one still needs no typing.
+    - **Renaming the library leaves the folder alone:** a link that was sent to someone, and a second computer that finds the folder by its name, keep working.
+    - **Two libraries can't have the same folder,** so a typed name that another library's folder has is refused. Google Drive itself would allow two folders of one name, which nobody could tell apart there.
+    - **The name goes where the folder's path goes for a library in a folder** (the request's `address`), so adding a library needs no field that only one kind has.

@@ -541,9 +541,14 @@ Not tried: the real player and the real Google Drive.
 
 **Depends on:** step 23.
 
-- [ ] **Add library** has a second field, **Folder in Google Drive**, filled in from Name until it is changed by hand. A folder the app made before with that name, which no library has, is taken again, as today.
-- [ ] **Renaming the library** no longer renames its folder in Google Drive.
-- [ ] **The page's place line** names the account and the folder.
+- [x] **Add library** has a second field, **Folder in Google Drive**, in the place of the Google account's line, which now stands at its right. It follows Name until it is changed by hand; left empty, the folder is named as the library. A folder the app made before with that name, which no library has, is taken again, as before.
+- [x] **A name that another library's folder has** is refused, with whose it is.
+- [x] **Renaming the library** no longer renames its folder in Google Drive.
+- [x] **The place line** of the page and of Settings names the account and the folder, as Google Drive calls it now.
+
+**State (2026-12-28):** built and tried in a test copy of the app with the stand-in for Google of step 23: a library added with a folder name of its own, in Hebrew too, and without one; the library renamed, with the folder keeping its name; a folder name that another library has, refused; a library removed and added again by its folder's name, which found its files; and the dialog's field, which follows Name until it is typed in, and is as high as the other kinds' fields. The tries of step 23 again.
+
+Not tried: the real Google Drive.
 
 ## Step 27 - Libraries added and set where they are shown
 **What it adds:** the MP3 library screen is where libraries are added, set, and removed; Settings keeps what all libraries share (`SPEC.md` 8, Several MP3 libraries).

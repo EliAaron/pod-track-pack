@@ -20,6 +20,8 @@ interface NewMp3LibraryDraft extends Pick<KindPart, "isReadOnly"> {
   folderPath: string;
   /** The link of a library that someone shares, and what it leads to. */
   linkLookup: ImmediateLinkLookup<FoundLibraryPlace>;
+  /** The name of the folder of a library in Google Drive: the typed one, or the library's name. */
+  driveFolderName: string;
   /** Its name: the typed one, or a suggested one. */
   name: string;
   /** The ids of the channels whose files go to it too, where files can be sent to it. */
@@ -31,6 +33,7 @@ interface NewMp3LibraryDraft extends Pick<KindPart, "isReadOnly"> {
   setKindId: (kindId: Mp3LibraryKindId) => void;
   /** Lets the user choose the folder in a Windows dialog. */
   chooseFolder: () => void;
+  setDriveFolderName: (folderName: string) => void;
   setName: (name: string) => void;
   setChannelIds: (channelIds: ReadonlySet<string>) => void;
   setAutomaticCopying: (automaticCopying: AutomaticCopying) => void;
@@ -43,13 +46,20 @@ export function useNewMp3Library(): NewMp3LibraryDraft {
   const [kindId, setKindId] = useState<Mp3LibraryKindId>("folder");
   const [folderPath, setFolderPath] = useState("");
   const linkLookup = useImmediateLinkLookup(lookUpSharedMp3Library);
+  const [typedDriveFolderName, setDriveFolderName] = useState<string | null>(null);
   const [typedName, setTypedName] = useState<string | null>(null);
   const [channelIds, setChannelIds] = useState<ReadonlySet<string>>(new Set());
   const [automaticCopying, setAutomaticCopying] = useState(NO_AUTOMATIC_COPYING);
   const takenNames = useMp3Libraries().map((library) => library.name);
   const kindParts = useKindParts(folderPath, linkLookup);
-  const { address, suggestedName, problem, isReadOnly } = kindParts[kindId];
+  const { suggestedName, problem, isReadOnly } = kindParts[kindId];
   const name = typedName ?? findFreeLibraryName(suggestedName, takenNames);
+  const driveFolderName = typedDriveFolderName ?? name;
+  const addresses: Readonly<Record<Mp3LibraryKindId, string>> = {
+    folder: folderPath,
+    myGoogleDrive: driveFolderName.trim(),
+    sharedWithMe: linkLookup.link.trim(),
+  };
 
   const choose = () => {
     chooseFolder(folderPath)
@@ -61,19 +71,21 @@ export function useNewMp3Library(): NewMp3LibraryDraft {
     isReadOnly,
     folderPath,
     linkLookup,
+    driveFolderName,
     name,
     channelIds,
     automaticCopying,
     problem: problem ?? (name.trim() === "" ? "Enter a name." : null),
     setKindId,
     chooseFolder: choose,
+    setDriveFolderName,
     setName: setTypedName,
     setChannelIds,
     setAutomaticCopying,
     toNewLibrary: () => ({
       name,
       kindId,
-      address,
+      address: addresses[kindId],
       channelIds: isReadOnly ? [] : [...channelIds],
       automaticCopying: isReadOnly ? automaticCopying : NO_AUTOMATIC_COPYING,
     }),
@@ -81,7 +93,7 @@ export function useNewMp3Library(): NewMp3LibraryDraft {
 }
 
 /** What a kind of library needs that others don't. */
-interface KindPart extends Pick<NewMp3Library, "address"> {
+interface KindPart {
   suggestedName: string;
   /** What is still missing of it, in plain words; null when nothing is. */
   problem: string | null;
@@ -92,24 +104,21 @@ interface KindPart extends Pick<NewMp3Library, "address"> {
 /** Returns what each kind of library needs, as far as it is filled in. */
 function useKindParts(
   folderPath: string,
-  { link, state }: ImmediateLinkLookup<FoundLibraryPlace>,
+  { state }: ImmediateLinkLookup<FoundLibraryPlace>,
 ): Readonly<Record<Mp3LibraryKindId, KindPart>> {
   const isSignedInToGoogle = useGoogleAccountStatus().signInState === "signedIn";
   return {
     folder: {
-      address: folderPath,
       suggestedName: nameLibraryByFolder(folderPath),
       problem: folderPath === "" ? "Choose a folder." : null,
       isReadOnly: false,
     },
     myGoogleDrive: {
-      address: "",
       suggestedName: "Google Drive",
       problem: isSignedInToGoogle ? null : "Sign in to Google.",
       isReadOnly: false,
     },
     sharedWithMe: {
-      address: link.trim(),
       suggestedName: state.step === "found" ? state.found.name : "",
       problem: describeLinkProblem(state),
       isReadOnly: true,

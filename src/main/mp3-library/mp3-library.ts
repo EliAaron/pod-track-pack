@@ -131,9 +131,6 @@ export class Mp3Library {
   rename(name: string): void {
     this.keptLibrary.change({ name });
     this.state.changeStatus({ name });
-    this.storage
-      .rename?.(name)
-      .catch((error: unknown) => console.warn("A library's place kept its old name.", error));
   }
 
   /** Says whether the library's new files are copied to another one by themselves, and to which. */

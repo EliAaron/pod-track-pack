@@ -38,8 +38,8 @@ interface AddMp3LibraryDialogProps {
 }
 
 /**
- * Adds an MP3 library: its kind, where there is a choice, its place, its name (a suggested one unless another
- * is typed), and the channels whose files go to it too, in one list; for one that is read-only whether its new
+ * Adds an MP3 library: its kind, where there is a choice, its place (in Google Drive a folder named as the
+ * library, unless another name is typed), its name (a suggested one unless another is typed), and the channels whose files go to it too, in one list; for one that is read-only whether its new
  * files are copied to another library by themselves. While it can't be added, the dialog stays open and says
  * why.
  */
@@ -83,6 +83,9 @@ function AddMp3LibraryForm({ onClose }: Pick<AddMp3LibraryDialogProps, "onClose"
         kindId={library.kindId}
         folderPath={library.folderPath}
         onChooseFolder={() => change(library.chooseFolder)}
+        driveFolderName={library.driveFolderName}
+        libraryName={library.name}
+        onDriveFolderNameChange={(name) => change(() => library.setDriveFolderName(name))}
         linkLookup={library.linkLookup}
         onLinkChange={(link) => change(() => library.linkLookup.setLink(link))}
       />

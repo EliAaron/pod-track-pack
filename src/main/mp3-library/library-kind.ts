@@ -124,9 +124,6 @@ export interface LibraryStorage {
     onProgress: (progress: Omit<OrganizingProgress, "times">) => void,
   ): Promise<number>;
 
-  /** Called when the library got another name, for a storage that others see by its name. */
-  rename?(libraryName: string): Promise<void>;
-
   /**
    * Lets whoever has a link see and download the library's files, also those that come later; returns the
    * link. Not there for a kind that can't be shared.

@@ -163,10 +163,6 @@ export class GoogleDriveClient {
     return readGoogleAnswer(driveItemSchema, text);
   }
 
-  async rename(itemId: string, name: string): Promise<void> {
-    await this.requests.ask(this.writeItemAddress(itemId), { method: "PATCH", data: { name } });
-  }
-
   /** Moves a file or a folder to Google Drive's trash; one that is gone already is no failure. */
   async moveToTrash(itemId: string): Promise<void> {
     await this.requests
