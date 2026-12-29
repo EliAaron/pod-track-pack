@@ -597,7 +597,7 @@ Tried in the test copy (2026-12-28): links by number, by name, and of a video, a
 
 Original titles tried in the test copy (2026-12-29): the first channel new (61 of 61 titles in Hebrew), with 100 older episodes, and from a stored list with English titles, where a hidden episode stayed hidden; an English channel, which stayed in English; a playlist; Single link; YouTube's title address blocked, then let through. YouTube's feed of latest videos was out of order that day, so titles from it were tried in the unit tests only.
 
-**State:** waits for the owner's try.
+**State (2026-12-29):** tried and accepted by the owner.
 
 ## Later
 Wished for by the owner (2026-12-28); not planned in steps yet, and nothing of them is built.
