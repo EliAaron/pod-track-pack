@@ -4,7 +4,7 @@ import { IconButton } from "@/components/icon-button";
 import { WithTooltip } from "@/components/with-tooltip";
 import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
 import { useChooseMp3LibraryFolder } from "@/mp3-library/use-choose-mp3-library-folder";
-import { SettingFailure } from "./setting-failure";
+import { SettingFailure } from "@/components/setting-failure";
 
 /**
  * The MP3 library's folder: where it is now (or that the MP3 library isn't connected), and a button to

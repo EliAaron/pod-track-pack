@@ -7,12 +7,26 @@ interface Mp3LibraryKindLook {
   /** Its name, where a kind is chosen. */
   label: string;
   icon: OptionIcon;
+  /** What a library of the kind is, in one line. */
+  description: string;
 }
 
 /** How the pages show each kind of MP3 library. */
 export const MP3_LIBRARY_KIND_LOOKS: Readonly<Record<Mp3LibraryKindId, Mp3LibraryKindLook>> = {
-  folder: { label: "Folder", icon: Headphones },
-  myGoogleDrive: { label: "My Google Drive", icon: Cloud },
-  // The sign that Google Drive itself has for what others share
-  sharedWithMe: { label: "Shared with me", icon: Users },
+  folder: {
+    label: "Folder",
+    icon: Headphones,
+    description: "A folder on an MP3 player, a memory card, or this PC.",
+  },
+  myGoogleDrive: {
+    label: "My Google Drive",
+    icon: Cloud,
+    description: "A folder the app creates in your Google Drive.",
+  },
+  sharedWithMe: {
+    label: "Shared with me",
+    // The sign that Google Drive itself has for what others share
+    icon: Users,
+    description: "A Google Drive folder someone shares by link. Read-only.",
+  },
 };

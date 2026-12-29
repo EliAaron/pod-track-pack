@@ -6,7 +6,7 @@ import { usePlainRequest } from "@/hooks/use-plain-request";
 import { useMp3LibraryId } from "@/mp3-library/mp3-library-id";
 import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
 import { renameMp3Library } from "@/platform/mp3-library";
-import { SettingFailure } from "./setting-failure";
+import { SettingFailure } from "@/components/setting-failure";
 
 /**
  * The MP3 library's name in a text box: a typed one is saved on Enter or when the box is left, and Escape

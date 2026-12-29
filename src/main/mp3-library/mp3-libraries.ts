@@ -133,8 +133,8 @@ export class Mp3Libraries {
   }
 
   /**
-   * Adds a library: a place with a name, and the channels whose files go to it too from now on. Fails with a
-   * plain reason when it can't be at that place, or another library has the name.
+   * Adds a library: a place with a name, and the channels whose files go to it too from now on; returns its
+   * id. Fails with a plain reason when it can't be at that place, or another library has the name.
    */
   async addLibrary({
     name,
@@ -142,7 +142,7 @@ export class Mp3Libraries {
     address,
     channelIds,
     automaticCopying,
-  }: NewMp3Library): Promise<void> {
+  }: NewMp3Library): Promise<string> {
     const freeName = this.requireFreeName(name, null);
     const place = await this.dependencies.kinds.get(kindId).takePlace({
       address,
@@ -156,6 +156,7 @@ export class Mp3Libraries {
     this.libraries = [...this.libraries, library];
     this.setLibraryChannels(library.id, channelIds);
     await library.usePlace(place);
+    return library.id;
   }
 
   /**

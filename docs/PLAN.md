@@ -555,12 +555,32 @@ Not tried: the real Google Drive.
 
 **Depends on:** steps 25 and 26.
 
-- [ ] **`+` at the end of the libraries' tabs** adds a library, so it is always in sight. The tabs show with one library too.
-- [ ] **A gear on each library's page** opens its settings in the dialog that adds a library: its name, its place, its channels, sharing, and Remove.
-- [ ] **Send automatically on the page's top line,** in sight also while nothing waits; a shared library has Copy automatically there.
-- [ ] **Settings → MP3 library** keeps the Google account, Delete local copy after sending, and Organize.
+- [x] **`+` at the end of the libraries' tabs** adds a library, so it is always in sight. The tabs show with one library too, and the new library's page shows once it is added.
+- [x] **A gear on each library's page** opens its settings in a dialog: its name, its place, its channels, sharing, and Remove. Each change applies at once.
+- [x] **Send automatically on the page's top line,** in sight also while nothing waits; a shared library has Copy automatically there. A library shared by a link says so on that line.
+- [x] **Settings → MP3 library** keeps the Google account, Delete local copy after sending, and Organize, with a button that opens the MP3 library screen.
+
+**State (2026-12-28):** built and tried in test copies of the app, with folders standing in for the player and the stand-in for Google of step 23:
+- **One library:** its tab with `+`, its top line with the switch and the gear, and its settings (name, folder; no Remove for the only library).
+- **Adding:** a folder and a library in Google Drive from `+`, each shown at once on its own page; a first start, where the page asks for the folder.
+- **A library's settings:** renamed, its channels changed, shared and no longer shared, and removed, each from the dialog; the page's line says Shared by link meanwhile.
+- **A shared library:** Copy automatically on its top line, and its settings with Remove.
+- **Send automatically** switched on the top line with nothing waiting, and kept.
+- **A narrow window:** the switch and the gear go under the place where the line has no room.
+- **Settings → MP3 library:** the three groups that stay, and Open.
+- **What was there before:** the tries of steps 21 to 26 again.
+
+Not tried: the real player and the real Google Drive.
+
+## Later
+Wished for by the owner (2026-12-28); not planned in steps yet, and nothing of them is built.
+- **Single link only for the MP3 libraries.** Downloading any media or file from a link (step 20's direct links, video, other files) is out of place in this app: it moves to an app of its own, later in a repository of its own. That app needs an original and unique name, to be chosen with the owner.
+- **Finding channels.** The user picks one of the sources the app supports and searches or browses its channels, to look at one, download from it, or add it.
+- **Exporting and importing the channels of a library** (2026-12-29): a library's channels, with their settings, saved to a file and brought into another PodTrackPack. How it differs from Backup, which saves all channels without their libraries (`SPEC.md` 11), is to be settled with the owner before it is planned.
 
 ## Open points for the owner
+- **The name of the downloader app** (Later, above): an original and unique one, before anything is moved out of this app.
+- **Exporting a library's channels** (Later, above): what the file holds and who it is for, e.g. a relative who wants the same channels, or the same libraries on a second computer.
 - **Publishing the registration with Google** (step 23): whether to put up the home page and the privacy policy it asks for. It ends the sign-in every 7 days, and lets others use a Google Drive of their own. Shared with me works without it.
 - **Links that were slow in the browser** (step 20): one or two of them, to measure whether fetching over several connections at once helps. Without them the step is built with one connection, and measured later.
 - **The tag test on the real player** (step 3): the test files wait in `.dev-data/player-tag-test/`.

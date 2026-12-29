@@ -1,11 +1,9 @@
 import { memo } from "react";
 import { PageLinkButtons } from "@/components/page-link-buttons";
-import { AutomaticCopyingChoice } from "@/mp3-library/automatic-copying-choice";
 import { useMp3LibraryId } from "@/mp3-library/mp3-library-id";
 import { MP3_LIBRARY_KIND_LOOKS } from "@/mp3-library/mp3-library-kind-looks";
 import { useMp3LibraryStatus } from "@/mp3-library/mp3-library-status";
 import { useIsMp3LibraryPageInSight } from "@/mp3-library/shown-mp3-library";
-import { useAutomaticCopying } from "@/mp3-library/use-automatic-copying";
 import { FileListSection } from "@/mp3-library-lists/file-list-section";
 import { FileRow } from "@/mp3-library-lists/file-row";
 import type { FileRowState } from "@/mp3-library-lists/file-row-state";
@@ -15,9 +13,8 @@ import { useMp3LibraryListing } from "@/mp3-library-lists/use-mp3-library-listin
 import { CopyToLibrary } from "./copy-to-library";
 
 /**
- * What is in an MP3 library whose files can only be copied from it, by album: with the switch that has its
- * new files copied by themselves, and while files are ticked, the button that copies these. Without files a
- * note stands in their place.
+ * What is in an MP3 library whose files can only be copied from it, by album, and while files are ticked,
+ * the button that copies these. Without files a note stands in their place.
  */
 export function FilesToCopySection() {
   const libraryId = useMp3LibraryId();
@@ -47,24 +44,10 @@ export function FilesToCopySection() {
         icon={MP3_LIBRARY_KIND_LOOKS[kindId].icon}
         files={files}
         height="rest"
-        actions={<CopyAutomatically />}
         selectionActions={<CopyToLibrary files={files} />}
         renderFileRow={renderFileRow}
       />
     </div>
-  );
-}
-
-/** The library's `Copy automatically`, in its list's heading: the same setting as on the Settings screen. */
-function CopyAutomatically() {
-  const { automaticCopying, changeAutomaticCopying } = useAutomaticCopying();
-  return (
-    <span className="text-xs whitespace-nowrap text-muted-foreground">
-      <AutomaticCopyingChoice
-        automaticCopying={automaticCopying}
-        onChange={changeAutomaticCopying}
-      />
-    </span>
   );
 }
 

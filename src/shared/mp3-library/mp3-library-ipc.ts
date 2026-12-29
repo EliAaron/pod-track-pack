@@ -67,10 +67,10 @@ export interface Mp3LibraryApi {
   lookUpPlace(kindId: Mp3LibraryKindId, address: string): Promise<Outcome<FoundLibraryPlace>>;
 
   /**
-   * Adds an MP3 library. Fails with a plain reason when it can't be where it was chosen to be, or another
-   * library has its name.
+   * Adds an MP3 library; returns its id. Fails with a plain reason when it can't be where it was chosen to
+   * be, or another library has its name.
    */
-  addLibrary(library: NewMp3Library): Promise<Outcome<void>>;
+  addLibrary(library: NewMp3Library): Promise<Outcome<string>>;
 
   /** Gives an MP3 library another name. Fails with a plain reason when another one has it. */
   renameLibrary(libraryId: string, name: string): Promise<Outcome<void>>;

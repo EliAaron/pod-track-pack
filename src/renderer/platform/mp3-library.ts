@@ -28,7 +28,7 @@ export function lookUpSharedMp3Library(link: string): Promise<Outcome<FoundLibra
  * Adds an MP3 library: its place and its name, and the channels whose files go to it too from now on. Fails
  * with the reason the place or the name can't be used, in plain words.
  */
-export function addMp3Library(library: NewMp3Library): Promise<Outcome<void>> {
+export function addMp3Library(library: NewMp3Library): Promise<Outcome<string>> {
   return getPreloadApi().mp3Library.addLibrary(library);
 }
 
