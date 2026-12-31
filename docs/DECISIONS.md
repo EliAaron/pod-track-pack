@@ -319,3 +319,7 @@ Newest at the bottom. Each entry: the decision and why. If a decision is reverse
     - **A title that can't be had fails nothing:** YouTube's own shows, and the next check asks again. One request asks about 500 videos at most, and gives up after 5 failures; the rest wait for the next check.
     - **A title once had is kept,** so a check asks only about new videos. A title the channel changes later is noticed only among its latest 15 videos.
     - Files already downloaded keep their names, and title filters have to be written in the titles' own language.
+111. **The home page and the privacy policy are in the project's `website` folder, put online by GitHub Pages (owner, 2026-12-31; plan step 23).** Google asks for both before the registration can be published.
+    - **Only that folder goes online,** through `.github/workflows/publish-website.yml`, again after each pushed change to it. GitHub's simpler way, serving `docs`, would have made web pages of the spec, the plan, and this log too.
+    - **The home page describes the app in general terms.** The privacy policy says what the app reads, keeps, and sends, so a change to that changes the page in the same commit.
+    - The contact is the project's issues page on GitHub, so no e-mail address is on the pages.
