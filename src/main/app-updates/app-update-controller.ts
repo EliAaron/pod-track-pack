@@ -15,7 +15,7 @@ import { readReleaseNotesText } from "./release-notes-text";
 import { findUpdateSource } from "./update-source";
 
 /** The first look for a newer version comes this long after start-up, so it never slows the start. */
-const FIRST_CHECK_DELAY_MILLISECONDS = 60 * 1000;
+const FIRST_CHECK_DELAY_MILLISECONDS = 10 * 1000;
 
 /** Then it looks again this often, for an app left running for days. */
 const CHECK_INTERVAL_MILLISECONDS = 4 * 60 * 60 * 1000;
@@ -28,7 +28,7 @@ const INCOMPLETE_RELEASE_PATTERN = /latest\.yml|ERR_UPDATER_CHANNEL_FILE_NOT_FOU
 
 /**
  * Keeps the app up to date through `electron-updater`, the standard updater of Electron apps, as the
- * setting says: it looks for a newer version a minute after start-up and every few hours (unless updates
+ * setting says: it looks for a newer version soon after start-up and every few hours (unless updates
  * are checked by hand), and always when asked; it downloads one in the background at once, or when
  * asked; a downloaded version installs when the app quits, or at once on "Restart now". The versions are
  * the releases of the app's GitHub repository (see `findUpdateSource`). Only an installed app updates:
